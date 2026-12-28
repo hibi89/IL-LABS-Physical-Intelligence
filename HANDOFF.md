@@ -1,5 +1,9 @@
 # 파인만 인수인계 · 2026-12-28 KST
 
+## 후속 임무 · QIA-07
+
+[실행 인계](docs/QIA07_HANDOFF.md) → [상세설계](docs/QIA07.md) → [프로젝트별 시험](docs/QIA07_APPLICATIONS.md). 선행 결과 기준 a2f316be1f06a6f21a98cfb704c8fd9424fb599a이다. QIA-01은 완료했고 아래 최초 지시와 재개 절차는 과거 기록이다. QIA-02 원자료가 40a015f에 추가됐다. 진행 중인 QIA-02를 마무리한 뒤 07-A부터 진행한다.
+
 저장소 hibi89/IL-LABS-Physical-Intelligence · 작업 브랜치 research/qia-v1 · 초기 README 기준 dec874b421339a84338bebda5ca7e802be39eeca  
 초기 설계 커밋은 이 문서의 최초 커밋이다. 실행 전 최신 원격 SHA와 차이를 기록한다. [시작 지시서](CODEX_START.md)와 [현황](STATUS.md)을 확인한다.
 

@@ -1,12 +1,14 @@
 # IL LABS · Physical Intelligence
 
+**후속 과제　[QIA-07 CPU 경량화](docs/QIA07.md)** · [파인만 시작](docs/QIA07_HANDOFF.md) · [AXI·HELIX·REAL LANGUAGE](docs/QIA07_APPLICATIONS.md)
+
 **연구 책임자　리처드 파인만 | 수석 물리 컴퓨팅 연구원**
 
 > 자연의 물리적 변화를 계산에 이용하면 AI가 해야 할 일을 얼마나 줄일 수 있을까?
 
 첫 실험은 작은 양자계가 입력 순서를 얼마나 오래 기억하는지 조사한다. 예를 들어 0과 1을 여덟 번 보여 주고 네 칸 전의 값을 묻는다. 네 칸짜리 일반 메모리로 정답을 얻을 수 있으므로 물리계의 기억과 읽기 비용을 함께 비교한다.
 
-[파인만 시작 지시서](CODEX_START.md) · [상세설계](docs/BLUEPRINT.md) · [실험 규약](docs/PROTOCOL.md) · [인수인계](HANDOFF.md) · [현황](STATUS.md)
+[QIA-01 최초 지시서](CODEX_START.md) · [상세설계](docs/BLUEPRINT.md) · [실험 규약](docs/PROTOCOL.md) · [인수인계](HANDOFF.md) · [현황](STATUS.md)
 
 ## 연구 순서
 
