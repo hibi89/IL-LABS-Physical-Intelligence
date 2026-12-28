@@ -1,0 +1,64 @@
+{
+  "run_id": "smoke",
+  "sha": "3a715c1249bb167aa888b48caa6f569418dd3a66",
+  "kst": "2026-12-28T22:34:56.697366+09:00",
+  "command": "python -m src.qia.run --preset smoke --out reports/smoke",
+  "preset": "smoke",
+  "config": {
+    "smoke": {
+      "seeds": [
+        7
+      ],
+      "sizes": [
+        64,
+        16,
+        32
+      ]
+    },
+    "qia01": {
+      "seeds": [
+        11,
+        23,
+        37,
+        53,
+        71
+      ],
+      "sizes": [
+        1024,
+        256,
+        512
+      ]
+    },
+    "gamma": [
+      0,
+      0.2,
+      0.5
+    ],
+    "shots": [
+      null,
+      32,
+      128,
+      512
+    ],
+    "ablations": [
+      "reset",
+      "noCX",
+      "noRZ"
+    ],
+    "warmup": 1,
+    "repeats": 5
+  },
+  "python": "3.11.9",
+  "numpy": "2.3.5",
+  "os": "Windows-10-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "threads": 1,
+  "psutil": "7.2.2",
+  "inputs": {
+    "7": "ea351d090498a9a1161b13313f59542e1e6cf32d9f6f4de4c09fe6efef247ea2"
+  },
+  "files": {
+    "predictions.csv": "30fd578b36905d0547dabefbe9e3f2d5514a77396696db01e5c1abdb4dcd04ed",
+    "costs.csv": "c62f3c2976b76b67dc223373c87c080a7088e3ae09a595b77c5c75daa06671c2"
+  }
+}
