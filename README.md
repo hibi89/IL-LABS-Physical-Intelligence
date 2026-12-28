@@ -1,3 +1,5 @@
+> **SMAX² 연계 설계 전용 브랜치** · [리처드 파인만 상세 설계와 인계 기준](docs/smax/DESIGN.md) · [운영진 로직도](https://github.com/hibi89/SMAX/blob/ops/square/docs/square/OPERATIONS.md)
+
 # IL LABS · Physical Intelligence
 
 **후속 과제　[QIA-07 CPU 경량화](docs/QIA07.md)** · [파인만 시작](docs/QIA07_HANDOFF.md) · [AXI·HELIX·REAL LANGUAGE](docs/QIA07_APPLICATIONS.md)
