@@ -1,0 +1,6 @@
+{
+ "smoke":{"seeds":[7],"sizes":[64,16,32]},
+ "qia01":{"seeds":[11,23,37,53,71],"sizes":[1024,256,512]},
+ "gamma":[0,0.2,0.5],"shots":[null,32,128,512],"ablations":["reset","noCX","noRZ"],
+ "warmup":1,"repeats":5
+}
