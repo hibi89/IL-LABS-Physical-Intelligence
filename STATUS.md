@@ -22,3 +22,7 @@ research/qia-v1 · [QIA-01 결과 분석](reports/qia01-v1/analysis.md) · [인�
 |AXI 도입·배포|HOLD|연결하지 않음|
 
 구현 6/6. 소스 3a715c1, 소규모 결과와 추가 검산 b56c583, 본시험 원자료 f4ad076. QIA-01 종료 당시 QIA-02 이후 미착수. 이후 QIA-02 원자료는 40a015f에 기록됐다.
+
+## QIA-02 종료 기록
+
+[분석](reports/qia02-v1/analysis.md) · [재검증](reports/qia02-r1/summary.md). v1 기능 PASS, 입력 1회 최초 도착 선별 PASS. QIA-02-R에서 정규화 생략 고전 방식이 다섯 시드 모두 더 빨라 최초 도착 속도 우위 FAIL. 최빈은 직접 argmax 우위. 재검증 메모리 비교 HOLD. 15개 검사와 두 재현 PASS. 외부 검수·장치·AXI NOT_RUN.

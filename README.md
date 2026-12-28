@@ -19,3 +19,5 @@
 소속은 [IL LABS](https://github.com/hibi89/IL-LABS)다. 설계 기준은 main, 구현과 실험은 research/qia-v1에서 진행한다. 현 단계는 무료 CPU 모사다. 실기기 성능과 AXI 도입 여부는 미확정이다.
 
 [QIA-01 CPU 실험 결과](reports/qia01-v1/analysis.md) · 상태 유지 효과는 선별 기준을 통과했다. 이 과제에서는 8칸 FIFO가 전수 정답이며 주 회로 모사보다 약 34배 빨랐다.
+
+[QIA-02 CPU 실험 결과](reports/qia02-v1/analysis.md) · 확률 정규화를 생략한 고전 추출이 최초 도착 모사보다 빨랐다. 최빈 후보는 원점수 직접 비교가 우세했다.
