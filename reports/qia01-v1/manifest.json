@@ -1,0 +1,68 @@
+{
+  "run_id": "qia01-v1",
+  "sha": "3a715c1249bb167aa888b48caa6f569418dd3a66",
+  "kst": "2026-12-28T22:35:25.177401+09:00",
+  "command": "python -m src.qia.run --preset qia01 --out reports/qia01-v1",
+  "preset": "qia01",
+  "config": {
+    "smoke": {
+      "seeds": [
+        7
+      ],
+      "sizes": [
+        64,
+        16,
+        32
+      ]
+    },
+    "qia01": {
+      "seeds": [
+        11,
+        23,
+        37,
+        53,
+        71
+      ],
+      "sizes": [
+        1024,
+        256,
+        512
+      ]
+    },
+    "gamma": [
+      0,
+      0.2,
+      0.5
+    ],
+    "shots": [
+      null,
+      32,
+      128,
+      512
+    ],
+    "ablations": [
+      "reset",
+      "noCX",
+      "noRZ"
+    ],
+    "warmup": 1,
+    "repeats": 5
+  },
+  "python": "3.11.9",
+  "numpy": "2.3.5",
+  "os": "Windows-10-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "threads": 1,
+  "psutil": "7.2.2",
+  "inputs": {
+    "11": "7b4828f40f2e183e4da33e06247988199ab5bef8912d87af961722f7e47068be",
+    "23": "13841af8dad429b1eff51aca35f16f1c50153db489e9e8a5629b3f097611fd0b",
+    "37": "198b7ee1acb775d74a249e958f3945c163202f1b70e3065bff03fcd9ab07defc",
+    "53": "945288079c320efbeac8f5b69a0e0232477665a73032127ae177e5e8caba75f9",
+    "71": "bd0f895f9005a4830f80584c27346b386acd82d15fb983eb80433e1ac61e20b8"
+  },
+  "files": {
+    "predictions.csv": "16cc0b6b4c482a565a557f3a6b0bd88045c5760ff24707c945170b6fec7f0a3a",
+    "costs.csv": "5a0fe8987859a59c74b64a94652e58f4c3968679b6621a27c54898ee04357745"
+  }
+}
