@@ -1,0 +1,638 @@
+{
+  "source": "4e7d5ca964e9fea4295937f85b7349e1658816dd",
+  "kst": "2026-12-28T22:46:36.167012+09:00",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "system": "Windows-10-10.0.26300-SP0",
+  "threads": 1,
+  "python": "3.11.9",
+  "numpy": "2.3.5",
+  "psutil": "7.2.2",
+  "sha256": "898c6f7d60437bc2711930f4d8c683fd82373ef05f90f976e83eaadc8b3f9d18",
+  "records": {
+    "101": {
+      "input": "7c5e84729db2cc91186d2f71aec5cb1203a2e82d32f6cd25cb0d67ad0aa3c172",
+      "ns": [
+        {
+          "scaled": 287400,
+          "race": 425300,
+          "cdf": 669400,
+          "fast_race": 472200
+        },
+        {
+          "scaled": 256200,
+          "fast_race": 322700,
+          "race": 400800,
+          "cdf": 627900
+        },
+        {
+          "race": 533600,
+          "scaled": 246200,
+          "cdf": 623800,
+          "fast_race": 461400
+        },
+        {
+          "cdf": 679300,
+          "race": 554100,
+          "fast_race": 338900,
+          "scaled": 238000
+        },
+        {
+          "race": 358700,
+          "cdf": 652500,
+          "scaled": 373000,
+          "fast_race": 376200
+        },
+        {
+          "cdf": 651100,
+          "scaled": 360300,
+          "race": 439400,
+          "fast_race": 329700
+        },
+        {
+          "race": 362100,
+          "cdf": 633000,
+          "fast_race": 464500,
+          "scaled": 252700
+        },
+        {
+          "scaled": 219900,
+          "cdf": 649900,
+          "fast_race": 473100,
+          "race": 402800
+        },
+        {
+          "cdf": 633800,
+          "fast_race": 472900,
+          "scaled": 255300,
+          "race": 398800
+        },
+        {
+          "fast_race": 327900,
+          "race": 356400,
+          "cdf": 625900,
+          "scaled": 354500
+        },
+        {
+          "race": 438900,
+          "scaled": 226900,
+          "cdf": 625700,
+          "fast_race": 470500
+        },
+        {
+          "fast_race": 327400,
+          "scaled": 248200,
+          "cdf": 668000,
+          "race": 585400
+        },
+        {
+          "cdf": 710600,
+          "scaled": 377200,
+          "fast_race": 367500,
+          "race": 403700
+        },
+        {
+          "scaled": 227800,
+          "race": 365200,
+          "fast_race": 327600,
+          "cdf": 617500
+        },
+        {
+          "fast_race": 476700,
+          "race": 423700,
+          "cdf": 640600,
+          "scaled": 355500
+        },
+        {
+          "cdf": 692700,
+          "scaled": 356400,
+          "fast_race": 367300,
+          "race": 405300
+        },
+        {
+          "scaled": 251200,
+          "race": 382200,
+          "cdf": 628700,
+          "fast_race": 481300
+        },
+        {
+          "scaled": 263600,
+          "race": 421300,
+          "fast_race": 335100,
+          "cdf": 669400
+        },
+        {
+          "scaled": 374900,
+          "race": 479200,
+          "fast_race": 343400,
+          "cdf": 640100
+        },
+        {
+          "cdf": 847000,
+          "scaled": 361400,
+          "fast_race": 360100,
+          "race": 452900
+        }
+      ]
+    },
+    "103": {
+      "input": "177f96941fe0ffe69333b07b6fa762eddbdb576ccb832b21f9338591413c4929",
+      "ns": [
+        {
+          "scaled": 272500,
+          "race": 405000,
+          "fast_race": 388700,
+          "cdf": 641600
+        },
+        {
+          "fast_race": 516100,
+          "scaled": 304000,
+          "race": 488400,
+          "cdf": 688500
+        },
+        {
+          "race": 660700,
+          "scaled": 289300,
+          "cdf": 688800,
+          "fast_race": 502300
+        },
+        {
+          "fast_race": 394600,
+          "race": 478600,
+          "cdf": 717300,
+          "scaled": 452000
+        },
+        {
+          "race": 465100,
+          "cdf": 668000,
+          "scaled": 427800,
+          "fast_race": 348600
+        },
+        {
+          "race": 423900,
+          "cdf": 616700,
+          "scaled": 388400,
+          "fast_race": 349800
+        },
+        {
+          "race": 409900,
+          "fast_race": 340300,
+          "scaled": 233700,
+          "cdf": 606600
+        },
+        {
+          "cdf": 801600,
+          "fast_race": 497000,
+          "race": 477300,
+          "scaled": 287300
+        },
+        {
+          "race": 401900,
+          "fast_race": 370000,
+          "cdf": 613100,
+          "scaled": 430400
+        },
+        {
+          "race": 453400,
+          "scaled": 274600,
+          "cdf": 614300,
+          "fast_race": 497600
+        },
+        {
+          "cdf": 683100,
+          "race": 568500,
+          "fast_race": 376300,
+          "scaled": 277400
+        },
+        {
+          "race": 401300,
+          "fast_race": 370400,
+          "scaled": 262600,
+          "cdf": 621100
+        },
+        {
+          "race": 567400,
+          "cdf": 696200,
+          "scaled": 458500,
+          "fast_race": 398400
+        },
+        {
+          "scaled": 280100,
+          "fast_race": 383300,
+          "cdf": 694300,
+          "race": 605900
+        },
+        {
+          "scaled": 331200,
+          "fast_race": 411600,
+          "race": 436300,
+          "cdf": 676500
+        },
+        {
+          "scaled": 475400,
+          "cdf": 727400,
+          "race": 651600,
+          "fast_race": 445200
+        },
+        {
+          "race": 461900,
+          "cdf": 676900,
+          "scaled": 455500,
+          "fast_race": 408900
+        },
+        {
+          "fast_race": 380500,
+          "race": 460400,
+          "scaled": 282900,
+          "cdf": 640900
+        },
+        {
+          "fast_race": 502800,
+          "cdf": 682500,
+          "race": 589600,
+          "scaled": 298700
+        },
+        {
+          "race": 422900,
+          "cdf": 640000,
+          "scaled": 453400,
+          "fast_race": 383100
+        }
+      ]
+    },
+    "107": {
+      "input": "7b5fc88238d983b400301d8d9c8dfd85f451ce3339faaf06ef6f733b97a6dc41",
+      "ns": [
+        {
+          "fast_race": 390000,
+          "scaled": 289000,
+          "race": 416900,
+          "cdf": 637100
+        },
+        {
+          "cdf": 841700,
+          "race": 597100,
+          "scaled": 297200,
+          "fast_race": 389400
+        },
+        {
+          "fast_race": 376100,
+          "cdf": 628900,
+          "race": 628700,
+          "scaled": 289100
+        },
+        {
+          "fast_race": 352300,
+          "cdf": 633900,
+          "scaled": 404100,
+          "race": 519000
+        },
+        {
+          "race": 402400,
+          "scaled": 272100,
+          "fast_race": 356800,
+          "cdf": 657700
+        },
+        {
+          "cdf": 836100,
+          "race": 578100,
+          "scaled": 270900,
+          "fast_race": 349200
+        },
+        {
+          "race": 406400,
+          "cdf": 664700,
+          "fast_race": 540900,
+          "scaled": 316700
+        },
+        {
+          "scaled": 282600,
+          "fast_race": 396300,
+          "cdf": 687100,
+          "race": 604700
+        },
+        {
+          "cdf": 682200,
+          "scaled": 407300,
+          "race": 446800,
+          "fast_race": 366100
+        },
+        {
+          "cdf": 658000,
+          "fast_race": 525200,
+          "race": 481100,
+          "scaled": 321700
+        },
+        {
+          "race": 435100,
+          "cdf": 654300,
+          "scaled": 449600,
+          "fast_race": 406000
+        },
+        {
+          "race": 491100,
+          "fast_race": 427000,
+          "scaled": 269600,
+          "cdf": 646800
+        },
+        {
+          "scaled": 397700,
+          "race": 487900,
+          "fast_race": 363300,
+          "cdf": 660600
+        },
+        {
+          "fast_race": 533900,
+          "race": 479800,
+          "scaled": 310600,
+          "cdf": 650100
+        },
+        {
+          "cdf": 892700,
+          "scaled": 461900,
+          "fast_race": 391900,
+          "race": 486600
+        },
+        {
+          "race": 432000,
+          "scaled": 278600,
+          "fast_race": 377200,
+          "cdf": 626700
+        },
+        {
+          "fast_race": 493900,
+          "scaled": 307000,
+          "cdf": 712100,
+          "race": 632100
+        },
+        {
+          "scaled": 325300,
+          "race": 429000,
+          "fast_race": 414700,
+          "cdf": 641100
+        },
+        {
+          "race": 728400,
+          "cdf": 690300,
+          "scaled": 464200,
+          "fast_race": 384600
+        },
+        {
+          "fast_race": 377200,
+          "scaled": 273400,
+          "cdf": 688600,
+          "race": 632400
+        }
+      ]
+    },
+    "109": {
+      "input": "4bebcb7de878c015e5df915321b01d0244ab64b35f4e8c683d1b887c17164174",
+      "ns": [
+        {
+          "fast_race": 383200,
+          "race": 444300,
+          "cdf": 691900,
+          "scaled": 461200
+        },
+        {
+          "race": 447800,
+          "scaled": 250700,
+          "cdf": 655500,
+          "fast_race": 481000
+        },
+        {
+          "fast_race": 350500,
+          "race": 421700,
+          "scaled": 245200,
+          "cdf": 661100
+        },
+        {
+          "race": 583900,
+          "cdf": 693400,
+          "scaled": 380400,
+          "fast_race": 350900
+        },
+        {
+          "scaled": 246900,
+          "race": 422100,
+          "cdf": 660400,
+          "fast_race": 499200
+        },
+        {
+          "cdf": 708600,
+          "fast_race": 504800,
+          "race": 453500,
+          "scaled": 276300
+        },
+        {
+          "fast_race": 373900,
+          "race": 416500,
+          "cdf": 677900,
+          "scaled": 364700
+        },
+        {
+          "race": 420200,
+          "fast_race": 352600,
+          "scaled": 249600,
+          "cdf": 656300
+        },
+        {
+          "cdf": 845800,
+          "race": 583200,
+          "scaled": 280600,
+          "fast_race": 381100
+        },
+        {
+          "cdf": 665000,
+          "fast_race": 467200,
+          "scaled": 240900,
+          "race": 430700
+        },
+        {
+          "fast_race": 333300,
+          "scaled": 235400,
+          "race": 428000,
+          "cdf": 680600
+        },
+        {
+          "race": 595100,
+          "scaled": 294500,
+          "cdf": 637200,
+          "fast_race": 501600
+        },
+        {
+          "race": 479700,
+          "scaled": 271600,
+          "cdf": 659000,
+          "fast_race": 500300
+        },
+        {
+          "race": 465200,
+          "cdf": 645400,
+          "scaled": 354900,
+          "fast_race": 341700
+        },
+        {
+          "fast_race": 337100,
+          "cdf": 689300,
+          "race": 566900,
+          "scaled": 283600
+        },
+        {
+          "race": 402700,
+          "fast_race": 370000,
+          "scaled": 265500,
+          "cdf": 648400
+        },
+        {
+          "fast_race": 492500,
+          "scaled": 266200,
+          "cdf": 690700,
+          "race": 571500
+        },
+        {
+          "race": 405300,
+          "scaled": 303900,
+          "cdf": 653500,
+          "fast_race": 873200
+        },
+        {
+          "race": 820100,
+          "scaled": 502100,
+          "cdf": 1356000,
+          "fast_race": 508100
+        },
+        {
+          "cdf": 696000,
+          "scaled": 402100,
+          "fast_race": 368700,
+          "race": 446600
+        }
+      ]
+    },
+    "113": {
+      "input": "1ddde951b3b0d95eaec02aabf4822ee82c847cc3cc8bcff2cd4ffcf0a50ec982",
+      "ns": [
+        {
+          "cdf": 638300,
+          "fast_race": 464200,
+          "race": 428500,
+          "scaled": 247500
+        },
+        {
+          "scaled": 231300,
+          "fast_race": 336000,
+          "cdf": 670100,
+          "race": 596800
+        },
+        {
+          "cdf": 662500,
+          "scaled": 386200,
+          "race": 443200,
+          "fast_race": 375600
+        },
+        {
+          "scaled": 261000,
+          "race": 420200,
+          "fast_race": 371300,
+          "cdf": 641400
+        },
+        {
+          "race": 573600,
+          "cdf": 645100,
+          "scaled": 391400,
+          "fast_race": 373500
+        },
+        {
+          "fast_race": 379300,
+          "cdf": 686300,
+          "scaled": 381600,
+          "race": 445500
+        },
+        {
+          "fast_race": 372600,
+          "scaled": 261500,
+          "cdf": 637400,
+          "race": 576200
+        },
+        {
+          "race": 410200,
+          "scaled": 265400,
+          "fast_race": 365000,
+          "cdf": 637500
+        },
+        {
+          "scaled": 393400,
+          "cdf": 718600,
+          "race": 586300,
+          "fast_race": 398100
+        },
+        {
+          "fast_race": 375200,
+          "cdf": 644200,
+          "race": 584600,
+          "scaled": 272700
+        },
+        {
+          "race": 408200,
+          "fast_race": 375800,
+          "cdf": 649900,
+          "scaled": 386400
+        },
+        {
+          "fast_race": 370100,
+          "scaled": 260900,
+          "race": 443500,
+          "cdf": 647000
+        },
+        {
+          "scaled": 401000,
+          "cdf": 703200,
+          "race": 575100,
+          "fast_race": 378300
+        },
+        {
+          "fast_race": 369800,
+          "scaled": 264200,
+          "cdf": 645000,
+          "race": 568800
+        },
+        {
+          "scaled": 271500,
+          "race": 412100,
+          "cdf": 645200,
+          "fast_race": 466200
+        },
+        {
+          "cdf": 699800,
+          "fast_race": 500700,
+          "race": 450000,
+          "scaled": 270600
+        },
+        {
+          "scaled": 260300,
+          "cdf": 704800,
+          "fast_race": 507900,
+          "race": 460800
+        },
+        {
+          "cdf": 656600,
+          "scaled": 390500,
+          "fast_race": 371800,
+          "race": 448700
+        },
+        {
+          "cdf": 648000,
+          "race": 553000,
+          "fast_race": 348100,
+          "scaled": 242300
+        },
+        {
+          "scaled": 231300,
+          "cdf": 633600,
+          "race": 578500,
+          "fast_race": 385600
+        }
+      ]
+    }
+  }
+}
