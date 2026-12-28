@@ -1,5 +1,11 @@
 # 연구 현황 · 2026-12-28 KST
 
+## QIA-07 · 2026-12-28 KST
+
+[상세설계](docs/QIA07.md)와 [실행 인계](docs/QIA07_HANDOFF.md) 작성. 구현 후보 0/6. 07-A부터 시작하며 07-C·E는 독립 진행 가능. 검증과 성능은 UNASSESSED, 실기기·타 프로젝트 반영은 NOT_RUN.
+
+## QIA-01 종료 기록
+
 research/qia-v1 · [QIA-01 결과 분석](reports/qia01-v1/analysis.md) · [인계](HANDOFF.md)
 
 |단위|자체 검사|근거|
@@ -15,4 +21,4 @@ research/qia-v1 · [QIA-01 결과 분석](reports/qia01-v1/analysis.md) · [인�
 |독립 검수·실기기·실모델·외부 협업|NOT_RUN|별도 증거 없음|
 |AXI 도입·배포|HOLD|연결하지 않음|
 
-구현 6/6. 소스 3a715c1, 소규모 결과와 추가 검산 b56c583, 본시험 원자료 f4ad076. QIA-02 이후 미착수.
+구현 6/6. 소스 3a715c1, 소규모 결과와 추가 검산 b56c583, 본시험 원자료 f4ad076. QIA-01 종료 당시 QIA-02 이후 미착수. 이후 QIA-02 원자료는 40a015f에 기록됐다.
