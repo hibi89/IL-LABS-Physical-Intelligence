@@ -1,0 +1,79 @@
+{
+  "id": "photon-delay-v1",
+  "type": "archived_simulation_reference",
+  "base_commit": "a7d00a340b328f49b05d889daa19c76a380e20dc",
+  "date_kst": "2026-12-30",
+  "branch": "research/qia-v1",
+  "seed": 20261230,
+  "trials_per_source": 100000,
+  "python": "3.12.16",
+  "physical_run": "NOT_RUN",
+  "independent_review": "NOT_RUN",
+  "archive": {
+    "size": 1159540,
+    "sha256": "c473727a59436d32c1bd036f59b136f321ccfa2a53e4604c7cf56b5b99786709"
+  },
+  "archive_entries": {
+    "photon.py": {
+      "size": 13250,
+      "sha256": "e70ed9e48d1ec67bfc50c2407179953f3bf1db19d82f53a21a5192c1ecfafec7"
+    },
+    "test_photon.py": {
+      "size": 4316,
+      "sha256": "7a9697f2439d303fe7c174a8e802699bbfc353cf907390acd64ad5c33268e43a"
+    },
+    "README.md": {
+      "size": 6699,
+      "sha256": "0154422a13694ee472a120df3d9a245e0e9e132da7e3bd6011cddc6fd68fde9d"
+    },
+    "run/checks.txt": {
+      "size": 615,
+      "sha256": "d549f84700eb6e548e05d711bc568f129da3b80d49b80fd3e265b4a6bb3c2909"
+    },
+    "run/deadline.csv": {
+      "size": 512,
+      "sha256": "a2c8fae34ef6359ff72d299012b9db0edc6aa0aec866d61d29f9e5e84e6a03b5"
+    },
+    "run/delay.csv": {
+      "size": 574,
+      "sha256": "5fc1fa9855701f34953cf52482320fea340672573e4705ca15cdca89a41dddbb"
+    },
+    "run/laser_fixed.csv": {
+      "size": 2988931,
+      "sha256": "41ddd43de5596fe84e3f970ad29050cb12bc30a93cfded75cdd506608b64422b"
+    },
+    "run/laser_modulated.csv": {
+      "size": 1538958,
+      "sha256": "477f7901b2176dcf1663fd067dbbffef21c0e1824d1df4ab126f7cc8b6a00bbe"
+    },
+    "run/pair.csv": {
+      "size": 2339048,
+      "sha256": "9e63e87f27ad36fd0b7407ec9d6cd855595e2bad6bf01166f264cd80d1063f5a"
+    },
+    "run/results.json": {
+      "size": 7375,
+      "sha256": "d7f96d5e3110dbeb3a7afff2348eb0ee0e3ad4430d1556b7dc21e9555bb91dfc"
+    },
+    "run/scores.csv": {
+      "size": 1229,
+      "sha256": "e943ce14ffd8984a0fae89180782a30a3dc01bc72c4f4e9335aa9406c331485e"
+    },
+    "run/single.csv": {
+      "size": 1639060,
+      "sha256": "c0a62cf14576bbeced0c639fae97a375802072bf7b38abbf5bd3863581ccbdf2"
+    },
+    "run/waveform.csv": {
+      "size": 73324,
+      "sha256": "2684539f517dca7fca1c409e41dcc0735c943309ae73d5788e427859e3d93dbf"
+    },
+    "Photon_Delay.html": {
+      "size": 35738,
+      "sha256": "521ce7661ee9b7db7958dc05ee295483e18949eb61661d6bb6af584d45e057d9"
+    }
+  },
+  "replay": {
+    "test_cases_passed": 10,
+    "matched_csv": 8,
+    "matched_json": 1
+  }
+}

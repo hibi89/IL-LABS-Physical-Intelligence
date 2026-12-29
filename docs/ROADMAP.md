@@ -19,3 +19,4 @@ QIA는 Quantum Intelligence Architecture의 약칭이다. 아래 과제는 첫 �
 - [AXI 후보 검색](https://github.com/hibi89/AXI/blob/f472a4f4187a42b17704ae3897051957655defd2/src/axi/registry.py)과 [REAL LANGUAGE 회고](https://github.com/hibi89/real-language/blob/d9c3d385a7d97977152639906baee896f38fc480/README.md)는 후속 과제의 입력 계약을 검토할 때 참고한다.
 - [자연 양자 저장소 연구](https://www.nature.com/articles/s41598-022-05061-w)에서 장치 동역학의 활용을, [양자 모델 벤치마크](https://arxiv.org/abs/2403.07059)에서 고전 대조군 설계를 확인한다.
 - [양자 기억과 직접 출력 연구](https://arxiv.org/abs/2610.12806)는 사전 공개 자료다. 논문 결과를 이 저장소의 성능으로 인용하지 않는다.
+- [광자 지연 참고 실험](../reports/photon-delay-v1/README.md)에서 동일 광원의 상관, 새로운 측정 결과, 판독 지연을 분리한 비교를 확인한다.

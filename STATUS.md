@@ -1,4 +1,8 @@
-# 연구 현황 · 2026-12-28 KST
+# 연구 현황 · 2026-12-30 KST
+
+## 광자 지연 참고 실험 · 2026-12-30 KST
+
+[photon-delay-v1](reports/photon-delay-v1/README.md) · 원본 ZIP 14개 파일 대조 PASS · CPU 모사 자체 검사 10/10 PASS · 재생성한 CSV 8개와 JSON 1개 일치 PASS · 실기기·독립 검수 NOT_RUN. QIA 실적 집계에서 제외한다.
 
 ## QIA-07 · 2026-12-28 KST
 

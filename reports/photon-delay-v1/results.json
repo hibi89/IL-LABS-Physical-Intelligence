@@ -1,0 +1,351 @@
+{
+  "kind": "standard-model numerical simulation + published summary recalculation",
+  "physical_experiment": false,
+  "python": "3.12.16",
+  "seed": 20261230,
+  "shots": 100000,
+  "geometry": {
+    "model": "Quan-Fry 1995, n_air=1, T=20 C, S=35 per mille, wavelength=532 nm",
+    "phase_index": 1.3415104470600436,
+    "group_index": 1.3637962470846543,
+    "s_from_normal_deg": 81.04056037685228,
+    "s_from_surface_deg": 8.959439623147716,
+    "water_from_normal_deg": 47.41999989129119,
+    "reflectance": 0.5000000000000001,
+    "transmittance": 0.5000000000000001,
+    "air_ns_per_m": 3.3356409519815204,
+    "water_ns_per_m": 4.5491346119342815,
+    "lag_ns_per_m": 1.2134936599527606,
+    "km_equal_arm_for_30ms": 24722.008025297677
+  },
+  "wave": {
+    "sigma_intensity_ps": 70,
+    "t_A_ns": 3.3356409519815204,
+    "t_B_ns": 4.549134611933142,
+    "centroid_lag_ns": 1.2134936599516215,
+    "sample_period_ps": 2,
+    "spectrum_step_MHz": 200
+  },
+  "deadline": [
+    {
+      "m": 0.0,
+      "lag_ns": 0.0,
+      "score": 0.50088,
+      "expected": 0.5
+    },
+    {
+      "m": 0.25,
+      "lag_ns": 0.30337341498819015,
+      "score": 0.50088,
+      "expected": 0.5
+    },
+    {
+      "m": 0.5,
+      "lag_ns": 0.6067468299763803,
+      "score": 0.55357,
+      "expected": 0.5533734149881901
+    },
+    {
+      "m": 0.75,
+      "lag_ns": 0.9101202449645704,
+      "score": 0.70541,
+      "expected": 0.7050601224822852
+    },
+    {
+      "m": 1.0,
+      "lag_ns": 1.2134936599527606,
+      "score": 0.85607,
+      "expected": 0.8567468299763803
+    },
+    {
+      "m": 1.25,
+      "lag_ns": 1.5168670749409507,
+      "score": 1.0,
+      "expected": 1.0
+    },
+    {
+      "m": 1.5,
+      "lag_ns": 1.820240489929141,
+      "score": 1.0,
+      "expected": 1.0
+    },
+    {
+      "m": 1.75,
+      "lag_ns": 2.123613904917331,
+      "score": 1.0,
+      "expected": 1.0
+    },
+    {
+      "m": 2.0,
+      "lag_ns": 2.426987319905521,
+      "score": 1.0,
+      "expected": 1.0
+    }
+  ],
+  "sim": [
+    {
+      "test": "one_arrival",
+      "hits": 100000,
+      "n": 100000,
+      "accuracy": 1.0,
+      "model": 1.0,
+      "wilson_95": [
+        0.9999615868874171,
+        1.0
+      ],
+      "pred_true_00_01_10_11": [
+        49912,
+        0,
+        0,
+        50088
+      ]
+    },
+    {
+      "test": "one_port",
+      "hits": 24948,
+      "n": 50088,
+      "accuracy": 0.498083373263057,
+      "model": 0.5,
+      "wilson_95": [
+        0.4937049592287637,
+        0.5024620812630929
+      ],
+      "pred_true_00_01_10_11": [
+        24948,
+        25140,
+        0,
+        0
+      ]
+    },
+    {
+      "test": "laser_fixed",
+      "hits": 50077,
+      "n": 100000,
+      "accuracy": 0.50077,
+      "model": 0.5,
+      "wilson_95": [
+        0.49767105845614823,
+        0.5038688823876585
+      ],
+      "pred_true_00_01_10_11": [
+        24832,
+        24919,
+        25004,
+        25245
+      ]
+    },
+    {
+      "test": "laser_fixed_shift_one",
+      "hits": 49844,
+      "n": 99999,
+      "accuracy": 0.4984449844498445,
+      "model": 0.5,
+      "wilson_95": [
+        0.4953461280353659,
+        0.5015439603314926
+      ],
+      "pred_true_00_01_10_11": [
+        24715,
+        25035,
+        25120,
+        25129
+      ]
+    },
+    {
+      "test": "laser_modulated",
+      "hits": 96292,
+      "n": 100000,
+      "accuracy": 0.96292,
+      "model": 0.9626105895847361,
+      "wilson_95": [
+        0.9617309538613226,
+        0.9640734817425236
+      ],
+      "pred_true_00_01_10_11": [
+        48093,
+        1848,
+        1860,
+        48199
+      ]
+    },
+    {
+      "test": "laser_modulated_shift_one",
+      "hits": 49792,
+      "n": 99999,
+      "accuracy": 0.4979249792497925,
+      "model": 0.5000011036341262,
+      "wilson_95": [
+        0.49482615450948,
+        0.5010239634077106
+      ],
+      "pred_true_00_01_10_11": [
+        24843,
+        25097,
+        25110,
+        24949
+      ]
+    },
+    {
+      "test": "pair_0.0",
+      "hits": 100000,
+      "n": 100000,
+      "accuracy": 1.0,
+      "model": 1.0,
+      "wilson_95": [
+        0.9999615868874171,
+        1.0
+      ],
+      "pred_true_00_01_10_11": [
+        49649,
+        0,
+        0,
+        50351
+      ]
+    },
+    {
+      "test": "pair_22.5",
+      "hits": 85419,
+      "n": 100000,
+      "accuracy": 0.85419,
+      "model": 0.8535533905932737,
+      "wilson_95": [
+        0.8519890405967839,
+        0.8563637483225245
+      ],
+      "pred_true_00_01_10_11": [
+        42369,
+        7280,
+        7301,
+        43050
+      ]
+    },
+    {
+      "test": "pair_45.0",
+      "hits": 49990,
+      "n": 100000,
+      "accuracy": 0.4999,
+      "model": 0.5000000000000001,
+      "wilson_95": [
+        0.496801088262977,
+        0.5029989194196457
+      ],
+      "pred_true_00_01_10_11": [
+        24759,
+        24890,
+        25120,
+        25231
+      ]
+    },
+    {
+      "test": "pair_hidden",
+      "hits": 49924,
+      "n": 100000,
+      "accuracy": 0.49924,
+      "model": 0.5,
+      "wilson_95": [
+        0.4961411171333872,
+        0.5023389412545441
+      ],
+      "pred_true_00_01_10_11": [
+        24711,
+        24938,
+        25138,
+        25213
+      ]
+    },
+    {
+      "test": "pair_wrong_match",
+      "hits": 50052,
+      "n": 99999,
+      "accuracy": 0.5005250052500525,
+      "model": 0.5,
+      "wilson_95": [
+        0.4974260556566103,
+        0.5036239145089197
+      ],
+      "pred_true_00_01_10_11": [
+        24675,
+        24974,
+        24973,
+        25377
+      ]
+    }
+  ],
+  "single": {
+    "prob_A_B0_B1": [
+      0.5000000000000001,
+      0.25,
+      0.25
+    ],
+    "A": 49912,
+    "B": 50088,
+    "both": 0,
+    "neither": 0,
+    "B0": 24948,
+    "B1": 25140
+  },
+  "feedforward": {
+    "target": "H",
+    "raw_H": 49649,
+    "after_active_control_H": 100000,
+    "N": 100000,
+    "classical_latency_ns_example": 560,
+    "optical_delay_ns_example": 800,
+    "spare_ns_example": 240
+  },
+  "literature": {
+    "heralded": {
+      "rate_hz_T_TA_TB_TAB": [
+        148957.1,
+        3455.3,
+        3162.8,
+        2.4
+      ],
+      "B_given_trigger": 0.02123295901974461,
+      "B_given_trigger_and_A": 0.0006945851300900066,
+      "B_given_trigger_and_no_A": 0.02172069348970253,
+      "alpha": 0.032712592222502244
+    },
+    "pair": [
+      {
+        "metric": "HV",
+        "air": 95.28,
+        "se_air": 0.14,
+        "sea": 94.99,
+        "se_sea": 0.42,
+        "sea_minus_air": -0.29000000000000625,
+        "quadrature_uncertainty": 0.4427188724235731,
+        "approx_interval_if_independent_1sigma": [
+          -1.1577289899502095,
+          0.5777289899501971
+        ]
+      },
+      {
+        "metric": "DA",
+        "air": 94.15,
+        "se_air": 0.16,
+        "sea": 94.6,
+        "se_sea": 0.44,
+        "sea_minus_air": 0.44999999999998863,
+        "quadrature_uncertainty": 0.468187996428785,
+        "approx_interval_if_independent_1sigma": [
+          -0.46764847300043,
+          1.3676484730004073
+        ]
+      },
+      {
+        "metric": "CHSH_S",
+        "air": 2.6936,
+        "se_air": 0.0074,
+        "sea": 2.6695,
+        "se_sea": 0.0203,
+        "sea_minus_air": -0.024099999999999788,
+        "quadrature_uncertainty": 0.021606711920141852,
+        "approx_interval_if_independent_1sigma": [
+          -0.06644915536347781,
+          0.018249155363478244
+        ]
+      }
+    ]
+  }
+}
