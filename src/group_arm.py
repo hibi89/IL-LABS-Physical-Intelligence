@@ -25,10 +25,16 @@ class Station(Logged):
         super().__init__(fw, streams, {}, media, 1e8)
         self.log = log
         self.limit = limit
-        self.delay = delay
+        self.storage_delay = delay
         self.until = self.waiting = self.during = self.maximum = 0
         self.oldest = None
         self.sizes = []
+
+    def measure(self):
+        r = super().measure()
+        r['arm'] -= self.waiting
+        r['delays']['storage'] = self.waiting
+        return r
 
     def block(self, vm, pc, size, ctx):
         if not self.handler and self.now < self.until:
@@ -46,7 +52,7 @@ class Station(Logged):
     def flush(self, pos=None):
         self.sizes.append(len(self.log.rows))
         self.log.commit(pos)
-        self.until = self.now + self.delay
+        self.until = self.now + self.storage_delay
         if self.oldest is not None:
             self.maximum = max(self.maximum, self.until - self.oldest)
             self.oldest = None
