@@ -19,6 +19,20 @@ typedef struct {
 _Static_assert(offsetof(Output,row)==160 && sizeof(Output)==16064,"output layout");
 
 static unsigned at(unsigned i,unsigned n) { return i<n?i:i-n; }
+#ifdef PI_BISECT
+/* The common case is that the entire ring is ready at the cutoff. */
+static unsigned ready(const uint32_t *stamp,unsigned start,unsigned count,
+                      unsigned capacity,uint32_t t) {
+    if(!count || stamp[at(start+count-1,capacity)]<=t) return count;
+    unsigned lo=0,hi=count-1;
+    while(lo<hi) {
+        unsigned mid=lo+(hi-lo)/2;
+        if(stamp[at(start+mid,capacity)]<=t) lo=mid+1;
+        else hi=mid;
+    }
+    return lo;
+}
+#endif
 static void usage(Output *q) {
     unsigned n=q->rows*48+q->obs*24;
     if(n>q->peak) q->peak=n;
@@ -81,10 +95,15 @@ unsigned _start(Output *q,unsigned op) {
     if(op==4) {
         if(q->lock || q->token==UINT32_MAX) return 4;
         q->first=q->rows?q->stamp[q->head]:0;
+#ifdef PI_BISECT
+        q->selected=ready(q->stamp,q->head,q->rows,ROWS,t);
+        q->readings=ready(q->seen,q->front,q->obs,OBS,t);
+#else
         while(q->selected<q->rows && q->stamp[at(q->head+q->selected,ROWS)]<=t)
             q->selected++;
         while(q->readings<q->obs && q->seen[at(q->front+q->readings,OBS)]<=t)
             q->readings++;
+#endif
         q->token++;
         q->lock=1;
         return 0;

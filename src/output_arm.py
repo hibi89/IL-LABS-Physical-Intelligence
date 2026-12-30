@@ -82,9 +82,11 @@ class DeviceFile(File):
 
 
 class Output:
+    engine = Engine
+
     def __init__(self, file, first, image):
         self.file = file
-        self.board = file.board = Engine(image)
+        self.board = file.board = self.engine(image)
         file.expected = []
         file.last = [0] * 4
         file.count = [0] * 4
@@ -112,11 +114,12 @@ class Output:
         return self.board.state()[13]
 
     def put(self, op, s, v):
-        rc = self.board.invoke(op, s, t=self.device.now, v=v, expected=None)
+        stamp = self.device.now
+        rc = self.board.invoke(op, s, t=stamp, v=v, expected=None)
         if rc == 1:
             raise OutputFull(self.used, len(v))
         check(rc == 0)
-        self.reference.device = self.device
+        self.reference.device = SimpleNamespace(now=stamp)
         self.reference.s = s
         ref = self.reference
         ref.put(s, ref.rows if op == 1 else ref.raw, v)
