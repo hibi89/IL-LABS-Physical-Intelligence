@@ -84,6 +84,10 @@ class Device(Boot):
         self.now += self.cache[key]
 
     def idle(self, vm, *_):
+        # The IRQ can arrive between the firmware's empty check and NOP.
+        head,tail,fault=struct.unpack("<III",vm.mem_read(self.sym["capture"][0],12))
+        if head!=tail or fault:
+            return
         check(self.due is not None)
         self.now = max(self.now, self.due)
 
