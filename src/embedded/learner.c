@@ -134,7 +134,7 @@ static int overlap(const Reader *r) {
         if (single<.08f) return -1;
     }
 #ifdef PI_FAST_SHAPE
-    /* Expand ||v-a-b||². The cross term is shared by both directions. */
+    /* Expand ||v-a-b||^2. The cross term is shared by both directions. */
     float dot[2][60],norm=0;
     for (int i=0;i<15;i++) norm+=v[i]*v[i];
     for (int t=0;t<60;t++) for (int k=0;k<2;k++) {
@@ -192,9 +192,11 @@ static void decide(const Reader *r,const Learner *l,Decision *o) {
 #endif
         for (int i=0;i<16;i++) o->memory[i]=r->snapshot[i];
         if (!l->revision) return;
+#ifndef PI_RACE_FIRST
         float dt=clock_gap[g], dv=(amp_gap[g]*r->first-1.03f*r->last)/4096.f-.007f;
         if (__builtin_fabsf(dt)>.05f && __builtin_fabsf(dv)>.08f)
             o->pair=2*(dt<0)+(dv>0);
+#endif
 #ifdef PI_CELL
 #ifdef PI_LATCH
         for(int k=0;k<4;k++) o->ticks[k]=(int32_t)r->snapshot[k];
@@ -207,8 +209,14 @@ static void decide(const Reader *r,const Learner *l,Decision *o) {
 #else
         o->race=read_current(o->memory,&l->models[l->active],o->ticks);
 #endif
+#ifdef PI_RACE_FIRST
+        /* Leave pair unset. Only an absent/invalid winner needs the CPU. */
+        o->cpu=(unsigned)o->race>=4u;
+        o->final=o->cpu?2*(g>=8)+(r->first>r->last):o->race;
+#else
         o->cpu=o->pair<0 || o->pair!=o->race;
         o->final=o->cpu?2*(g>=8)+(r->first>r->last):o->pair;
+#endif
 #endif
     }
     if (o->final>=0) {
