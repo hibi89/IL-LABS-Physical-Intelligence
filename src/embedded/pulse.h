@@ -3,9 +3,14 @@
 #define PI_PULSE_H
 #include <stdint.h>
 
+#ifdef PI_FIXED
+#include "fixed.h"
+typedef PIFixed PIModel;
+#else
 typedef struct {
     double decay[16], gain[16][4], offset[4];
 } PIModel;
+#endif
 
 enum PIReason { PI_OK=0, PI_COUNT=1, PI_GAP=2, PI_TRUNCATED=3,
                 PI_RANGE=4, PI_CURRENT=5 };

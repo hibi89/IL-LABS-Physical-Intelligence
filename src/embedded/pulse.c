@@ -14,14 +14,23 @@ static void blank(const PIState *s, PIEvent *out) {
     for (int j = 0; j < 4; ++j) out->ticks[j] = -1;
 }
 
+#ifndef PI_FIXED
 static int32_t rounded(double x) {
     int32_t a = (int32_t)x;
     double tail = x - a;
     return a + (tail > 0.5 || (tail == 0.5 && (a & 1)));
 }
 
+#endif
+
 static void read_pair(const PIState *s, const PIModel *m, int q, PIEvent *out) {
     unsigned gap = (unsigned)(s->last - s->start);
+#ifdef PI_FIXED
+    if (pi_ticks(s->window,m,q,out->ticks)) {
+        out->reason = PI_CURRENT;
+        return;
+    }
+#else
     double current[4];
     for (int j = 0; j < 4; ++j) current[j] = m->offset[j];
     for (int i = 0; i < 16; ++i) {
@@ -36,16 +45,26 @@ static void read_pair(const PIState *s, const PIModel *m, int q, PIEvent *out) {
             return;
         }
     }
+#endif
     int winner = -1;
     int32_t low = INT32_MAX, second = INT32_MAX;
     for (int j = 0; j < 4; ++j) {
+#ifdef PI_FIXED
+        int32_t t = out->ticks[j];
+#else
         int32_t t = rounded(1600.0 / (current[j] * q));
         out->ticks[j] = t;
+#endif
         if (t < low) {
             second = low; low = t; winner = j;
         } else if (t < second) second = t;
     }
+#ifdef PI_FIXED
+    /* Gap in quarter units. Threshold = 2 + q/4 + 0.017. */
+    if ((int64_t)(second-low)*q*1000 > 8068+1000*q) out->first = winner;
+#else
     if ((int64_t)(second-low)*q > 8) out->first = winner;
+#endif
     out->final = out->first;
     if (out->first < 0)
         out->final = 2*(gap >= 8) + (s->window[23-gap] > s->window[23]);
