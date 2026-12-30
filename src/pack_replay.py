@@ -23,6 +23,9 @@ def modules():
     paths["__main__.py"] = (
         b"from src.replay_app import main\nraise SystemExit(main())\n"
     )
+    paths["src/embedded/basis.h"] = (
+        Path("src/embedded/basis.h").read_text(encoding="utf8").encode()
+    )
     return paths
 
 

@@ -2,6 +2,7 @@
 
 import argparse, hashlib, json, struct, tempfile
 from pathlib import Path
+from importlib.resources import files
 from collections import Counter
 import numpy as np
 from .compare_irq import Meter, run
@@ -14,7 +15,11 @@ BASE = BUS + 2048
 def decay():
     line = next(
         x
-        for x in Path("src/embedded/basis.h").read_text().splitlines()
+        for x in files("src")
+        .joinpath("embedded")
+        .joinpath("basis.h")
+        .read_text(encoding="utf8")
+        .splitlines()
         if " decay[" in x
     )
     return np.array(
