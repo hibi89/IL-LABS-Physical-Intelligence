@@ -181,6 +181,7 @@ def run(
     channel_cls=Channel,
     reader_cls=Joint,
     firmware=None,
+    pending_cls=Pending,
 ):
     cold = name == "cold"
     first = 0 if cold else 2
@@ -190,7 +191,7 @@ def run(
     path = folder / (name + ".pi")
     with path.open("x+b", buffering=0) as f:
         file = factory(f, SESSION)
-        log = Pending(file, first)
+        log = pending_cls(file, first)
         streams = [(None, b"", b"")] * first
         for s in range(first, 4):
             src = sources[s]

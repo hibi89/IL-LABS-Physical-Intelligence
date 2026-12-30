@@ -3,7 +3,7 @@
 import hashlib, io, json, tempfile
 from pathlib import Path
 from .bundle import File, HDR, TICK, Replay, require, Hold
-from .bundle_arm import BUS, SESSION, run, setup, layout, EMPTY
+from .bundle_arm import Pending, BUS, SESSION, run, setup, layout, EMPTY
 from .session_clock import PERIOD, pack
 from .drain_ring import Drain, Bounded
 from .frame_arm import Verified
@@ -167,6 +167,7 @@ def capture(
     reader=Capture,
     journal=Journal,
     physical="pd67.elf",
+    pending=Pending,
 ):
     cold = mode == "cold"
     samples, trace, opening = delays(timing, cold, 3, 2)
@@ -192,6 +193,7 @@ def capture(
         reader_cls=reader,
         firmware=fw,
         factory=journal,
+        pending_cls=pending,
     )
     r["recorder"] = sum(sum(d.stats()["cost"]) for d in devices)
     r["finish"] = r["elapsed"] + opening
