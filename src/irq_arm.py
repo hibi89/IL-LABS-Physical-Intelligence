@@ -125,6 +125,9 @@ class Device(Boot):
         else:
             raise ValueError(kind)
 
+    def frame_payload(self, raw, i):
+        return raw[i * 64 : i * 64 + 64].tobytes()
+
     def inject(self, pc):
         vm = self.vm
         stream, i = self.s, self.i
@@ -161,7 +164,7 @@ class Device(Boot):
             struct.pack(
                 "<4I", stream + (bad == "channel"), number, 64 - (bad == "length"), 999
             )
-            + raw[i * 64 : i * 64 + 64].tobytes(),
+            + self.frame_payload(raw, i),
         )
         before = self.now
         ctx = vm.context_save()
