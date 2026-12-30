@@ -158,13 +158,18 @@ class Device(Boot):
             phase = "label_phase"
         self.where[phase] += 1
         bad = self.fault if stream == 0 and i == 10 else None
+        payload = self.frame_payload(raw, i)
         number = i + {"missing": 1, "duplicate": -1}.get(bad, 0)
         vm.mem_write(
             ADC,
             struct.pack(
-                "<4I", stream + (bad == "channel"), number, 64 - (bad == "length"), 999
+                "<4I",
+                stream + (bad == "channel"),
+                number,
+                64 - (bad == "length") if payload else 0,
+                999,
             )
-            + self.frame_payload(raw, i),
+            + payload,
         )
         before = self.now
         ctx = vm.context_save()
