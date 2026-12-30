@@ -43,6 +43,6 @@ if ($Sync) {
     $flags += "-DPI_SYNC"
 }
 if ($Pipeline) { $file = Join-Path $Destination "pd46.elf"; $flags += "-DPI_PIPELINE" }
-if ($Pipeline -and $Direct) { $file = Join-Path $Destination "pd47.elf"; $flags += @("-DPI_WINDOW","-DPI_SYNC") }
+if ($Pipeline -and $Direct) { $file = Join-Path $Destination "pd47.elf"; $flags += @("-DPI_WINDOW","-DPI_SYNC","-DPI_LATCH") }
 & $Compiler @flags @units -o $file
 if ($LASTEXITCODE -ne 0) {throw "ARM link failed"}

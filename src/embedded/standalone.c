@@ -85,6 +85,9 @@ static void run(void) {
 #ifdef PI_SYNC
     if(exchange(8,r.io.code&255,pos)!=1) fail(43);
 #endif
+#if defined(PI_DIRECT) && defined(PI_PIPELINE)
+    if ((r.io.code>>8)!=RESET_INPUT && (r.io.code>>8)!=DONE) fail(44);
+#endif
     Input *in=&r.state.input;
     Port *p=&r.io;
     if(in->offset%64) fail(13);
