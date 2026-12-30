@@ -25,10 +25,13 @@ class Writer(Station):
         self.failure = cut
         self.high = 0
 
+    def reserve_output(self, duration):
+        start = max(self.now, self.queue[-1][0]) if self.queue else self.now
+        return start + duration
+
     def flush(self, pos=None):
         log = self.log
-        start = max(self.now, self.queue[-1][0]) if self.queue else self.now
-        end = start + self.trace[len(self.group_sizes) % len(self.trace)]
+        end = self.reserve_output(self.trace[len(self.group_sizes) % len(self.trace)])
         self.group_sizes.append(len(log.rows))
         self.queue.append((end, pos, log.rows, log.raw, self.oldest))
         log.rows, log.raw, log.pending = [], [], {}

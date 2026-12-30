@@ -57,6 +57,9 @@ class Spool:
             self.saved += 16
             self.ends.popleft()
 
+    def reserve(self, now, duration):
+        return max(now, self.end) + duration
+
     def advance(self, at):
         require(not self.failed)
         while self.arrived < COUNTS[self.s] and (self.arrived + 1) * PERIOD <= at:
@@ -71,7 +74,7 @@ class Spool:
             if self.arrived % 16 == 0:
                 count, ns = next(self.durations)
                 require(count == 16)
-                self.end = max(now, self.end) + (ns + 9) // 10
+                self.end = self.reserve(now, (ns + 9) // 10)
                 self.ends.append(self.end)
         self.drain(at)
 
