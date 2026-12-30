@@ -32,8 +32,8 @@ class Station(Logged):
 
     def measure(self):
         r = super().measure()
-        r['arm'] -= self.waiting
-        r['delays']['storage'] = self.waiting
+        r["arm"] -= self.waiting
+        r["delays"]["storage"] = self.waiting
         return r
 
     def block(self, vm, pc, size, ctx):
@@ -42,7 +42,13 @@ class Station(Logged):
             delta = max(0, target - self.now)
             self.waiting += delta
             self.now += delta
+        if not self.handler and self.retire():
+            vm.emu_stop()
+            return
         super().block(vm, pc, size, ctx)
+
+    def retire(self):
+        return False
 
     def inject(self, pc):
         if self.now < self.until:

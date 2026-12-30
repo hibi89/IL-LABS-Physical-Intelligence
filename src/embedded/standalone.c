@@ -90,7 +90,9 @@ static void run(void) {
     if(in->offset%64) fail(13);
     capture.head=capture.tail=in->offset/64;
 #ifdef PI_WINDOW
+#ifndef PI_PIPELINE
     unsigned deferred=0;
+#endif
 #endif
 #ifdef PI_CELL
     if ((p->code>>8)!=RESET_INPUT) cell_load(&r.state.learner,&in->reader);
@@ -179,6 +181,9 @@ static void run(void) {
         if(trouble()) fail(31);
 #endif
 #ifdef PI_WINDOW
+#ifdef PI_PIPELINE
+        if(next>=SOLVE || op==SOLVE || op==PROMOTE || (op==FEED && next==RESET_INPUT)) checkpoint();
+#else
         if (deferred || next>=SOLVE || op==SOLVE || op==PROMOTE) {
             checkpoint();
             deferred=0;
@@ -186,6 +191,7 @@ static void run(void) {
             if (stream>=2 && in->reader.count==1) deferred=1;
             else checkpoint();
         }
+#endif
 #else
         if(pos%128==0 || next>=SOLVE || op==SOLVE || op==PROMOTE) checkpoint();
 #endif
