@@ -180,10 +180,13 @@ def run(
     factory=File,
     channel_cls=Channel,
     reader_cls=Joint,
+    firmware=None,
 ):
     cold = name == "cold"
     first = 0 if cold else 2
-    fw = layout(build / ("pd50-direct.elf" if name == "direct" else "pd50.elf"))
+    fw = layout(
+        build / (firmware or ("pd50-direct.elf" if name == "direct" else "pd50.elf"))
+    )
     path = folder / (name + ".pi")
     with path.open("x+b", buffering=0) as f:
         file = factory(f, SESSION)

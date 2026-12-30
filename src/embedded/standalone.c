@@ -149,6 +149,9 @@ static void run(void) {
         default: fail(18);
         }
         int code=capture_command(&capture,&r);
+#ifdef PI_GAP_CODE
+        if(code==31 && trouble()) fail(31);
+#endif
 #ifdef PI_BURST
         if(burst.fault) fail(41);
 #endif

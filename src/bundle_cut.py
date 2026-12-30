@@ -69,13 +69,13 @@ class Readback:
         return old
 
 
-def restart(out, fw, media, model, *, diagnose=False):
+def restart(out, fw, media, model, *, diagnose=False, device_cls=None):
     from .gap_arm import Gap
 
     empty = (None, b"", b"")
     streams = [empty, empty, (Window(out), *out.meta[2]), empty]
     log = Readback(out)
-    d = Gap(fw, streams, media, log, [0], 4)
+    d = (device_cls or Gap)(fw, streams, media, log, [0], 4)
     d.limit = 10000
     r = d.measure()
     if diagnose:
