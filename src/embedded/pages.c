@@ -55,8 +55,12 @@ int page_save(Runtime *r,const Medium *m,Scratch *tmp,uint32_t job,uint32_t curs
             if(i+j<limit) {
                 uint8_t v=payload_byte(r,header,i+j);
                 (*tmp)[j]=v;
+#ifdef PI_CRC_TABLE
+                crc=crc_step(crc,v);
+#else
                 crc^=v;
                 for(int b=0;b<8;b++) crc=(crc>>1)^((0u-(crc&1u))&0xedb88320u);
+#endif
             } else (*tmp)[j]=(uint8_t)((~crc)>>(8*(i+j-limit)));
         }
         if(m->program(m->context,start+i,*tmp,n)) return 23;

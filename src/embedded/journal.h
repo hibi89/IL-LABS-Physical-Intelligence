@@ -7,6 +7,12 @@ typedef struct {
     Station state;
     int16_t probe[128];
 } Runtime;
+#ifdef PI_CRC_TABLE
+extern const uint32_t crc_table[256];
+static inline uint32_t crc_step(uint32_t crc,uint8_t byte) {
+    return (crc>>8)^crc_table[(crc^byte)&255u];
+}
+#endif
 #define LUT_BEGIN offsetof(Runtime,state.input.lut)
 #define LUT_END (LUT_BEGIN+sizeof(((Input*)0)->lut))
 typedef struct {

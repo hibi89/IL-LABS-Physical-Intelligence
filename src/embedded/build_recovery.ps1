@@ -5,6 +5,8 @@ $pages = @("src/embedded/pages.c","src/embedded/pages_test.c")
 $variants = [ordered]@{
     "pd25" = @("src/embedded/journal_test.c")
     "pd28" = $pages
+    "pd31" = $pages + @("-DPI_STREAM_PAGE","-DPI_CAPTURE","-DPI_CRC_TABLE","src/embedded/capture.c")
+    "pd31store" = $pages + @("-DPI_STREAM_PAGE","-DPI_CRC_TABLE")
     "pd30" = $pages + @("-DPI_STREAM_PAGE","-DPI_CAPTURE","src/embedded/capture.c")
     "pd29" = $pages + @("-DPI_STREAM_PAGE")
 }
