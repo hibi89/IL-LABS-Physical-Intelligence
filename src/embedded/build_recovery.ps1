@@ -1,0 +1,15 @@
+param([string]$Compiler = "zig", [string]$Destination = "..")
+$ErrorActionPreference = "Stop"
+$common = @("cc","-target","thumb-freestanding-eabihf","-mcpu=cortex_m4+vfp4d16sp","-ffreestanding","-fno-stack-protector","-nostdlib","-O2","-ffp-contract=off","-fno-math-errno","-DPI_FIXED","-std=c11","-Wall","-Wextra","-Werror","-T","src/embedded/arm_test.ld","src/embedded/learner.c","src/embedded/echo.c","src/embedded/auto_echo.c","src/embedded/station.c","src/embedded/journal.c","-DPI_FAST_TABLE","-DPI_FAST_SHAPE")
+$pages = @("src/embedded/pages.c","src/embedded/pages_test.c")
+$variants = [ordered]@{
+    "pd25" = @("src/embedded/journal_test.c")
+    "pd28" = $pages
+    "pd29" = $pages + @("-DPI_STREAM_PAGE")
+}
+foreach ($variant in $variants.GetEnumerator()) {
+    $options = $variant.Value
+    $file = Join-Path $Destination ($variant.Key + ".elf")
+    & $Compiler @common @options -o $file
+    if ($LASTEXITCODE -ne 0) { throw "Build failed for $file" }
+}

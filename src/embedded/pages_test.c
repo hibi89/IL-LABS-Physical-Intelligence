@@ -2,7 +2,7 @@
 typedef struct {
     uint32_t action,job,cursor,bytes,stop,mode,calls,programmed;
 } Request;
-typedef struct { Runtime r; Request q; Record scratch; } Test;
+typedef struct { Runtime r; Request q; Scratch scratch; } Test;
 _Static_assert(sizeof(Test)<=30300 && offsetof(Test,q)==23300,"RAM");
 #define STORE ((uint8_t*)0x60000000u)
 

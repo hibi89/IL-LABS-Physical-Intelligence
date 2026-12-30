@@ -12,5 +12,10 @@ typedef struct {
     int (*program)(void *ctx, unsigned offset,const uint8_t *src,unsigned length);
 } Medium;
 int page_boot(Runtime *r,const Medium *m,uint32_t job,uint32_t *cursor);
-int page_save(Runtime *r,const Medium *m,Record *scratch,uint32_t job,uint32_t cursor);
+#ifdef PI_STREAM_PAGE
+typedef uint8_t Scratch[PAGE];
+#else
+typedef Record Scratch;
+#endif
+int page_save(Runtime *r,const Medium *m,Scratch *scratch,uint32_t job,uint32_t cursor);
 #endif

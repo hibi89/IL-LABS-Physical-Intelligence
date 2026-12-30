@@ -303,6 +303,8 @@ def study(elf):
                     str(b),
                     "--source",
                     str(src),
+                    "--interval",
+                    "64",
                     "--phase",
                     str(phase),
                 ],
@@ -358,7 +360,7 @@ if __name__ == "__main__":
         g.add_argument("--" + name, type=Path)
     p.add_argument("--source", type=Path)
     p.add_argument("--phase", type=int, choices=range(11), default=0)
-    p.add_argument("--interval", type=int, choices=(64, 128, 256), default=64)
+    p.add_argument("--interval", type=int, choices=(64, 128, 256), default=128)
     a = p.parse_args()
     if a.child:
         if not a.source:

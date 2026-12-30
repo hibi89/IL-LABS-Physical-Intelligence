@@ -1,6 +1,6 @@
 """Memory-mapped two-sector record adapter on emulated ARM. PD-28."""
 
-import argparse, struct, tempfile, json, sqlite3
+import argparse, struct, tempfile, json, sqlite3, zlib
 from pathlib import Path
 from .journal import ar, RAM, MEDIA, STOP, Device, load, check, save, SIZE
 from .persist import material, inputs, job_number, advance, flush, DONE, SOLVE, PROMOTE
@@ -35,6 +35,18 @@ class Board(Device):
         result = struct.unpack("<8I", self.read(CTRL, 32))
         vm.mem_write(RAM + CTRL, bytes(32))
         return vm.reg_read(ar.UC_ARM_REG_R0), result
+
+
+def exact(d, slot, job, sequence, pos):
+    state = d.read(0, CTRL)
+    prefix = (
+        struct.pack("<4I", 0x50492501, job, sequence, pos)
+        + state[:4668]
+        + state[4668 + 16386 :]
+        + bytes(2)
+    )
+    expected = prefix + struct.pack("<II", zlib.crc32(prefix), 0x3C795AA5)
+    check(d.media()[slot * SLOT + 232 : slot * SLOT + 232 + SIZE] == expected)
 
 
 def sweep(d, job, old, old_pos, now):
@@ -84,6 +96,7 @@ def study(image):
         check(pristine == bytes(CTRL))
         k, info = d.request(1, job)
         check(k == 0 and info[-2:] == (31, SIZE))
+        exact(d, k, job, 1, 0)
         pos = 0
         op = 0
         batch = []
@@ -122,6 +135,7 @@ def study(image):
                     k, info = d.request(1, job, pos)
                     check(k == len(records) % 2 and info[-2:] == (31, SIZE))
                 old = d.read(0, CTRL)
+                exact(d, len(records) % 2, job, len(records) + 1, pos)
                 previous = pos
                 records.append(pos)
                 d = Board(image, d.media())
@@ -182,9 +196,17 @@ if __name__ == "__main__":
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
+    p.add_argument("--compact", action="store_true")
     a = p.parse_args()
     image = load(a.elf)
     result = study(image)
+    if a.compact:
+        previous = json.loads(Path("reports/pd28-v1/run.json").read_text())
+        check(result["static_bytes"] <= 24576)
+        check(
+            dict(previous, static_bytes=result["static_bytes"])
+            == json.loads(json.dumps(result))
+        )
     print(
         len(result["tests"]),
         len(result["cursors"]),

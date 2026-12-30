@@ -61,25 +61,34 @@ int journal_boot(Runtime *r,const Record *a,const Record *b,uint32_t job,uint32_
     return k;
 }
 
-/* Stage into a separate buffer. Media adapter erases the returned inactive
-   slot and writes the staged bytes in order, committing the last word last. */
-int journal_stage(const Runtime *r,const Record *a,const Record *b,uint32_t job,
-                  uint32_t cursor,Record *out) {
+int journal_plan(const Record *a,const Record *b,uint32_t job,uint32_t cursor,
+                 uint32_t header[4],uint32_t *commit) {
     int k=newest(a,b,job);
     if(k>1 && k!=10) return k;
     const Record *prev=k?b:a;
     if(k!=10 && (cursor<=prev->cursor || prev->sequence==UINT32_MAX)) return 14;
     if(k==10 && cursor!=0) return 15;
-    out->format=FORMAT;
-    out->job=job;
-    out->cursor=cursor;
-    out->sequence=k==10?1:prev->sequence+1;
+    header[0]=FORMAT;
+    header[1]=job;
+    header[2]=k==10?1:prev->sequence+1;
+    header[3]=cursor;
+    *commit=COMMITTED;
+    return k==0?1:0;
+}
+
+/* Stage into a separate buffer. Media adapter erases the returned inactive
+   slot and writes the staged bytes in order, committing the last word last. */
+int journal_stage(const Runtime *r,const Record *a,const Record *b,uint32_t job,
+                  uint32_t cursor,Record *out) {
+    uint32_t header[4];
+    int k=journal_plan(a,b,job,cursor,header,&out->commit);
+    if(k>1) return k;
+    copy(out,header,sizeof(header));
     copy(out->head,r,LUT_BEGIN);
     copy(out->tail,(const uint8_t*)r+LUT_END,sizeof(out->tail));
     out->reserved[0]=out->reserved[1]=0;
     out->crc=checksum(out);
-    out->commit=COMMITTED;
-    return k==0?1:0;
+    return k;
 }
 
 int journal_command(Runtime *r) {

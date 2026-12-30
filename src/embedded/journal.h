@@ -18,5 +18,7 @@ typedef struct {
 int journal_boot(Runtime *r, const Record *a,const Record *b,uint32_t job,uint32_t *cursor);
 int journal_stage(const Runtime *r,const Record *a,const Record *b,uint32_t job,
                   uint32_t cursor,Record *out);
+int journal_plan(const Record *a,const Record *b,uint32_t job,uint32_t cursor,
+                 uint32_t header[4],uint32_t *commit);
 int journal_command(Runtime *r);
 #endif

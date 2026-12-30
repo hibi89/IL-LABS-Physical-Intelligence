@@ -8,6 +8,7 @@ int page_boot(Runtime *r,const Medium *m,uint32_t job,uint32_t *cursor) {
     return journal_boot(r,at(m,0),at(m,1),job,cursor);
 }
 
+#ifndef PI_STREAM_PAGE
 int page_save(Runtime *r,const Medium *m,Record *tmp,uint32_t job,uint32_t cursor) {
     int k=journal_stage(r,at(m,0),at(m,1),job,cursor,tmp);
     if(k>1) return k;
@@ -28,3 +29,44 @@ int page_save(Runtime *r,const Medium *m,Record *tmp,uint32_t job,uint32_t curso
     for(unsigned i=0;i<sizeof(Record);i++) if(m->mapped[start+i]!=src[i]) return 26;
     return k;
 }
+#else
+/* The caller must freeze Runtime until this synchronous operation returns. */
+static uint8_t payload_byte(const Runtime *r,const uint32_t header[4],unsigned i) {
+    const uint8_t *src=(const uint8_t*)r;
+    if (i<16) return ((const uint8_t*)header)[i];
+    i-=16;
+    if (i<LUT_BEGIN) return src[i];
+    i+=LUT_END-LUT_BEGIN;
+    return i<sizeof(*r)?src[i]:0;
+}
+int page_save(Runtime *r,const Medium *m,Scratch *tmp,uint32_t job,uint32_t cursor) {
+    uint32_t header[4],commit,crc=0xffffffffu;
+    int k=journal_plan(at(m,0),at(m,1),job,cursor,header,&commit);
+    if(k>1) return k;
+    unsigned slot=(unsigned)k*SLOT, start=slot+PAD;
+    const unsigned limit=offsetof(Record,crc),body=offsetof(Record,commit);
+    for(unsigned i=0;i<SLOT;i+=SECTOR)
+        if(m->erase(m->context,slot+i)) return 21;
+    for(unsigned i=0;i<SLOT;i++) if(m->mapped[slot+i]!=255) return 22;
+    for(unsigned i=0;i<body;) {
+        unsigned n=PAGE-((start+i)%PAGE);
+        if(n>body-i)n=body-i;
+        for(unsigned j=0;j<n;j++) {
+            if(i+j<limit) {
+                uint8_t v=payload_byte(r,header,i+j);
+                (*tmp)[j]=v;
+                crc^=v;
+                for(int b=0;b<8;b++) crc=(crc>>1)^((0u-(crc&1u))&0xedb88320u);
+            } else (*tmp)[j]=(uint8_t)((~crc)>>(8*(i+j-limit)));
+        }
+        if(m->program(m->context,start+i,*tmp,n)) return 23;
+        i+=n;
+    }
+    for(unsigned i=0;i<limit;i++)
+        if(m->mapped[start+i]!=payload_byte(r,header,i)) return 24;
+    if(at(m,k)->crc!=~crc) return 24;
+    if(m->program(m->context,start+body,(const uint8_t*)&commit,4)) return 25;
+    if(at(m,k)->commit!=commit) return 26;
+    return k;
+}
+#endif
