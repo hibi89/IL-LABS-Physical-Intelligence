@@ -7,6 +7,8 @@ HDR = struct.Struct("<4sBBHHHI")
 ROW = struct.Struct("<3I9i")
 RAW = struct.Struct("<I20s")
 BEGIN, META, DATA, OUTPUT, BARRIER = range(5)
+TIMED = 5
+TICK = struct.Struct("<II")
 TAG = 32
 
 
@@ -20,14 +22,17 @@ def size(h):
     require(
         magic == b"PI57"
         and s < 4
-        and kind <= BARRIER
-        and n == (16 if kind == DATA else 0)
+        and kind <= TIMED
+        and n == (16 if kind in (DATA, TIMED) else 0)
     )
     require(a * ROW.size + b * RAW.size <= 16384)
     require(kind not in (BEGIN, META) or not (a or b))
-    require(kind in (BEGIN, BARRIER) or pos == 0)
+    require(kind in (BEGIN, BARRIER, TIMED) or pos == 0)
+    if kind == TIMED:
+        require(s == 2 and pos >> 16 <= (pos & 65535) <= COUNTS[s])
     return (
         n * FRAME
+        + (TICK.size * (pos >> 16) if kind == TIMED else 0)
         + a * ROW.size
         + b * RAW.size
         + (PROBES + (512 if s < 2 else 0) if kind == META else 0)
@@ -106,6 +111,8 @@ def fetch(f, offsets, s, i):
 class Replay:
     def __init__(self, f, session):
         self.f = f
+        self.deadlines = []
+        self.timed = None
         self.rows = {}
         self.raw = {}
         self.meta = {}
@@ -139,6 +146,13 @@ class Replay:
                 else:
                     require(s == current)
                 horizon = 16 * len(self.offsets[s])
+                if n and s == 2:
+                    if self.timed is None:
+                        self.timed = kind == TIMED
+                    require(self.timed == (kind == TIMED))
+                    if self.timed:
+                        self.timeline(data, pos, horizon)
+                        data = data[: len(data) - TICK.size * (pos >> 16)]
                 if n:
                     require(horizon + n <= COUNTS[s])
                     for j in range(n):
@@ -159,6 +173,23 @@ class Replay:
         require(self.pos is not None)
         self.tail = f.seek(0, 2) - self.end
         self.saved = [len(x) * 16 for x in self.offsets]
+
+    def timeline(self, data, pos, horizon):
+        count = pos & 65535
+        start = len(self.deadlines)
+        require(start <= count <= horizon)
+        ticks = iter(TICK.iter_unpack(data[len(data) - TICK.size * (pos >> 16) :]))
+        item = next(ticks, None)
+        t = self.deadlines[-1] if start else 0
+        for i in range(start, count):
+            if item and item[0] == i:
+                require(item[1] > t and item[1] != t + 32000)
+                t = item[1]
+                item = next(ticks, None)
+            else:
+                t += 32000
+            self.deadlines.append(t)
+        require(item is None)
 
     def fetch(self, s, i):
         return fetch(self.f, self.offsets[s], s, i)
