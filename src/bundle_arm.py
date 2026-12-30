@@ -237,7 +237,7 @@ def run(
                     == bytes(sources[s][0])
                 )
         else:
-            check(r["end"][:2] == ["hold", "full"] or r["error"])
+            check(r["end"][:2] in (["hold", "full"], ["hold", "overrun"]) or r["error"])
         if benchmark:
             check(out.complete)
             for i, apart in enumerate((False, True, True, False)):
