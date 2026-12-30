@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>전하의 기억 · IL LABS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf0ee;color:#152d32;font:15px/1.6 system-ui,'Malgun Gothic',sans-serif;word-break:keep-all}main{max-width:1120px;margin:auto;padding:28px 22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #a9b8b7;padding-bottom:15px}b,small,.mono{font-family:Consolas,monospace}small{letter-spacing:.11em;color:#476863}h1{font-size:clamp(29px,4vw,42px);letter-spacing:-.055em;line-height:1.2;margin:20px 0 8px}h2{font-size:18px;margin:0 0 13px}p{margin:5px 0 16px;color:#466064}.layout,.stats{display:grid;gap:14px;margin:16px 0}.layout{grid-template-columns:1.8fr 1fr}.stats{grid-template-columns:repeat(4,1fr)}section,aside,details,.stats div{background:white;border:1px solid #d2ddda;border-radius:14px;padding:19px;min-width:0}.stats div{padding:14px 18px}.stats strong{display:block;font:600 28px/1.4 Consolas,monospace}.scope{background:#0c2a31;color:#f2fffb;padding:22px;border:0}.scope p,.scope small{color:#a6c9c6}.scope h2{margin:0}button,select,textarea,input{font:inherit;accent-color:#047966}button,select{background:white;border:1px solid #b6c6c4;color:#123638;border-radius:8px;padding:8px 12px;cursor:pointer}button:hover,select:hover{border-color:#058573}button:disabled{opacity:.46;cursor:default}.primary{background:#006b5e;color:white;border-color:#006b5e}.scope button{background:#20434c;color:white;border-color:#45626a}svg{width:100%;display:block;margin:10px 0}label{display:block;margin:12px 0}input[type=range],textarea{width:100%}textarea{padding:10px;border:1px solid #a7bab7;border-radius:7px}summary{cursor:pointer;font-weight:bold}.bar{display:grid;grid-template-columns:32px 1fr 78px;gap:13px;align-items:center;margin:6px 0}.track{height:9px;background:#214750;border-radius:6px}.ink{height:100%;border-radius:6px;background:#7599a2}.best{background:#5fe0bd}.bar b:last-child{text-align:right}#verdict{font-size:22px;margin:16px 0 5px;color:#83f3d2}.note{padding:12px;border-radius:8px;background:#edf5f1;color:#164c45;font-size:14px;margin:14px 0}footer{padding:18px 0;color:#58706d;font-size:13px}.tools{display:flex;gap:8px;flex-wrap:wrap}#reason{margin-bottom:0}.range{margin-top:16px;color:#a6c9c6}hr{border:0;border-top:1px solid #dae2e0;margin:18px 0}@media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}main{padding:16px 12px}.scope{padding:16px}.stats strong{font-size:22px}}
+</style>
+<main>
+<header><b>IL LABS　/　PHYSICAL INTELLIGENCE</b><small>PD–04　·　OFFLINE　/　CPU 모사</small></header>
+<h1>전하의 기억</h1>
+<p>두 충격의 간격과 크기로 네 패턴을 구별합니다. 소자 편차를 바꾸고, 회로가 틀리거나 판단을 미룬 신호를 직접 확인하세요.</p>
+<div class="stats"><div>검출 사건<strong id="total"></strong></div><div>회로 단독 정답<strong id="correct"></strong></div><div>CPU 재판정<strong id="held"></strong></div><div>최종 오판<strong id="wrong"></strong></div></div>
+<div class="layout"><section class="scope">
+<div class="row"><h2 id="event">신호</h2><div class="tools"><button id="prev" aria-label="이전 신호">←</button><button id="exception">오판·보류 찾기</button><button id="next" aria-label="다음 신호">→</button></div></div>
+<svg viewBox="0 0 600 176" id="plot" role="img" aria-label="24개 연속 입력 표본"></svg>
+<div class="row"><small>첫 표본</small><small>두 번째 충격에서 판독</small></div>
+<div class="range">채널별 문턱 도착 시간 · 짧을수록 먼저 도착</div><div id="bars"></div>
+<h2 id="verdict"></h2><p id="reason"></p></section>
+<aside><h2>회로 설정</h2>
+<label>소자 편차 <b id="pct"></b><input id="drift" type="range" min="0" max="10" value="5"></label>
+<label>보류 간격 <b id="margin"></b><input id="limit" type="range" min="0" max="10" step=".5" value="2"></label>
+<label><input id="cal" type="checkbox"> 128개 소자 응답으로 보정</label>
+<hr><h2>가중치 갱신</h2>
+<p>확인된 합성 신호 512건을 추가로 학습합니다. 검증 두 세트에서 오판이 늘거나 보류율이 15%를 넘으면 거절합니다.</p>
+<div class="tools"><button id="train" class="primary">추가 학습</button><button id="undo">구판 복원</button></div>
+<div id="status" role="status" class="note"></div>
+<button id="reset">처음 설정으로</button></aside></div>
+<details><summary>직접 입력하거나 사건 기록 저장하기</summary>
+<p>한 열의 정규화된 표본을 쉼표나 공백으로 구분합니다. 범위는 −1.5~1.5입니다. 0.35 이상인 두 점이 2~15표본 떨어진 단순 펄스 전용입니다. 실제 설비 진단에 사용하지 마세요.</p>
+<textarea id="custom" rows="3" aria-label="직접 입력" placeholder="0, 0.55, 0, 0, 0, 1"></textarea>
+<div class="tools"><button id="load">입력 판독</button><button id="restore">합성 신호 512건</button><button id="save">기록 JSON 저장</button></div><p id="inputNote" role="status"></p></details>
+<footer>첫 비트는 간격(0 짧음 / 1 김), 둘째 비트는 첫 충격이 더 큰지 표시합니다. 시간은 모형 단위입니다. 실제 전력과 장치 지연은 미측정입니다. 모든 계산은 브라우저 안에서 이뤄지고 새로 열면 초기화됩니다.</footer></main>
+<script>const D=/*DATA*/;
+/*LOGIC*/</script></html>
