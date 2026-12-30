@@ -45,11 +45,11 @@ class Probe(Wire):
         return r
 
 
-def pending(media):
+def pending(media, allowed=(1920,)):
     records = [media[o + 232 : o + 232 + 6940] for o in (0, 8192)]
     last = max(records, key=lambda r: struct.unpack_from("<I", r, 8)[0])
     version, _, _, pos = struct.unpack_from("<4I", last)
-    check(version == 0x50492502 and pos == 1920)
+    check(version == 0x50492502 and pos in allowed)
     base = 16 + 896 + 3448
     n, start, end, count = struct.unpack_from("<4I", last, base + 128)
     latch = list(struct.unpack_from("<5f", last, base + 64))

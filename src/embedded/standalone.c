@@ -82,6 +82,9 @@ static void run(void) {
     Port *p=&r.io;
     if(in->offset%64) fail(13);
     capture.head=capture.tail=in->offset/64;
+#ifdef PI_WINDOW
+    unsigned deferred=0;
+#endif
 #ifdef PI_CELL
     if ((p->code>>8)!=RESET_INPUT) cell_load(&r.state.learner,&in->reader);
 #endif
@@ -168,7 +171,17 @@ static void run(void) {
 #ifdef PI_IRQ
         if(trouble()) fail(31);
 #endif
+#ifdef PI_WINDOW
+        if (deferred || next>=SOLVE || op==SOLVE || op==PROMOTE) {
+            checkpoint();
+            deferred=0;
+        } else if (pos%128==0) {
+            if (stream>=2 && in->reader.count==1) deferred=1;
+            else checkpoint();
+        }
+#else
         if(pos%128==0 || next>=SOLVE || op==SOLVE || op==PROMOTE) checkpoint();
+#endif
     }
 }
 
