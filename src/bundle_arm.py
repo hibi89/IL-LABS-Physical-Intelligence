@@ -169,13 +169,14 @@ def run(
     trace,
     capacity=48,
     benchmark=False,
+    factory=File,
 ):
     cold = name == "cold"
     first = 0 if cold else 2
     fw = layout(build / ("pd50-direct.elf" if name == "direct" else "pd50.elf"))
     path = folder / (name + ".pi")
     with path.open("x+b", buffering=0) as f:
-        file = File(f, SESSION)
+        file = factory(f, SESSION)
         log = Pending(file, first)
         streams = [(None, b"", b"")] * first
         for s in range(first, 4):
