@@ -85,8 +85,10 @@ class Device(Boot):
 
     def idle(self, vm, *_):
         # The IRQ can arrive between the firmware's empty check and NOP.
-        head,tail,fault=struct.unpack("<III",vm.mem_read(self.sym["capture"][0],12))
-        if head!=tail or fault:
+        head, tail, fault = struct.unpack(
+            "<III", vm.mem_read(self.sym["capture"][0], 12)
+        )
+        if head != tail or fault:
             return
         check(self.due is not None)
         self.now = max(self.now, self.due)
@@ -209,7 +211,7 @@ class Device(Boot):
         raise ValueError("interrupt limit")
 
 
-def study(build,chunks=False):
+def study(build, chunks=False):
     fw = layout(build / ("pd36.elf" if chunks else "pd35.elf"))
     ref = image(build / "pd34.elf")
     expected = {
@@ -292,7 +294,7 @@ if __name__ == "__main__":
     g.add_argument("--replay", type=Path)
     p.add_argument("--chunks", action="store_true")
     a = p.parse_args()
-    r = study(a.build,a.chunks)
+    r = study(a.build, a.chunks)
     if a.out:
         save(a.out, r, {})
     else:

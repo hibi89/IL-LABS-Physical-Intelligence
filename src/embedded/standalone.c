@@ -63,6 +63,9 @@ static void run(void) {
     int boot=page_boot(&r,&media,job,&pos);
     if (boot==10) {
         for(unsigned i=0;i<2*SLOT;i++) if(STORE[i]!=255) fail(11);
+#ifdef PI_DIRECT
+        r.io.code=2u|(RESET_INPUT<<8);
+#endif
         checkpoint();
     } else if (boot!=0 && boot!=1) fail(12);
     Input *in=&r.state.input;
