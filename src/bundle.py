@@ -1,6 +1,7 @@
 """Single append-only log of sensor blocks, observations and decisions."""
 
 import hashlib, os, struct, time
+from .session_clock import fields, Timeline
 from .signal_tape import COUNTS, FRAME, PROBES, packet, require, Hold
 
 HDR = struct.Struct("<4sBBHHHI")
@@ -19,6 +20,11 @@ def root(session):
 
 def size(h):
     magic, kind, s, n, a, b, pos = HDR.unpack(h)
+    if magic == b"PI69":
+        cursor, count, events = fields(pos)
+        require(s < 4 and kind <= BARRIER and events <= count <= COUNTS[s])
+        require(kind not in (BEGIN, META) or count == 0)
+        return size(HDR.pack(b"PI57", kind, s, n, a, b, cursor)) + events * TICK.size
     require(
         magic == b"PI57"
         and s < 4
@@ -111,6 +117,8 @@ def fetch(f, offsets, s, i):
 class Replay:
     def __init__(self, f, session):
         self.f = f
+        self.version = None
+        self.clock = Timeline()
         self.deadlines = []
         self.timed = None
         self.rows = {}
@@ -121,8 +129,24 @@ class Replay:
         self.end = self.count = self.mixed = 0
         current = None
         for at, body in scan(f, session):
-            _, kind, s, n, a, b, pos = HDR.unpack_from(body)
+            magic, kind, s, n, a, b, pos = HDR.unpack_from(body)
+            if self.version is None:
+                self.version = magic
+            require(magic == self.version)
             data = body[HDR.size :]
+            if magic == b"PI69":
+                pos, count, events = fields(pos)
+                offset = len(data) - events * TICK.size
+                self.clock.extend(
+                    s,
+                    count,
+                    TICK.iter_unpack(data[offset:]),
+                    len(self.offsets[s]) * 16,
+                    kind == OUTPUT,
+                )
+                data = data[:offset]
+                if kind == BARRIER and current is not None:
+                    require(count == COUNTS[s])
             if kind == BEGIN:
                 require(self.pos is None and (s, pos) in ((0, 0), (2, 1559)))
                 self.first = s
@@ -198,6 +222,7 @@ class Replay:
     def complete(self):
         return (
             not self.tail
+            and (self.version != b"PI69" or self.clock.ready(self.first))
             and self.pos == 2059
             and self.saved[self.first :] == list(COUNTS[self.first :])
         )
