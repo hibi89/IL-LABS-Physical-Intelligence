@@ -209,7 +209,15 @@ static void decide(const Reader *r,const Learner *l,Decision *o) {
         unsigned bad=0;
         for(unsigned i=0;i<4;i++) {
             unsigned word=(unsigned)o->ticks[i];
+#ifdef PI_PILOT
+            /* 24 bits fit the exact integer range of the float latch. */
+            static const unsigned reference[4]={552,410,296,203};
+            unsigned pilot=(word>>12)&1023u;
+            bad|=(word>>22)^i;
+            bad|=(pilot+12u-reference[i])>24u;
+#else
             bad|=(word>>12)^(i+1);
+#endif
             o->ticks[i]=(word&4095u)==4095u?-1:(int32_t)(word&4095u);
         }
         if(bad) o->race=-1;
