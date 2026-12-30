@@ -6,9 +6,9 @@ from .early_arm import observe
 from .session_arm import check, load, setup, digest
 
 
-def modules():
+def modules(entry="replay_app"):
     paths = {}
-    todo = ["replay_app"]
+    todo = [entry]
     while todo:
         name = todo.pop()
         path = "src/" + name + ".py"
@@ -21,7 +21,7 @@ def modules():
                 todo.append(node.module)
     paths["src/__init__.py"] = b""
     paths["__main__.py"] = (
-        b"from src.replay_app import main\nraise SystemExit(main())\n"
+        f"from src.{entry} import main\nraise SystemExit(main())\n".encode()
     )
     paths["src/embedded/basis.h"] = (
         Path("src/embedded/basis.h").read_text(encoding="utf8").encode()
