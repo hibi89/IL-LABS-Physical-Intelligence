@@ -40,8 +40,22 @@ int auto_calibrate(AutoEcho *s, uint16_t lut[8193], const int16_t p[128]) {
     }
     uint16_t g=ratio(hl,diff,1), c=ratio((uint64_t)b*S,diff,1);
     uint16_t a=ratio((uint64_t)e*diff*S,den,1);
+#ifdef PI_FAST_TABLE
+    /* n is divisible by 1024. Truncating d gives an upper quotient.
+       Correct it before rounding, without a 64-bit division. */
+    for (uint32_t x=0; x<=8192; x++) {
+        uint32_t denom=4096u*g-c*x;
+        uint32_t q=(x<<16)/(denom>>10);
+        uint64_t n=(uint64_t)x<<26;
+        uint64_t prod=(uint64_t)q*denom;
+        while (prod>n) {--q; prod-=denom;}
+        q+=2*(n-prod)>=denom;
+        lut[x]=(uint16_t)(q>65535?65535:q);
+    }
+#else
     for (uint32_t x=0; x<=8192; x++)
         lut[x]=ratio((uint64_t)x*S*4096,4096u*g-c*x,0);
+#endif
     s->delay=(uint16_t)d; s->gain=g; s->compression=c; s->reflection=a;
     s->ready=1;
     return 0;

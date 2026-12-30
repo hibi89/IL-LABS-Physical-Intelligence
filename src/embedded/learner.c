@@ -127,6 +127,25 @@ static int overlap(const Reader *r) {
         if (b<single) single=b;
         if (single<.08f) return -1;
     }
+#ifdef PI_FAST_SHAPE
+    /* Expand ||v-a-b||©÷. The cross term is shared by both directions. */
+    float dot[2][60],norm=0;
+    for (int i=0;i<15;i++) norm+=v[i]*v[i];
+    for (int t=0;t<60;t++) for (int k=0;k<2;k++) {
+        float e=norm;
+        for (int i=0;i<15;i++) e+=weak[t][i]*(weak[t][i]-2*v[k?14-i:i]);
+        dot[k][t]=e;
+    }
+    float best[2]={1e6f,1e6f};
+    for (int j=0;j<36;j++) for (int k=0;k<2;k++) {
+        float sum=0;
+        for (int i=0;i<15;i++) sum+=strong[j][i]*(strong[j][i]-2*v[k?14-i:i]);
+        for (int t=0;t<60;t++) {
+            float e=sum+dot[k][t]+cross_terms[j][t];
+            if (e<best[k]) best[k]=e;
+        }
+    }
+#else
     float best[2]={1e6f,1e6f};
     for (int k=0;k<2;k++) for (int j=0;j<36;j++) for (int t=0;t<60;t++) {
         float e=0;
@@ -137,6 +156,7 @@ static int overlap(const Reader *r) {
         }
         if (e<best[k]) best[k]=e;
     }
+#endif
     int k=best[1]<best[0];
     return best[k]<=.12f && single-best[k]>=.08f && best[1-k]-best[k]>=.08f?1-k:-1;
 }
@@ -154,6 +174,10 @@ static void decide(const Reader *r,const Learner *l,Decision *o) {
         o->cpu=(o->final>=0);
     }
     if (!o->reason) {
+#ifdef PI_DIRECT
+        (void)l;
+        o->final=2*(g>=8)+(r->first>r->last);
+#else
         for (int i=0;i<16;i++) o->memory[i]=r->snapshot[i];
         if (!l->revision) return;
         float dt=clock_gap[g], dv=(amp_gap[g]*r->first-1.03f*r->last)/4096.f-.007f;
@@ -162,6 +186,7 @@ static void decide(const Reader *r,const Learner *l,Decision *o) {
         o->race=read_current(o->memory,&l->models[l->active],o->ticks);
         o->cpu=o->pair<0 || o->pair!=o->race;
         o->final=o->cpu?2*(g>=8)+(r->first>r->last):o->pair;
+#endif
     }
     if (o->final>=0) {
         for (uint32_t i=r->end>30?r->end-30:0;i<=r->end+15;i++)
@@ -179,7 +204,10 @@ int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
     if ((v>=1147 && r->left<v && v>=x) || v< -6144) {
         if (!r->count) {r->start=k; r->first=v;}
         r->end=k; r->last=v;
-        if (++r->count==2) for (int i=0;i<16;i++) r->snapshot[i]=r->memory[i];
+        ++r->count;
+#ifndef PI_DIRECT
+        if (r->count==2) for (int i=0;i<16;i++) r->snapshot[i]=r->memory[i];
+#endif
     }
     if (r->count) {
         if (v>6144 || v< -6144) r->clip=1;
@@ -189,7 +217,9 @@ int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
         }
     }
     r->ring[r->n++%64]=x;
+#ifndef PI_DIRECT
     for (int i=0;i<16;i++) r->memory[i]=r->memory[i]*decay[i]+x/4096.f;
+#endif
     r->left=v; r->prev=x;
     return ready;
 }

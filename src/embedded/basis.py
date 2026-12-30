@@ -17,7 +17,7 @@ def array(name, x):
     if x.ndim == 1:
         return f"static const float {name}[{len(x)}] = " + row(x) + ";\n"
     return (
-        f"static const float {name}[{len(x)}][15] = {{\n"
+        f"static const float {name}[{len(x)}][{x.shape[1]}] = {{\n"
         + ",\n".join(row(r) for r in x)
         + "\n};\n"
     )
@@ -33,6 +33,9 @@ def generate():
         + array("amp_gap", 0.97 * np.exp(-np.arange(15) / 250))
         + array("strong", strong)
         + array("weak", weak)
+        + "#ifdef PI_FAST_SHAPE\n"
+        + array("cross_terms", 2 * (strong @ weak.T))
+        + "#endif\n"
     )
 
 
