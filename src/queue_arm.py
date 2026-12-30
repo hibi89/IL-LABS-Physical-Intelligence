@@ -28,10 +28,10 @@ def encoded(frame):
 
 
 class Recorder:
-    def __init__(self, image, packed, size=SIZE):
+    def __init__(self, image, packed, size=SIZE, *, ram=None):
         self.size = size
         self.capacity = CAP + (4096 if size > SIZE + 4 else 0)
-        self.ram = 3072 + self.capacity
+        self.ram = ram or 3072 + self.capacity
         self.pc, self.code = image
         vm = self.vm = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_THUMB | uc.UC_MODE_MCLASS)
         vm.ctl_set_cpu_model(ar.UC_CPU_ARM_CORTEX_M4)

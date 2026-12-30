@@ -15,11 +15,20 @@ class Sensor(Channel):
     def __init__(self, *args, image, packed, wide=False):
         super().__init__(*args)
         self.board = Recorder(image, packed, SIZE + 4 * int(self.sliced) + 4096 * wide)
+        self.reset_schedule()
+
+    def reset_schedule(self):
         self.max_bytes = self.max_service = 0
         self.jobs = self.schedule()
         self.buffer = None
         self.literal = 0
         self.recovery_steps = 0
+
+    def incoming(self):
+        return packet(self.s, self.arrived, bytes(next(self.source)))
+
+    def batch_bytes(self):
+        return bytes(self.board.vm.mem_read(RAM + 152, 2112))
 
     def schedule(self):
         cpu = 0
@@ -46,7 +55,7 @@ class Sensor(Channel):
                     self.recovery_steps += 1
                     if index < 16:
                         continue
-                    self.buffer = bytes(self.board.vm.mem_read(RAM + 152, 2112))
+                    self.buffer = self.batch_bytes()
                     index = 0
                 else:
                     self.buffer = self.board.prepare()
@@ -58,7 +67,7 @@ class Sensor(Channel):
                 continue
             check(self.arrived < n)
             cpu = max(cpu, due)
-            v = packet(self.s, self.arrived, bytes(next(self.source)))
+            v = self.incoming()
             prior = self.board.status()[0]
             ok = self.board.push(v)
             cpu += self.board.cost
