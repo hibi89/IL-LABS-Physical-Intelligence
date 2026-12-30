@@ -2,7 +2,15 @@
 typedef struct {
     uint32_t action,job,cursor,bytes,stop,mode,calls,programmed;
 } Request;
+#ifdef PI_CAPTURE
+#include "capture.h"
+typedef struct {
+    Runtime r; Request q; Scratch scratch;
+    int16_t incoming[64]; Capture capture;
+} Test;
+#else
 typedef struct { Runtime r; Request q; Scratch scratch; } Test;
+#endif
 _Static_assert(sizeof(Test)<=30300 && offsetof(Test,q)==23300,"RAM");
 #define STORE ((uint8_t*)0x60000000u)
 
@@ -37,9 +45,25 @@ int _start(Test *t) {
     Runtime *r=&t->r;
     Medium m={STORE,q,erase,program};
     q->bytes=sizeof(*t);
+#ifdef PI_CAPTURE
+    if (q->action==3) return capture_push(&t->capture,q->cursor,t->incoming);
+    if (t->capture.fault) return 31;
+    if (q->action==2) {
+        if(t->capture.head || t->capture.tail) return 32;
+        int k=page_boot(r,&m,q->job,&q->cursor);
+        if(k==0 || k==1) t->capture.head=t->capture.tail=r->state.input.offset/64;
+        return k;
+    }
+    if (!q->action && r->io.op==1 && r->state.input.request) return 32;
+#endif
     if (q->action==1) return page_save(r,&m,&t->scratch,q->job,q->cursor);
     if (q->action==2) return page_boot(r,&m,q->job,&q->cursor);
+#ifdef PI_CAPTURE
+    int code=capture_command(&t->capture,r);
+    if (code>=30) return code;
+#else
     int code=journal_command(r);
+#endif
     const Learner *l=&r->state.learner;
     uint32_t *v=r->io.metadata;
     v[0]=l->active;v[1]=l->revision;v[2]=l->phase;

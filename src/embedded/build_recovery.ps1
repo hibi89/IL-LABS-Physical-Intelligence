@@ -5,6 +5,7 @@ $pages = @("src/embedded/pages.c","src/embedded/pages_test.c")
 $variants = [ordered]@{
     "pd25" = @("src/embedded/journal_test.c")
     "pd28" = $pages
+    "pd30" = $pages + @("-DPI_STREAM_PAGE","-DPI_CAPTURE","src/embedded/capture.c")
     "pd29" = $pages + @("-DPI_STREAM_PAGE")
 }
 foreach ($variant in $variants.GetEnumerator()) {
