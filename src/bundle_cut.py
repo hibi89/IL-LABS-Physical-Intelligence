@@ -69,7 +69,7 @@ class Readback:
         return old
 
 
-def restart(out, fw, media, model):
+def restart(out, fw, media, model, *, diagnose=False):
     from .gap_arm import Gap
 
     empty = (None, b"", b"")
@@ -78,6 +78,24 @@ def restart(out, fw, media, model):
     d = Gap(fw, streams, media, log, [0], 4)
     d.limit = 10000
     r = d.measure()
+    if diagnose:
+        issues = dict(
+            end=r["end"],
+            error=r["error"],
+            same_media=d.store() == media,
+            same_model=d.learner() == model,
+            match=all(d.rows.get(k) == v for k, v in out.rows.items()),
+            reused=log.reused,
+            observed=len(out.raw),
+        )
+        if not (
+            r["end"][0] == 5
+            and r["end"][-1] == 31
+            and (r["error"] or [])[:2] == [2, out.saved[2]]
+            and all(issues[k] for k in ("same_media", "same_model", "match"))
+            and log.reused == len(out.raw)
+        ):
+            return dict(hold="restart_rejected", **issues)
     require(
         r["end"][0] == 5
         and r["end"][-1] == 31

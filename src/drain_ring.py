@@ -41,7 +41,9 @@ def recover(dest, mode, build, sources, base, r):
             check(out.fetch(2, i) == packet(2, i, bytes(raw[i * 64 : i * 64 + 64])))
         fw = layout(build / ("pd50-direct.elf" if mode == "direct" else "pd50.elf"))
         try:
-            r["restart"] = restart(out, fw, base.checkpoint, base.learner())
+            r["restart"] = restart(
+                out, fw, base.checkpoint, base.learner(), diagnose=True
+            )
         except WinnerChanged as exc:
             r["restart"] = dict(hold="winner_changed", detail=exc.detail)
 
