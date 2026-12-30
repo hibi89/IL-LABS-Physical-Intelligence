@@ -69,7 +69,8 @@ def trial(seed):
     for damage in [False, True]:
         x, y, kind, _ = make(seed, damage)
         records = np.array(groups(x))
-        if len(records) != len(y) or not np.array_equal(records[:, 3] != 0, kind != 0):
+        ids = records[:, 0] // 48
+        if len(np.unique(ids)) != len(ids) or np.any(ids != records[:, 1] // 48):
             raise ValueError("unexpected grouping")
         mask = records[:, 3] == 0
         l, r = records[mask, :2].T
@@ -86,7 +87,7 @@ def trial(seed):
         )
         for name, p in methods.items():
             final = np.where(p < 0, direct, p)
-            wrong = int(((p >= 0) & (p != y[mask])).sum())
+            wrong = int(((p >= 0) & (p != y[ids[mask]])).sum())
             cpu = int((p < 0).sum())
             rows.append(
                 dict(
@@ -94,9 +95,12 @@ def trial(seed):
                     damage=damage,
                     method=name,
                     review=int((~mask).sum()),
+                    missing=np.setdiff1d(np.arange(len(y)), ids).tolist(),
+                    damaged_accepted=int((kind[ids[mask]] != 0).sum()),
+                    ids=ids[mask].tolist(),
                     wrong=wrong,
                     cpu=cpu,
-                    final_wrong=int((final != y[mask]).sum()),
+                    final_wrong=int((final != y[ids[mask]]).sum()),
                     candidate=(
                         not wrong and cpu <= 0.15 * len(p) if not damage else None
                     ),
