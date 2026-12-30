@@ -17,8 +17,11 @@ def modules(entry="replay_app"):
         code = Path(path).read_text(encoding="utf8").replace("\r\n", "\n")
         paths[path] = code.encode()
         for node in ast.walk(ast.parse(code)):
-            if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module:
-                todo.append(node.module)
+            if isinstance(node, ast.ImportFrom) and node.level == 1:
+                if node.module:
+                    todo.append(node.module)
+                else:
+                    todo.extend(alias.name for alias in node.names)
     paths["src/__init__.py"] = b""
     paths["__main__.py"] = (
         f"from src.{entry} import main\nraise SystemExit(main())\n".encode()
