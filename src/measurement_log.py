@@ -4,7 +4,7 @@ import sqlite3, struct, zlib, time
 
 
 class Observations:
-    def __init__(self, path, identity, create=False):
+    def __init__(self, path, identity, create=False, wal=False):
         if create:
             with path.open("xb"):
                 pass
@@ -15,6 +15,13 @@ class Observations:
         self.changes = []
         try:
             self.db.execute("PRAGMA synchronous=FULL")
+            if wal and create:
+                self.db.execute("PRAGMA journal_mode=WAL")
+            if wal and (
+                self.db.execute("PRAGMA journal_mode").fetchone() != ("wal",)
+                or self.db.execute("PRAGMA synchronous").fetchone() != (2,)
+            ):
+                raise ValueError("FULL WAL unavailable")
             if create:
                 with self.db:
                     self.db.execute("CREATE TABLE meta(job TEXT PRIMARY KEY)")

@@ -43,7 +43,7 @@ class BeforeCut(Logged):
         super().inject(pc)
 
 
-def experiment(fw, streams, media, seed, leak, model, path):
+def experiment(fw, streams, media, seed, leak, model, path, wal=False):
     streams = list(streams)
     for i in range(2):
         raw, _, measure = trial(seed + i, i == 1, "unknown")
@@ -56,7 +56,7 @@ def experiment(fw, streams, media, seed, leak, model, path):
             h.update(struct.pack("<I", len(b)) + b)
     identity = h.hexdigest()
     first = BeforeCut(fw, streams, {}, media, leak)
-    first.log = Observations(path, identity, True)
+    first.log = Observations(path, identity, True, wal)
     try:
         cut = first.measure()
         check(cut["end"][0] == "cut" and not first.log.reused)
@@ -66,7 +66,7 @@ def experiment(fw, streams, media, seed, leak, model, path):
     finally:
         first.log.close()
     later = Logged(fw, streams, {}, first.store(), leak)
-    later.log = Observations(path, identity)
+    later.log = Observations(path, identity, wal=wal)
     try:
         r = later.measure()
         check(r["end"] == [4, 3, 2059, 1] and later.learner() == model)
@@ -102,7 +102,7 @@ def experiment(fw, streams, media, seed, leak, model, path):
     return result, dict(bytes=path.stat().st_size, ns=first.log.ns + later.log.ns)
 
 
-def study(build):
+def study(build, wal=False):
     fw = layout(build / "pd42.elf")
     rows = []
     timing = []
@@ -127,6 +127,7 @@ def study(build):
                 leak,
                 cold.learner(),
                 Path(tmp) / f"{len(rows)}.db",
+                wal,
             )
             print(
                 seed,
@@ -149,8 +150,9 @@ if __name__ == "__main__":
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
+    p.add_argument("--wal", action="store_true")
     a = p.parse_args()
-    r, t = study(a.build)
+    r, t = study(a.build, a.wal)
     if a.out:
         save(a.out, r, t)
     else:
