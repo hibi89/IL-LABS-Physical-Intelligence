@@ -34,8 +34,25 @@ def restore(db, v):
         db.execute("UPDATE active SET version=?", (v,))
 
 
-def ingest(db, name, path, limit=None, adaptive=False, calibration=None, profiles=None):
+def ingest(
+    db,
+    name,
+    path,
+    limit=None,
+    adaptive=False,
+    calibration=None,
+    profiles=None,
+    probe_log=None,
+):
     token = None
+    if probe_log is not None:
+        if not adaptive or profiles is not None or calibration is not None:
+            raise ValueError("probe log requires adaptive only")
+        from .transition import replay, flag
+        from .calibration import guard
+
+        log = probe_log.read_bytes()
+        token = "probe-v1-" + hashlib.sha256(log).hexdigest()
     if profiles is not None:
         if not adaptive or calibration is not None:
             raise ValueError("profiles requires adaptive only")
@@ -84,7 +101,11 @@ def ingest(db, name, path, limit=None, adaptive=False, calibration=None, profile
         if end <= s["n"]:
             raise ValueError("limit")
         values = x[s["n"] : end].tolist()
-        if profiles is not None:
+        if probe_log is not None:
+            recent, s["transitions"] = replay(x.tolist(), log)
+            origin = 0
+            values = recent[s["n"] : end]
+        elif profiles is not None:
             recent, s["profiles"] = select(x.tolist(), bank)
             origin = 0
             values = recent[s["n"] : end]
@@ -107,6 +128,8 @@ def ingest(db, name, path, limit=None, adaptive=False, calibration=None, profile
                 guard(rows, recent, origin)
                 if profiles is not None:
                     quarantine(rows, s["profiles"])
+                if probe_log is not None:
+                    flag(rows, s["transitions"])
             else:
                 recover(rows, x[:end])
         db.executemany(
@@ -212,6 +235,7 @@ if __name__ == "__main__":
     a.add_argument("--adaptive", action="store_true")
     a.add_argument("--calibration", type=Path)
     a.add_argument("--profiles", type=Path)
+    a.add_argument("--probe-log", type=Path)
     a = sub.add_parser("train")
     for key in ("fit", "check", "fit_json", "check_json"):
         a.add_argument(key)
@@ -220,7 +244,16 @@ if __name__ == "__main__":
     db = open_db(a.db)
     try:
         if a.cmd == "run":
-            ingest(db, a.name, a.path, a.limit, a.adaptive, a.calibration, a.profiles)
+            ingest(
+                db,
+                a.name,
+                a.path,
+                a.limit,
+                a.adaptive,
+                a.calibration,
+                a.profiles,
+                a.probe_log,
+            )
             v, state, done = db.execute(
                 "SELECT version,state,done FROM runs WHERE name=?", (a.name,)
             ).fetchone()
@@ -230,6 +263,7 @@ if __name__ == "__main__":
                         version=v,
                         calibration=json.loads(state).get("calibration"),
                         profiles=json.loads(state).get("profiles"),
+                        transitions=json.loads(state).get("transitions"),
                         offset=json.loads(state)["n"],
                         done=bool(done),
                         events=results(db, a.name),
