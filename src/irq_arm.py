@@ -144,6 +144,9 @@ class Device(Boot):
             "auto_calibrate",
             "wait_frame",
         ]:
+            # Optimized builds may inline the entire function into its caller.
+            if key not in self.sym:
+                continue
             begin, size = self.sym[key]
             if begin <= pc < begin + size:
                 phase = key
