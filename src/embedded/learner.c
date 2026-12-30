@@ -1,0 +1,195 @@
+#include "learner.h"
+#include "basis.h"
+
+/* Only the inactive slot is modified before validation. */
+int begin_fit(Learner *l, int extend) {
+    if (l->phase || (extend && !l->revision)) return 1;
+    Fit *f=&l->models[1-l->active];
+    if (extend) {
+        const uint8_t *p=(const uint8_t*)&l->models[l->active];
+        for (unsigned i=0;i<sizeof(*f);i++) ((uint8_t*)f)[i]=p[i];
+    } else {
+        for (unsigned i=0;i<sizeof(*f);i++) ((uint8_t*)f)[i]=0;
+        for (int i=0;i<16;i++) f->qr[i][i]=.1f;
+    }
+    l->backup=0;
+    l->phase=1;
+    l->tested=l->yes=l->wrong=l->mask=0;
+    return 0;
+}
+
+static void insert(Fit *f,const float *m,unsigned y) {
+    float v[21];
+    for (int i=0;i<16;i++) v[i]=m[i];
+    v[16]=1;
+    for (unsigned k=0;k<4;k++) v[17+k]=(k==y);
+    for (int j=0;j<17;j++) {
+        float *r=f->qr[j], a=r[j], b=v[j];
+        float h=__builtin_sqrtf(a*a+b*b);
+        if (!h) continue;
+        float c=a/h,s=b/h;
+        r[j]=h;
+        for (int k=j+1;k<21;k++) {
+            float t=r[k];
+            r[k]=c*t+s*v[k];
+            v[k]=c*v[k]-s*t;
+        }
+    }
+    f->train_mask|=1u<<y;
+    f->trained++;
+}
+
+int solve_fit(Learner *l) {
+    Fit *f=&l->models[1-l->active];
+    if (l->phase!=1 || f->train_mask!=15) return 1;
+    for (int k=0;k<4;k++) for (int j=16;j>=0;j--) {
+        float sum=f->qr[j][17+k];
+        for (int i=j+1;i<17;i++) sum-=f->qr[j][i]*f->w[i][k];
+        if (!(f->qr[j][j]>0)) return 1;
+        f->w[j][k]=sum/f->qr[j][j];
+    }
+    l->phase=2;
+    return 0;
+}
+
+static int read_current(const float *m,const Fit *f,int32_t *ticks) {
+    int best=-1, least=10000,next=10000;
+    for (int k=0;k<4;k++) {
+        float pos=0,neg=0;
+        for (int i=0;i<16;i++) {
+            float w=f->w[i][k];
+            if (w>=0) pos+=w*m[i]; else neg-=w*m[i];
+        }
+        float current=4+f->w[16][k]+pos-neg;
+        if (!(current>=1 && current<=9)) {
+            for (int i=0;i<4;i++) ticks[i]=-1;
+            return -1;
+        }
+        float x=.2f/current;
+        /* -log(1-x), x <= .2 */
+        float p=0;
+        for (int i=12;i>=1;i--) p=x*(1.0f/i+p);
+        float value=8000*p;
+        int t=(int)value;
+        float rest=value-t;
+        if (rest>.5f || (rest==.5f && (t&1))) t++;
+        ticks[k]=t;
+        if (t<least) {next=least; least=t; best=k;}
+        else if (t<next) next=t;
+    }
+    return next-least>=10 ? best : -1;
+}
+
+int label_event(Learner *l, const Decision *r, unsigned y) {
+    if (y>=4 || r->reason || !l->phase) return 1;
+    Fit *f=&l->models[1-l->active];
+    if (l->phase==1) insert(f,r->memory,y);
+    else {
+        int32_t ticks[4];
+        int k=read_current(r->memory,f,ticks);
+        l->tested++;
+        l->mask|=1u<<y;
+        if (k>=0) {l->yes++; l->wrong+=((unsigned)k!=y);}
+    }
+    return 0;
+}
+
+int promote(Learner *l) {
+    if (l->phase!=2) return 1;
+    l->phase=0;
+    if (l->mask!=15 || l->yes*2<l->tested || l->wrong*100>l->yes) return 2;
+    l->backup=l->revision;
+    l->active=1-l->active;
+    l->revision++;
+    return 0;
+}
+
+int rollback(Learner *l) {
+    if (l->phase || !l->backup) return 1;
+    l->active=1-l->active;
+    l->revision=l->backup;
+    l->backup=0;
+    return 0;
+}
+
+/* If a single pulse fits within .08, neither double can win by .08. */
+static int overlap(const Reader *r) {
+    float v[15], single=1e6f;
+    if (r->start<7) return -1;
+    for (int i=0;i<15;i++) v[i]=r->ring[(r->start-7+i)%64]/4096.f;
+    for (int j=0;j<36;j++) {
+        float a=0,b=0;
+        for (int i=0;i<15;i++) {
+            float p=v[i]-strong[j][i],q=v[i]-.55f*strong[j][i];
+            a+=p*p; b+=q*q;
+        }
+        if (a<single) single=a;
+        if (b<single) single=b;
+        if (single<.08f) return -1;
+    }
+    float best[2]={1e6f,1e6f};
+    for (int k=0;k<2;k++) for (int j=0;j<36;j++) for (int t=0;t<60;t++) {
+        float e=0;
+        for (int i=0;i<15;i++) {
+            float p=v[k?14-i:i]-(strong[j][i]+weak[t][i]);
+            e+=p*p;
+            if (e>=best[k]) break;
+        }
+        if (e<best[k]) best[k]=e;
+    }
+    int k=best[1]<best[0];
+    return best[k]<=.12f && single-best[k]>=.08f && best[1-k]-best[k]>=.08f?1-k:-1;
+}
+
+static void decide(const Reader *r,const Learner *l,Decision *o) {
+    o->start=r->start; o->end=r->end; o->at=r->n;
+    o->pair=o->race=o->final=-1;
+    o->cpu=0;
+    for (int i=0;i<4;i++) o->ticks[i]=-1;
+    for (int i=0;i<16;i++) o->memory[i]=0;
+    int g=r->end-r->start;
+    o->reason=r->clip?4:r->count!=2?1:((g>=2&&g<=6)||(g>=10&&g<=14))?0:2;
+    if (o->reason==1 && r->count==1) {
+        o->final=overlap(r);
+        o->cpu=(o->final>=0);
+    }
+    if (!o->reason) {
+        for (int i=0;i<16;i++) o->memory[i]=r->snapshot[i];
+        if (!l->revision) return;
+        float dt=clock_gap[g], dv=(amp_gap[g]*r->first-1.03f*r->last)/4096.f-.007f;
+        if (__builtin_fabsf(dt)>.05f && __builtin_fabsf(dv)>.08f)
+            o->pair=2*(dt<0)+(dv>0);
+        o->race=read_current(o->memory,&l->models[l->active],o->ticks);
+        o->cpu=o->pair<0 || o->pair!=o->race;
+        o->final=o->cpu?2*(g>=8)+(r->first>r->last):o->pair;
+    }
+    if (o->final>=0) {
+        for (uint32_t i=r->end>30?r->end-30:0;i<=r->end+15;i++)
+            if (r->ring[i%64]<-696) {o->final=-1; o->reason=5; break;}
+    }
+}
+
+void veto(Decision *o,uint32_t a,uint32_t b) {
+    if (a<=o->end && o->start<b) {o->final=-1; o->reason=6;}
+}
+
+int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
+    uint32_t k=r->n-1;
+    int v=r->prev,ready=0;
+    if ((v>=1147 && r->left<v && v>=x) || v< -6144) {
+        if (!r->count) {r->start=k; r->first=v;}
+        r->end=k; r->last=v;
+        if (++r->count==2) for (int i=0;i<16;i++) r->snapshot[i]=r->memory[i];
+    }
+    if (r->count) {
+        if (v>6144 || v< -6144) r->clip=1;
+        if (k-r->end>=15) {
+            decide(r,l,o); ready=1;
+            r->count=r->clip=0;
+        }
+    }
+    r->ring[r->n++%64]=x;
+    for (int i=0;i<16;i++) r->memory[i]=r->memory[i]*decay[i]+x/4096.f;
+    r->left=v; r->prev=x;
+    return ready;
+}
