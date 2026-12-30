@@ -33,7 +33,7 @@ int auto_calibrate(AutoEcho *s, uint16_t lut[8193], const int16_t p[128]) {
         if (!j) n=full?h:low;
         if (j==d) {
             if (full) n=e;
-            else { n=(int64_t)e*den; q=4LL*(hl+den); }
+            else { n=(int64_t)e*hl; q=4LL*(hl+den); }
         }
         int64_t err=q*p[i]-n;
         if (5*err>512*q || 5*err< -512*q) return 2;
