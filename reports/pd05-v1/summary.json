@@ -1,0 +1,1 @@
+{"detection": true, "old_bad": 1280, "new_bad": 0, "held_groups": 1920, "coarsest": 4.0, "total": {"0": {"wrong": 0, "held": 116, "final": 0, "direct": 0}, "1": {"wrong": 0, "held": 130, "final": 0, "direct": 0}, "4": {"wrong": 0, "held": 192, "final": 0, "direct": 0}, "16": {"wrong": 0, "held": 168, "final": 0, "direct": 0}}}
