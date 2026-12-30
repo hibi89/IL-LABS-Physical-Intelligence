@@ -24,6 +24,11 @@ int label_event(Learner *l, const Decision *r, unsigned y);
 int solve_fit(Learner *l);
 int promote(Learner *l);
 int rollback(Learner *l);
+#ifdef PI_GROUP_MODE
+int advance_group(Reader *r,const Learner *l,int16_t x,Decision *o,
+                  unsigned live,uint32_t last_hold,uint32_t *held);
+#else
 int advance(Reader *r, const Learner *l, int16_t x, Decision *out);
+#endif
 void veto(Decision *o, uint32_t start, uint32_t end);
 #endif

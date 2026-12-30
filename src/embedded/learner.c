@@ -134,7 +134,7 @@ static int overlap(const Reader *r) {
         if (single<.08f) return -1;
     }
 #ifdef PI_FAST_SHAPE
-    /* Expand ||v-a-b||©÷. The cross term is shared by both directions. */
+    /* Expand ||v-a-b||Â². The cross term is shared by both directions. */
     float dot[2][60],norm=0;
     for (int i=0;i<15;i++) norm+=v[i]*v[i];
     for (int t=0;t<60;t++) for (int k=0;k<2;k++) {
@@ -167,6 +167,9 @@ static int overlap(const Reader *r) {
     return best[k]<=.12f && single-best[k]>=.08f && best[1-k]-best[k]>=.08f?1-k:-1;
 }
 
+#ifdef PI_GROUP_MODE
+__attribute__((noinline))
+#endif
 static void decide(const Reader *r,const Learner *l,Decision *o) {
     o->start=r->start; o->end=r->end; o->at=r->n;
     o->pair=o->race=o->final=-1;
@@ -218,16 +221,28 @@ void veto(Decision *o,uint32_t a,uint32_t b) {
     if (a<=o->end && o->start<b) {o->final=-1; o->reason=6;}
 }
 
+#ifdef PI_GROUP_MODE
+#define PI_LIVE live
+int advance_group(Reader *r,const Learner *l,int16_t x,Decision *o,
+                  unsigned live,uint32_t last_hold,uint32_t *held) {
+    (void)live;
+#else
+#define PI_LIVE l->revision
 int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
+#endif
     uint32_t k=r->n-1;
     int v=r->prev,ready=0;
     if ((v>=1147 && r->left<v && v>=x) || v< -6144) {
         if (!r->count) {r->start=k; r->first=v;}
         r->end=k; r->last=v;
         ++r->count;
+#ifdef PI_GROUP_MODE
+        /* Equivalent to testing end == n-2 just after this sample. */
+        if (last_hold>r->start) *held=1;
+#endif
 #ifndef PI_DIRECT
 #ifdef PI_CELL
-        if (l->revision) {
+        if (PI_LIVE) {
             if (r->count==2) {
 #ifdef PI_BURST
                 send_until(r->n);
@@ -255,9 +270,9 @@ int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
 #ifndef PI_DIRECT
 #ifdef PI_CELL
 #ifdef PI_BURST
-    if (l->revision) { /* The caller submits this interval. */ }
+    if (PI_LIVE) { /* The caller submits this interval. */ }
 #else
-    if (l->revision) CELL->sample=x;
+    if (PI_LIVE) CELL->sample=x;
 #endif
     else
 #endif
@@ -266,3 +281,5 @@ int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
     r->left=v; r->prev=x;
     return ready;
 }
+
+#undef PI_LIVE

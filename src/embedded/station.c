@@ -117,15 +117,25 @@ static void release(Station *station,Port *p,unsigned n) {
         burst.used=0;
     }
 #endif
+#ifdef PI_GROUP_MODE
+    /* No command can promote a learner in the middle of a release. */
+    unsigned live=station->learner.revision!=0;
+#endif
     for (unsigned j=0;j<n;j++) {
         Decision *o=&p->out[p->ready];
         p->samples[j]=s->corrected[15+j];
+#ifdef PI_GROUP_MODE
+        if (advance_group(r,&station->learner,p->samples[j],o,live,s->last_hold,&s->held)) {
+#else
         if (advance(r,&station->learner,p->samples[j],o)) {
+#endif
             if (s->held) veto(o,o->start,o->end+1);
             p->ready++;
             s->held=0;
         }
+#ifndef PI_GROUP_MODE
         if (r->count && r->end==r->n-2 && s->last_hold>r->start) s->held=1;
+#endif
         if (s->hold[j]) s->last_hold=r->n;
     }
 #ifdef PI_BURST
