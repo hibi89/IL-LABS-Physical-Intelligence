@@ -243,7 +243,11 @@ def study(build):
                 streams,
                 scenario if isinstance(scenario, int) else 64000,
                 rows,
-                fault=scenario,
+                fault=(
+                    scenario
+                    if scenario in ("missing", "duplicate", "channel", "length")
+                    else None
+                ),
                 cut=scenario == "cut",
             )
             r = d.run()
