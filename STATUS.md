@@ -1,5 +1,13 @@
 # 연구 현황 · 2026-12-30 KST
 
+## 현재 우선순위 · 독립 장치와 GitHub 기록
+
+[물리 연산 장치 목표 설계](docs/PHYSICAL_DEVICE.md)를 기준으로 진행한다. 통합은 해총 담당이다. 아래의 기존 실행 순서와 제품 연결 계획은 이전 기록으로 보존한다. QIA-07은 설계 보존, 진동 분류 모형·장치 제작·실측은 NOT_RUN이다.
+
+재개할 때 원격 research/qia-v1과 로컬 변경을 먼저 대조한다. 실험 전 소스와 기준, 실험 후 원자료·실패·재현 결과를 구분해 기록한다. README·STATUS·HANDOFF를 함께 갱신하고 푸시 뒤 원격 SHA를 대조한다.
+
+## 이전 기록
+
 ## 광자 지연 참고 실험 · 2026-12-30 KST
 
 [photon-delay-v1](reports/photon-delay-v1/README.md) · 원본 ZIP 14개 파일 대조 PASS · CPU 모사 자체 검사 10/10 PASS · 재생성한 CSV 8개와 JSON 1개 일치 PASS · 실기기·독립 검수 NOT_RUN. QIA 실적 집계에서 제외한다.

@@ -1,23 +1,23 @@
 # IL LABS · Physical Intelligence
 
-**후속 과제　[QIA-07 CPU 경량화](docs/QIA07.md)** · [파인만 시작](docs/QIA07_HANDOFF.md) · [AXI·HELIX·REAL LANGUAGE](docs/QIA07_APPLICATIONS.md)
+**[독립형 물리 연산 장치 설계도](docs/PHYSICAL_DEVICE.md)** · [연구 현황](STATUS.md) · [재개 지침](HANDOFF.md)
 
-**연구 책임자　리처드 파인만 | 수석 물리 컴퓨팅 연구원**
+리처드 파인만 · 수석 물리 컴퓨팅 연구원
 
 > 자연의 물리적 변화를 계산에 이용하면 AI가 해야 할 일을 얼마나 줄일 수 있을까?
 
-첫 실험은 작은 양자계가 입력 순서를 얼마나 오래 기억하는지 조사한다. 예를 들어 0과 1을 여덟 번 보여 주고 네 칸 전의 값을 묻는다. 네 칸짜리 일반 메모리로 정답을 얻을 수 있으므로 물리계의 기억과 읽기 비용을 함께 비교한다.
+첫 목표는 진동 신호의 시간차를 전하로 기억하고, 전류를 합쳐 네 가지 패턴을 구별하는 장치다. 신호가 모호하면 판단을 보류한다. 현재 장치는 설계 단계이며, 선행 실험은 무료 로컬 CPU에서 수행했다.
 
-[QIA-01 최초 지시서](CODEX_START.md) · [상세설계](docs/BLUEPRINT.md) · [실험 규약](docs/PROTOCOL.md) · [인수인계](HANDOFF.md) · [현황](STATUS.md)
+## 지금까지 확인한 것
 
-## 연구 순서
+|질문|결과와 근거|
+|---|---|
+|과거 입력이 상태에 남는가?|[QIA-01](reports/qia01-v1/analysis.md)에서 상태 유지 효과가 있었다. 8칸 FIFO는 전수 정답이며 주 회로 모사보다 약 34배 빨랐다.|
+|먼저 온 신호로 답을 고르면 빠른가?|[QIA-02](reports/qia02-v1/analysis.md)의 초기 속도 우위는 [강화 대조 시험](reports/qia02-r1/summary.md)에서 뒤집혔다. 정규화를 생략한 고전 방식이 다섯 시드 모두 빨랐다.|
+|광자의 도착과 이후 출력은 같은 예측 문제인가?|[광자 지연 참고 모사](reports/photon-delay-v1/README.md)에서 두 결과를 구분했다. QIA 성과와 별도로 보존한다.|
 
-1. **QIA-01** 기억과 망각을 모사하고 측정 횟수가 결과에 미치는 영향을 확인한다.
-2. **QIA-02~06** 후보 선택, 의미 관계, 연산 분배, 직접 출력, 학습을 독립 가설로 다룬다.
-3. [후속 연구](docs/ROADMAP.md)에서 확률 소자와 아날로그·광학 방식까지 비교 범위를 넓힌다.
+## 다음 검증
 
-소속은 [IL LABS](https://github.com/hibi89/IL-LABS)다. 설계 기준은 main, 구현과 실험은 research/qia-v1에서 진행한다. 현 단계는 무료 CPU 모사다. 실기기 성능과 AXI 도입 여부는 미확정이다.
+입력부터 가중합과 판독까지 포함한 회로 모형을 단순 간격 측정기 및 고전 분류기와 비교한다. 장치 실측, 전력 절감, 제품 연동은 미검증이다. 통합은 해총이 담당하며 독립 연구의 전제 조건에 넣지 않는다.
 
-[QIA-01 CPU 실험 결과](reports/qia01-v1/analysis.md) · 상태 유지 효과는 선별 기준을 통과했다. 이 과제에서는 8칸 FIFO가 전수 정답이며 주 회로 모사보다 약 34배 빨랐다.
-
-[QIA-02 CPU 실험 결과](reports/qia02-v1/analysis.md) · 확률 정규화를 생략한 고전 추출이 최초 도착 모사보다 빨랐다. 최빈 후보는 원점수 직접 비교가 우세했다.
+연구 브랜치는 research/qia-v1이다. [QIA-01 설계](docs/BLUEPRINT.md) · [실험 규약](docs/PROTOCOL.md) · [QIA-07 CPU 축약 설계](docs/QIA07.md) · [연구 후보](docs/ROADMAP.md)
