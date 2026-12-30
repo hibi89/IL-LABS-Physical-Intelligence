@@ -62,7 +62,7 @@ def read_slots(root):
 
 
 def write_slot(d, root, pos, crash=0):
-    slot, r = d.stage(pos)
+    slot, r = d.stage(pos, d.job)
     with (root / f"{slot}.rec").open("wb") as f:
         f.write(r[:173] if crash == 5 else r[:-4])
         f.flush()
@@ -75,7 +75,11 @@ def write_slot(d, root, pos, crash=0):
     d.write(slot, r)
 
 
-def start(db, root, image, identity):
+def job_number(identity):
+    return int(identity[:8], 16) or 1
+
+
+def start(db, root, image, identity, phase=0):
     initialize(db)
     db.execute(
         "CREATE TABLE IF NOT EXISTS receipt(id INTEGER PRIMARY KEY, identity TEXT, position INTEGER, total INTEGER)"
@@ -85,19 +89,35 @@ def start(db, root, image, identity):
     ).fetchone()
     slots = read_slots(root)
     d = Controller(image, slots)
+    d.job = job_number(identity)
     if not row:
         if (
             slots != [EMPTY, EMPTY]
             or db.execute("SELECT count(*) FROM events").fetchone()[0]
         ):
             raise ValueError("no receipt")
-        write_slot(d, root, 0)
         db.execute("INSERT INTO receipt VALUES(1,?,0,0)", (identity,))
         db.commit()
-        return d, 0, 0
+        row = (identity, 0, 0)
+        if phase == 7:
+            os._exit(77)
     if row[0] != identity:
         raise ValueError("source changed")
-    _, pos = d.storage(2)
+    if row[1] == row[2] == 0 and slots[1] == EMPTY:
+        # Only repair the exact prefix of the canonical empty record.
+        clean = Controller(image)
+        clean.job = d.job
+        _, blank = clean.stage(0, d.job)
+        if slots[0] != blank:
+            first = root / "0.rec"
+            prefix = first.read_bytes() if first.exists() else b""
+            if not blank.startswith(prefix):
+                raise ValueError("invalid initial record")
+            write_slot(clean, root, 0, 5 if phase == 8 else 0)
+            d = clean
+        if phase == 9:
+            os._exit(79)
+    _, pos = d.storage(2, job=d.job)
     if (
         pos > row[1]
         or row[2] != db.execute("SELECT count(*) FROM events").fetchone()[0]
@@ -189,12 +209,14 @@ def flush(db, pos, batch, crash=False):
     return duplicates
 
 
-def resume(image, src, root, phase=0):
+def resume(image, src, root, phase=0, interval=64):
+    if interval not in (64, 128, 256):
+        raise ValueError("interval")
     streams, identity = inputs(src, image)
     root.mkdir(exist_ok=True)
     db = sqlite3.connect(root / "sink.db")
     try:
-        d, pos, watermark = start(db, root, image, identity)
+        d, pos, watermark = start(db, root, image, identity, phase)
         begin = pos
         batch = []
         duplicates = 0
@@ -222,8 +244,18 @@ def resume(image, src, root, phase=0):
                 duplicates += flush(db, pos, batch, phase == 3 and prev == PROMOTE)
                 if pending and phase == 4:
                     os._exit(74)
-                write_slot(d, root, pos, phase if pending else 0)
-                writes += 1
+                if phase == 10 and pos == 1920:
+                    os._exit(80)
+                if (
+                    stop
+                    or pending
+                    or pos % interval == 0
+                    or op in (DONE, SOLVE, PROMOTE)
+                    or prev in (SOLVE, PROMOTE)
+                    or pos == watermark
+                ):
+                    write_slot(d, root, pos, phase if pending else 0)
+                    writes += 1
                 batch = []
                 if stop:
                     os._exit(70 + phase)
@@ -259,6 +291,7 @@ def study(elf):
         image = load(elf)
         base = resume(image, src, a)
         checkpoints = []
+        job = job_number(inputs(src, image)[1])
         for phase in range(1, 7):
             child = subprocess.run(
                 [
@@ -279,7 +312,7 @@ def study(elf):
             if child.returncode != 70 + phase:
                 raise ValueError((phase, child.returncode, child.stderr))
             d = Controller(image, read_slots(b))
-            _, pos = d.storage(2)
+            _, pos = d.storage(2, job=job)
             checkpoints.append([phase, pos, len(rows(b))])
         recovered = resume(image, src, b)
         repeat = resume(image, src, b)
@@ -292,7 +325,7 @@ def study(elf):
 
         def latest(root):
             slots = read_slots(root)
-            k, pos = Controller(image, slots).storage(2)
+            k, pos = Controller(image, slots).storage(2, job=job)
             check(pos == base["end"])
             return slots[k][12:-8]
 
@@ -324,16 +357,21 @@ if __name__ == "__main__":
     for name in ["out", "replay", "child", "demo"]:
         g.add_argument("--" + name, type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--phase", type=int, choices=range(7), default=0)
+    p.add_argument("--phase", type=int, choices=range(11), default=0)
+    p.add_argument("--interval", type=int, choices=(64, 128, 256), default=64)
     a = p.parse_args()
     if a.child:
         if not a.source:
             raise ValueError("source")
-        print(resume(load(a.elf), a.source, a.child, a.phase))
+        print(resume(load(a.elf), a.source, a.child, a.phase, a.interval))
     elif a.demo:
         a.demo.mkdir(parents=True, exist_ok=False)
         material(a.demo / "source")
-        print(resume(load(a.elf), a.demo / "source", a.demo / "station"))
+        print(
+            resume(
+                load(a.elf), a.demo / "source", a.demo / "station", interval=a.interval
+            )
+        )
     else:
         report = study(a.elf)
         print(report)

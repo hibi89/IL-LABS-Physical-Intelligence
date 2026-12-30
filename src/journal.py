@@ -38,8 +38,8 @@ class Controller(Device):
         vm.mem_write(REQ, bytes(16))
         return code, offset
 
-    def stage(self, cursor):
-        k, _ = self.storage(1, cursor)
+    def stage(self, cursor, job=JOB):
+        k, _ = self.storage(1, cursor, job)
         record = bytes(self.vm.mem_read(MEDIA + 16384, SIZE))
         check(valid(record) and struct.unpack_from("<I", record, 12)[0] == cursor)
         return k, record
