@@ -10,6 +10,7 @@ def open_db(path):
     db = sqlite3.connect(path)
     db.execute("PRAGMA synchronous=FULL")
     db.executescript("""
+    CREATE TABLE IF NOT EXISTS members(version INTEGER,name TEXT,start INTEGER,PRIMARY KEY(version,name,start));
     CREATE TABLE IF NOT EXISTS models(id INTEGER PRIMARY KEY,weights TEXT);
     INSERT OR IGNORE INTO models VALUES(0,'null');
     CREATE TABLE IF NOT EXISTS active(singleton INTEGER PRIMARY KEY,version INTEGER);
@@ -33,7 +34,7 @@ def restore(db, v):
         db.execute("UPDATE active SET version=?", (v,))
 
 
-def ingest(db, name, path, limit=None):
+def ingest(db, name, path, limit=None, adaptive=False):
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if not raw or len(raw) % 2:
@@ -43,13 +44,15 @@ def ingest(db, name, path, limit=None):
         db.execute("BEGIN IMMEDIATE")
         db.execute(
             "INSERT OR IGNORE INTO runs VALUES(?,?,?,?,0)",
-            (name, digest, version(db), json.dumps(initial())),
+            (name, digest, version(db), json.dumps(dict(initial(), adaptive=adaptive))),
         )
         old, v, state, done = db.execute(
             "SELECT digest,version,state,done FROM runs WHERE name=?", (name,)
         ).fetchone()
         if old != digest:
             raise ValueError("input changed")
+        if json.loads(state).get("adaptive", False) != adaptive:
+            raise ValueError("engine changed")
         if done:
             return
         w = json.loads(
@@ -59,13 +62,19 @@ def ingest(db, name, path, limit=None):
         end = len(x) if limit is None else min(len(x), s["n"] + limit)
         if end <= s["n"]:
             raise ValueError("limit")
-        rows = feed(
-            s,
-            x[s["n"] : end].tolist(),
-            "hybrid" if v else "capture",
-            w,
-            finish=end == len(x),
-        )
+        values = x[s["n"] : end].tolist()
+        if adaptive and v:
+            from .overlap import fast
+
+            rows = fast(s, values, w, end == len(x))
+        else:
+            rows = feed(
+                s, values, "hybrid" if v else "capture", w, finish=end == len(x)
+            )
+        if adaptive:
+            from .overlap import recover
+
+            recover(rows, x[:end])
         db.executemany(
             "INSERT INTO rows VALUES(?,?,?)",
             [(name, r["start"], json.dumps(r, allow_nan=False)) for r in rows],
@@ -126,10 +135,22 @@ def train(db, fit_name, check_name, fit_labels, check_labels):
                     (name, int(k), y, role),
                 )
             all_data.append([(rows[k], y) for k, y in labels.items()])
+        parent = version(db)
+        inherited = db.execute(
+            "SELECT name,start FROM members WHERE version=?", (parent,)
+        ).fetchall()
+        if parent and not inherited:
+            raise ValueError("missing training lineage")
+        members = set(inherited) | {(fit_name, int(k)) for k in fit_labels}
+        db.execute(
+            "CREATE TEMP TABLE IF NOT EXISTS selected(name TEXT,start INTEGER,PRIMARY KEY(name,start))"
+        )
+        db.execute("DELETE FROM selected")
+        db.executemany("INSERT INTO selected VALUES(?,?)", sorted(members))
         prior = [
             (json.loads(p), y)
             for p, y in db.execute(
-                "SELECT payload,label FROM rows JOIN labels USING(name,start) JOIN runs USING(name) WHERE role='fit' GROUP BY digest,start ORDER BY digest,start"
+                "SELECT payload,label FROM selected JOIN rows USING(name,start) JOIN labels USING(name,start) JOIN runs USING(name) WHERE role='fit' GROUP BY digest,start ORDER BY digest,start"
             )
         ]
         w = learn(prior)
@@ -138,6 +159,10 @@ def train(db, fit_name, check_name, fit_labels, check_labels):
         v = db.execute(
             "INSERT INTO models(weights) VALUES(?)", (json.dumps(w, allow_nan=False),)
         ).lastrowid
+        db.executemany(
+            "INSERT INTO members VALUES(?,?,?)",
+            [(v, name, k) for name, k in sorted(members)],
+        )
         db.execute("UPDATE active SET version=?", (v,))
         return v
 
@@ -150,6 +175,7 @@ if __name__ == "__main__":
     a.add_argument("name")
     a.add_argument("path", type=Path)
     a.add_argument("--limit", type=int)
+    a.add_argument("--adaptive", action="store_true")
     a = sub.add_parser("train")
     for key in ("fit", "check", "fit_json", "check_json"):
         a.add_argument(key)
@@ -158,7 +184,7 @@ if __name__ == "__main__":
     db = open_db(a.db)
     try:
         if a.cmd == "run":
-            ingest(db, a.name, a.path, a.limit)
+            ingest(db, a.name, a.path, a.limit, a.adaptive)
             v, state, done = db.execute(
                 "SELECT version,state,done FROM runs WHERE name=?", (a.name,)
             ).fetchone()
