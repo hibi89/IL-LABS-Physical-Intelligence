@@ -1,7 +1,11 @@
 /* PD60, single-owner sensor queue. Prepare never frees a byte before ACK. */
 #include <stdint.h>
 #include <stddef.h>
+#ifdef PI_WIDE
+#define CAP (17u * 1024u)
+#else
 #define CAP (13u * 1024u)
+#endif
 #define FRAME 132u
 typedef struct {
     uint32_t used,head,count,prepared,mode;
@@ -11,7 +15,7 @@ typedef struct {
 #endif
 } Queue;
 #ifdef PI_SLICE
-_Static_assert(sizeof(Queue)==15580,"recorder layout");
+_Static_assert(sizeof(Queue)==2268+CAP,"recorder layout");
 #else
 _Static_assert(sizeof(Queue)==15576,"recorder layout");
 #endif

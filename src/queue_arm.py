@@ -30,14 +30,16 @@ def encoded(frame):
 class Recorder:
     def __init__(self, image, packed, size=SIZE):
         self.size = size
+        self.capacity = CAP + (4096 if size > SIZE + 4 else 0)
+        self.ram = 3072 + self.capacity
         self.pc, self.code = image
         vm = self.vm = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_THUMB | uc.UC_MODE_MCLASS)
         vm.ctl_set_cpu_model(ar.UC_CPU_ARM_CORTEX_M4)
         vm.mem_map(FLASH, 65536, uc.UC_PROT_READ | uc.UC_PROT_EXEC)
         vm.mem_write(FLASH, self.code)
-        vm.mem_map(RAM, 16384)
+        vm.mem_map(RAM, self.ram)
         vm.mem_write(RAM + 16, struct.pack("<I", int(packed)))
-        vm.mem_write(RAM + self.size, b"\xa5" * (16384 - self.size))
+        vm.mem_write(RAM + self.size, b"\xa5" * (self.ram - self.size))
         self.cache = {}
         self.packed = packed
         vm.hook_add(uc.UC_HOOK_BLOCK, self.block)
@@ -65,7 +67,7 @@ class Recorder:
         for reg, val in (
             (ar.UC_ARM_REG_R0, RAM),
             (ar.UC_ARM_REG_R1, op),
-            (ar.UC_ARM_REG_SP, RAM + 16384),
+            (ar.UC_ARM_REG_SP, RAM + self.ram),
             (ar.UC_ARM_REG_LR, STOP | 1),
         ):
             vm.reg_write(reg, val)
@@ -92,14 +94,14 @@ class Recorder:
         self.call(3)
 
     def stack(self):
-        a = self.vm.mem_read(RAM + self.size, 16384 - self.size)
+        a = self.vm.mem_read(RAM + self.size, self.ram - self.size)
         n = next(i for i, c in enumerate(a) if c != 165)
         check(n > 0)
         return len(a) - n
 
     def stored(self, offset, n):
-        start = offset % CAP
-        k = min(CAP - start, n)
+        start = offset % self.capacity
+        k = min(self.capacity - start, n)
         return bytes(self.vm.mem_read(BASE + start, k)) + bytes(
             self.vm.mem_read(BASE, n - k) if k < n else b""
         )

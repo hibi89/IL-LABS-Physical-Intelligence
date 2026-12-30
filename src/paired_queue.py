@@ -12,9 +12,9 @@ from .live_spool import PERIOD
 class Sensor(Channel):
     sliced = False
 
-    def __init__(self, *args, image, packed):
+    def __init__(self, *args, image, packed, wide=False):
         super().__init__(*args)
-        self.board = Recorder(image, packed, SIZE + 4 * int(self.sliced))
+        self.board = Recorder(image, packed, SIZE + 4 * int(self.sliced) + 4096 * wide)
         self.max_bytes = self.max_service = 0
         self.jobs = self.schedule()
         self.buffer = None
@@ -121,9 +121,9 @@ class Sliced(Sensor):
         return r
 
 
-def study(build, sliced=False):
+def study(build, sliced=False, wide=False):
     timing = json.loads(Path("reports/pd57-v1/timing.json").read_text())
-    image = load(build / ("pd62.elf" if sliced else "pd60.elf"))
+    image = load(build / ("pd64.elf" if wide else "pd62.elf" if sliced else "pd60.elf"))
     runs = {}
     times = {}
     with tempfile.TemporaryDirectory(dir="..") as tmp:
@@ -135,7 +135,7 @@ def study(build, sliced=False):
             ("direct", True),
             ("cold", True),
         ):
-            for packed in ((0, 1, 2) if sliced else (0, 1)):
+            for packed in ((0,) if wide else (0, 1, 2) if sliced else (0, 1)):
                 key = (
                     mode
                     + ("_stall" if stress else "_normal")
@@ -151,7 +151,7 @@ def study(build, sliced=False):
 
                 def factory(*args):
                     obj = (Sliced if sliced else Sensor)(
-                        *args, image=image, packed=packed
+                        *args, image=image, packed=packed, wide=wide
                     )
                     devices.append(obj)
                     return obj
@@ -165,7 +165,7 @@ def study(build, sliced=False):
                     mode,
                     samples,
                     trace,
-                    capacity=CAP,
+                    capacity=CAP + 4096 * wide,
                     channel_cls=factory,
                 )
                 stats = [x.stats() for x in devices]

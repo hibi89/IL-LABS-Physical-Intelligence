@@ -19,8 +19,8 @@ from .paired_queue import (
 from .change_test import trial
 
 
-def audit(image, mode, frames):
-    q = Recorder(image, mode, SIZE + 4)
+def audit(image, mode, frames, wide=False):
+    q = Recorder(image, mode, SIZE + 4 + 4096 * wide)
     for f in frames[:16]:
         check(q.push(f))
     for _ in range(16):
@@ -49,9 +49,18 @@ def audit(image, mode, frames):
     return i
 
 
-def replay(image, mode, raw, frames, profile):
+def replay(image, mode, raw, frames, profile, wide=False):
     log = SimpleNamespace(file=SimpleNamespace(f=None))
-    s = Sliced(log, 2, (raw, b"", b""), profile, CAP, image=image, packed=mode)
+    s = Sliced(
+        log,
+        2,
+        (raw, b"", b""),
+        profile,
+        CAP + 4096 * wide,
+        image=image,
+        packed=mode,
+        wide=wide,
+    )
     status = "ok"
     for _, op in s.jobs:
         if op == "issue":
@@ -67,8 +76,8 @@ def replay(image, mode, raw, frames, profile):
     return dict(status=status, saved=s.saved, **s.stats())
 
 
-def study(build):
-    image = load(build / "pd62.elf")
+def study(build, wide=False):
+    image = load(build / ("pd64.elf" if wide else "pd62.elf"))
     timing = json.loads(Path("reports/pd57-v1/timing.json").read_text())["cell"][
         "joint"
     ]
@@ -81,18 +90,22 @@ def study(build):
             else np.asarray(trial(seed, False, "unknown")[0], dtype="<i2").ravel()
         )
         frames = [packet(2, i, v.tobytes()) for i, v in enumerate(raw.reshape(384, 64))]
-        for mode in range(3):
+        for mode in range(1 if wide else 3):
             if seed == 3201:
-                audits.append(audit(image, mode, frames))
-            for phase in (range(24) if seed == 3201 else (0, 3)):
+                audits.append(audit(image, mode, frames, wide))
+            positions = list(range(24) if seed == 3201 else (0, 3))
+            if wide and seed in (3201, 6301):
+                positions.append(-1)
+            for phase in positions:
                 profile = clock(timing, False, False)[0][2]
-                profile["groups"][phase][1] = 36414500
+                for pos in ((3, 4) if phase == -1 else (phase,)):
+                    profile["groups"][pos][1] = 36414500
                 runs.append(
                     dict(
                         seed=seed,
                         mode=mode,
                         phase=phase,
-                        **replay(image, mode, raw, frames, profile)
+                        **replay(image, mode, raw, frames, profile, wide)
                     )
                 )
         print(seed, len(runs), flush=True)
