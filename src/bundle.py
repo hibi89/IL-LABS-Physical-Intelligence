@@ -10,6 +10,7 @@ RAW = struct.Struct("<I20s")
 BEGIN, META, DATA, OUTPUT, BARRIER = range(5)
 TIMED = 5
 TICK = struct.Struct("<II")
+WAIT = struct.Struct("<I")
 TAG = 32
 
 
@@ -20,11 +21,15 @@ def root(session):
 
 def size(h):
     magic, kind, s, n, a, b, pos = HDR.unpack(h)
-    if magic == b"PI69":
+    if magic in (b"PI69", b"PI70"):
         cursor, count, events = fields(pos)
         require(s < 4 and kind <= BARRIER and events <= count <= COUNTS[s])
         require(kind not in (BEGIN, META) or count == 0)
-        return size(HDR.pack(b"PI57", kind, s, n, a, b, cursor)) + events * TICK.size
+        return (
+            size(HDR.pack(b"PI57", kind, s, n, a, b, cursor))
+            + events * TICK.size
+            + (WAIT.size if magic == b"PI70" and kind == BARRIER else 0)
+        )
     require(
         magic == b"PI57"
         and s < 4
@@ -117,6 +122,7 @@ def fetch(f, offsets, s, i):
 class Replay:
     def __init__(self, f, session):
         self.f = f
+        self.boundaries = []
         self.version = None
         self.clock = Timeline()
         self.deadlines = []
@@ -134,8 +140,11 @@ class Replay:
                 self.version = magic
             require(magic == self.version)
             data = body[HDR.size :]
-            if magic == b"PI69":
+            if magic in (b"PI69", b"PI70"):
                 pos, count, events = fields(pos)
+                if magic == b"PI70" and kind == BARRIER:
+                    self.boundaries.append([pos, WAIT.unpack(data[-WAIT.size :])[0]])
+                    data = data[: -WAIT.size]
                 offset = len(data) - events * TICK.size
                 self.clock.extend(
                     s,
@@ -222,7 +231,7 @@ class Replay:
     def complete(self):
         return (
             not self.tail
-            and (self.version != b"PI69" or self.clock.ready(self.first))
+            and (self.version not in (b"PI69", b"PI70") or self.clock.ready(self.first))
             and self.pos == 2059
             and self.saved[self.first :] == list(COUNTS[self.first :])
         )

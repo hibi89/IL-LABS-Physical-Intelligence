@@ -15,6 +15,11 @@ def digest(value):
 
 
 class Journal(File):
+    version = b"PI69"
+
+    def suffix(self, kind):
+        return b""
+
     def __init__(self, *args):
         super().__init__(*args)
         self.count = [0] * 4
@@ -31,10 +36,10 @@ class Journal(File):
 
     def append(self, body):
         _, kind, s, n, a, b, pos = HDR.unpack_from(body)
-        tail = b"".join(self.changes[s])
+        tail = b"".join(self.changes[s]) + self.suffix(kind)
         meta = pack(pos, self.count[s], len(self.changes[s]))
         offset = super().append(
-            HDR.pack(b"PI69", kind, s, n, a, b, meta) + body[HDR.size :] + tail
+            HDR.pack(self.version, kind, s, n, a, b, meta) + body[HDR.size :] + tail
         )
         self.changes[s].clear()
         self.extra += len(tail)
@@ -94,7 +99,7 @@ class Observer:
 
 class Rebuild(Verified):
     def __init__(self, fw, out, media, timed):
-        require(out.complete and out.version == b"PI69")
+        require(out.complete and out.version in (b"PI69", b"PI70"))
         self.clock = out.clock if timed else None
         inputs = [(None, b"", b"")] * out.first
         for s in range(out.first, 4):
@@ -150,7 +155,18 @@ def replay(fw, out, media, timed):
     )
 
 
-def capture(build, folder, sources, base, truth, timing, image, mode):
+def capture(
+    build,
+    folder,
+    sources,
+    base,
+    truth,
+    timing,
+    image,
+    mode,
+    reader=Capture,
+    journal=Journal,
+):
     cold = mode == "cold"
     samples, trace, opening = delays(timing, cold, 3, 2)
     fw = "pd67-direct.elf" if mode == "direct" else "pd67.elf"
@@ -172,9 +188,9 @@ def capture(build, folder, sources, base, truth, timing, image, mode):
         trace,
         capacity=240,
         channel_cls=factory,
-        reader_cls=Capture,
+        reader_cls=reader,
         firmware=fw,
-        factory=Journal,
+        factory=journal,
     )
     r["recorder"] = sum(sum(d.stats()["cost"]) for d in devices)
     r["finish"] = r["elapsed"] + opening
