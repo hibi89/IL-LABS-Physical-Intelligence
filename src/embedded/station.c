@@ -25,6 +25,32 @@ static int fit_cut(Input *s, int start, int end) {
         mag[j-start]=v<0?-(int)s->lut[-v]:s->lut[v];
 #endif
     }
+#ifdef PI_LANES
+    /* A cut activates d independent chains, one per residue. Advancing
+       the cut replaces only the oldest chain. Never subtract a saturated
+       sum: an invalid chain has a finite, reversible penalty. */
+    uint64_t lane[15],suffix=0;
+    int head=0;
+    for (int first=start;first<end+d;first++) {
+        if (first>=start+d) suffix-=lane[head];
+        uint64_t part=0;
+        if (first<end) {
+            int prev=y[first-d];
+            for (int j=first;j<end;j+=d) {
+                int v=prev*gain;
+                int delta=((v<0?-v:v)+8192)>>14;
+                prev=mag[j-start]-(v<0?-delta:delta);
+                if (prev>150000 || prev< -150000) {part=UINT64_C(1)<<52; break;}
+                part+=loss(prev);
+            }
+        }
+        lane[head]=part;
+        suffix+=part;
+        if (++head==d) head=0;
+        int cut=first-d+1;
+        if (cut<start) continue;
+        uint64_t score=prefix+suffix;
+#else
     for (int cut=start;cut<=end;cut++) {
         int32_t buf[15];
         for (int k=0;k<d;k++) buf[k]=y[cut-d+k];
@@ -39,6 +65,7 @@ static int fit_cut(Input *s, int start, int end) {
             if (++head==d) head=0;
             score+=loss(next);
         }
+#endif
         if (score<best) {best=score; count=0;}
         if (score==best) ties[count++]=(uint16_t)cut;
         if (cut<end) prefix+=loss(y[cut]);
@@ -155,3 +182,17 @@ int process(Station *station,Port *p) {
     if (s->buffered>320) release(station,p,64);
     return 0;
 }
+
+#ifdef PI_CUT_TEST
+int _start(int16_t *p) {
+    Input s;
+    int d=p[0],n=p[1],start=p[2];
+    s.echo.delay=(uint16_t)d;
+    s.echo.reflection=(uint16_t)p[3];
+    s.lut[0]=(uint16_t)p[4];
+    s.lut[1]=(uint16_t)p[5];
+    for(int i=0;i<n;i++) s.raw[start+i]=p[6+i];
+    for(int i=0;i<n+15;i++) s.corrected[start+i]=p[6+n+i];
+    return fit_cut(&s,start,start+n);
+}
+#endif

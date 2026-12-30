@@ -14,7 +14,13 @@ def measure(build, versions):
         streams = inputs(src, direct)[0]
         for v in versions:
             image = load(build / f"pd{v}.elf")
-            r = study(image, direct, streams, Buffered if v == 31 else Compact, True)
+            r = study(
+                image,
+                direct,
+                streams,
+                Buffered if v in (31, "33table") else Compact,
+                True,
+            )
             if v == 31:
                 check(
                     {k: x for k, x in r.items() if k != "totals"}
