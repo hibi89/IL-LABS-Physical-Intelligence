@@ -1,5 +1,7 @@
 # IL LABS · Physical Intelligence
 
+**[PD-73~76 · 저장 지연과 전류 판정](reports/pd76-v1/README.md)** · 빈 가상 장치에서 판정 1,664건과 전류 관측 505건을 재현했다. 지연 두 번을 줄이면 관측 8건이 달라져도 최종 분류는 같았다. 전류 경로는 640건 기준 고전 직접보다 5.56% 많은 명령을 썼다. [역산 설계 v11](docs/REVERSE_DESIGN.md) · [실행본 생성](src/pack_device.py)
+
 **[PD-69~72 · 빈 가상 장치부터 재실행](reports/pd72-v1/README.md)** · 동기화 전에 전하를 읽어 1,664건과 전류 관측 505건, 모델과 장치 저장 사본을 모두 재현했다. 같은 640건의 명령 수는 고전 직접이 낮았다. [역산 설계 v10](docs/REVERSE_DESIGN.md) · [오프라인 재생본 생성](src/pack_replay.py)
 
 **[PD-65~68 · 진동과 입력 시점의 공동 복구](reports/pd68-v1/README.md)** · 가상 기록기 32 KiB에서 연속 지연 두 번의 단독 시험 46개를 통과했다. 세 번이면 포화한다. 정상 보류와 파일 절단을 합쳐 8회 재시작했고 첫 공백에서 모두 정지했다. [역산 설계 v9](docs/REVERSE_DESIGN.md)
