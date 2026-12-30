@@ -21,16 +21,30 @@ def transform(raw, mode):
     return raw
 
 
-def exercise(build, mode, audit=False):
+def tagged(raw, mode):
+    if mode == "upstream":
+        raw = transform(raw, "rotate")
+    w, *ticks = READ.unpack(raw)
+    check(all(-1 <= t < 4095 for t in ticks))
+    return transform(
+        READ.pack(w, *[((i + 1) << 12) | (t & 4095) for i, t in enumerate(ticks)]), mode
+    )
+
+
+def exercise(build, mode, audit=False, tags=False):
     class Wiring(device.DeviceOutput):
         def read(self, s, k, data):
             self.reads = getattr(self, "reads", 0) + 1
             fault = "rotate" if mode == "late" and self.reads > 128 else mode
-            return super().read(s, k, transform(data, fault))
+            return super().read(
+                s, k, tagged(data, fault) if tags else transform(data, fault)
+            )
 
     cold = mode == "cold"
     timing = json.loads(Path("reports/pd57-v1/timing.json").read_text())
-    fw = device.layout(build / ("pd80.elf" if audit else "pd79.elf"))
+    fw = device.layout(
+        build / ("pd81.elf" if tags else "pd80.elf" if audit else "pd79.elf")
+    )
     images = (device.load(build / "pd65-240.elf"), device.load(build / "pd74.elf"))
     with tempfile.TemporaryDirectory(dir="..") as tmp, patch.object(
         device, "Board", Profile
@@ -105,15 +119,19 @@ def exercise(build, mode, audit=False):
         return r, t
 
 
-def study(build, audit=False):
+def study(build, audit=False, tags=False):
     result, times = {}, {}
     with ProcessPoolExecutor(3) as pool:
         jobs = {
-            k: pool.submit(exercise, build, k, audit)
+            k: pool.submit(exercise, build, k, audit, tags)
             for k in (
-                ("cell", "cold", "rotate", "missing", "late")
-                if audit
-                else ("cell", "cold", "rotate", "missing")
+                ("cell", "cold", "rotate", "missing", "late", "upstream")
+                if tags
+                else (
+                    ("cell", "cold", "rotate", "missing", "late")
+                    if audit
+                    else ("cell", "cold", "rotate", "missing")
+                )
             )
         }
         for k, j in jobs.items():

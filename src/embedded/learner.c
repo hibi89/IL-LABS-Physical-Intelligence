@@ -204,6 +204,16 @@ static void decide(const Reader *r,const Learner *l,Decision *o) {
 #ifdef PI_LATCH
         for(int k=0;k<4;k++) o->ticks[k]=(int32_t)r->snapshot[k];
         o->race=(int32_t)r->snapshot[4];
+#ifdef PI_LANE_TAG
+        /* The converter attaches the physical lane before digital routing. */
+        unsigned bad=0;
+        for(unsigned i=0;i<4;i++) {
+            unsigned word=(unsigned)o->ticks[i];
+            bad|=(word>>12)^(i+1);
+            o->ticks[i]=(word&4095u)==4095u?-1:(int32_t)(word&4095u);
+        }
+        if(bad) o->race=-1;
+#endif
 #else
         CELL->cmd=READ_CELL;
         for(int k=0;k<4;k++) o->ticks[k]=CELL->ticks[k];
