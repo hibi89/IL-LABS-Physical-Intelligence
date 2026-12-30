@@ -28,7 +28,7 @@ class Station(Logged):
         self.storage_delay = delay
         self.until = self.waiting = self.during = self.maximum = 0
         self.oldest = None
-        self.sizes = []
+        self.group_sizes = []
 
     def measure(self):
         r = super().measure()
@@ -50,7 +50,7 @@ class Station(Logged):
         super().inject(pc)
 
     def flush(self, pos=None):
-        self.sizes.append(len(self.log.rows))
+        self.group_sizes.append(len(self.log.rows))
         self.log.commit(pos)
         self.until = self.now + self.storage_delay
         if self.oldest is not None:
@@ -172,7 +172,7 @@ def study(build):
                     wait=d.waiting,
                     irq_wait=d.during,
                     max_confirmation=d.maximum,
-                    groups=d.sizes,
+                    groups=d.group_sizes,
                     grade=stats,
                 )
                 runs.append(r)
