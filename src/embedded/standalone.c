@@ -60,6 +60,10 @@ __attribute__((noreturn)) static void fail(unsigned why) {
     for (;;) {}
 }
 static void checkpoint(void) {
+#ifdef PI_SYNC
+    /* EVENT acknowledges staging only. Persist the group before the cursor. */
+    if(exchange(7,r.io.code&255,pos)!=pos || trouble()) fail(42);
+#endif
 #ifdef PI_CELL
     if(r.state.learner.revision && (r.io.code>>8)!=RESET_INPUT)
         cell_save(&r.state.input.reader);
@@ -78,6 +82,9 @@ static void run(void) {
 #endif
         checkpoint();
     } else if (boot!=0 && boot!=1) fail(12);
+#ifdef PI_SYNC
+    if(exchange(8,r.io.code&255,pos)!=1) fail(43);
+#endif
     Input *in=&r.state.input;
     Port *p=&r.io;
     if(in->offset%64) fail(13);
