@@ -2,6 +2,7 @@
 
 import hashlib, os, time
 from collections import deque
+from itertools import islice
 from .signal_tape import HEAD, FRAME, COUNTS, packet, Hold, require
 
 PERIOD = 32000
@@ -20,6 +21,7 @@ class Spool:
         self.q = deque()
         self.ends = deque()
         self.elapsed = []
+        self.failed = False
         self.digest = hashlib.sha256()
         self.header = (clock["header"] + 9) // 10
         self.start = HEAD.size + len(probes) + len(labels)
@@ -32,25 +34,36 @@ class Spool:
         return 64 * COUNTS[self.s]
 
     def write(self, data):
+        require(not self.failed)
         start = time.perf_counter_ns()
-        self.f.seek(0, 2)
-        require(self.f.write(data) == len(data))
-        self.f.flush()
-        os.fsync(self.f.fileno())
+        try:
+            self.f.seek(0, 2)
+            if self.f.write(data) != len(data):
+                raise OSError("short recording write")
+            self.f.flush()
+            os.fsync(self.f.fileno())
+        except OSError as exc:
+            self.failed = True
+            raise Hold("recording write failed") from exc
         self.elapsed.append(time.perf_counter_ns() - start)
         self.digest.update(data)
 
     def drain(self, at):
+        require(not self.failed)
         while self.ends and self.ends[0] <= at:
-            self.write(b"".join(self.q.popleft() for _ in range(16)))
+            self.write(b"".join(islice(self.q, 16)))
+            for _ in range(16):
+                self.q.popleft()
             self.saved += 16
             self.ends.popleft()
 
     def advance(self, at):
+        require(not self.failed)
         while self.arrived < COUNTS[self.s] and (self.arrived + 1) * PERIOD <= at:
             now = (self.arrived + 1) * PERIOD
             self.drain(now)
             if len(self.q) >= self.capacity:
+                self.failed = True
                 raise Hold("full")
             self.q.append(packet(self.s, self.arrived, bytes(next(self.source))))
             self.arrived += 1
@@ -63,9 +76,14 @@ class Spool:
         self.drain(at)
 
     def fetch(self, i):
+        require(not self.failed)
         if i < 0 or i >= self.saved:
             raise Hold("late")
-        self.f.seek(self.start + i * FRAME)
-        b = self.f.read(FRAME)
-        require(len(b) == FRAME and packet(self.s, i, b[:128]) == b)
+        try:
+            self.f.seek(self.start + i * FRAME)
+            b = self.f.read(FRAME)
+            require(len(b) == FRAME and packet(self.s, i, b[:128]) == b)
+        except (OSError, Hold) as exc:
+            self.failed = True
+            raise Hold("recording read failed") from exc
         return b

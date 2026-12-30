@@ -1,6 +1,7 @@
 from array import array
 from tempfile import TemporaryFile
 import unittest
+from unittest.mock import patch
 from src.signal_tape import Frames, packet, backlog, Hold, HEAD, PROBES
 from src.live_spool import PERIOD, Spool
 import struct
@@ -52,3 +53,25 @@ class SpoolTests(unittest.TestCase):
         b = bytes(128)
         self.assertNotEqual(packet(2, 0, b), packet(3, 0, b))
         self.assertNotEqual(packet(2, 0, b), packet(2, 1, b))
+
+    def test_fsync_failure_freezes_pending_input(self):
+        s = self.spool()
+        s.advance(16 * PERIOD)
+        saved = list(s.q)
+        with patch("src.live_spool.os.fsync", side_effect=OSError("device")):
+            with self.assertRaisesRegex(Hold, "write failed"):
+                s.advance(17 * PERIOD)
+        self.assertEqual(list(s.q), saved)
+        self.assertEqual(s.saved, 0)
+        with self.assertRaises(Hold):
+            s.advance(32 * PERIOD)
+        with self.assertRaises(Hold):
+            s.fetch(0)
+
+    def test_short_write_never_releases_frame(self):
+        s = self.spool()
+        with patch.object(s.f, "write", return_value=1):
+            with self.assertRaises(Hold):
+                s.advance(17 * PERIOD)
+        self.assertTrue(s.failed)
+        self.assertEqual((s.arrived, s.saved, len(s.q)), (16, 0, 16))
