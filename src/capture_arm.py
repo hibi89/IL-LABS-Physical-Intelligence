@@ -179,7 +179,7 @@ if __name__ == "__main__":
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
-    p.add_argument("--table",action="store_true")
+    p.add_argument("--table", action="store_true")
     a = p.parse_args()
     image = load(a.build / ("pd31.elf" if a.table else "pd30.elf"))
     direct = load(a.build / "pd29.elf")
