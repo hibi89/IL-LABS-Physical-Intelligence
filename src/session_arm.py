@@ -166,10 +166,11 @@ def capture(
     mode,
     reader=Capture,
     journal=Journal,
+    physical="pd67.elf",
 ):
     cold = mode == "cold"
     samples, trace, opening = delays(timing, cold, 3, 2)
-    fw = "pd67-direct.elf" if mode == "direct" else "pd67.elf"
+    fw = "pd67-direct.elf" if mode == "direct" else physical
     devices = []
 
     def factory(*args):

@@ -60,11 +60,16 @@ __attribute__((noreturn)) static void fail(unsigned why) {
     for (;;) {}
 }
 static void checkpoint(void) {
+#if defined(PI_EARLY_SAMPLE) && defined(PI_CELL)
+    /* Snapshot the volatile voltages before the blocking storage fence. */
+    if(r.state.learner.revision && (r.io.code>>8)!=RESET_INPUT)
+        cell_save(&r.state.input.reader);
+#endif
 #ifdef PI_SYNC
     /* EVENT acknowledges staging only. Persist the group before the cursor. */
     if(exchange(7,r.io.code&255,pos)!=pos || trouble()) fail(42);
 #endif
-#ifdef PI_CELL
+#if defined(PI_CELL) && !defined(PI_EARLY_SAMPLE)
     if(r.state.learner.revision && (r.io.code>>8)!=RESET_INPUT)
         cell_save(&r.state.input.reader);
 #endif
