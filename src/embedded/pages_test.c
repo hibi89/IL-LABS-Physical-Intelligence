@@ -47,7 +47,7 @@ int _start(Test *t) {
     q->bytes=sizeof(*t);
 #ifdef PI_CAPTURE
     if (q->action==3) return capture_push(&t->capture,q->cursor,t->incoming);
-    if (__atomic_load_n(&t->capture.fault,__ATOMIC_ACQUIRE)) return 31;
+    if (t->capture.fault) return 31;
     if (q->action==2) {
         if(t->capture.head || t->capture.tail) return 32;
         int k=page_boot(r,&m,q->job,&q->cursor);
