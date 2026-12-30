@@ -1,0 +1,22 @@
+#ifndef PI_JOURNAL_H
+#define PI_JOURNAL_H
+#include "station.h"
+#include <stddef.h>
+typedef struct {
+    Port io;
+    Station state;
+    int16_t probe[128];
+} Runtime;
+#define LUT_BEGIN offsetof(Runtime,state.input.lut)
+#define LUT_END (LUT_BEGIN+sizeof(((Input*)0)->lut))
+typedef struct {
+    uint32_t format, job, sequence, cursor;
+    uint8_t head[LUT_BEGIN], tail[sizeof(Runtime)-LUT_END];
+    uint8_t reserved[2];
+    uint32_t crc, commit;
+} Record;
+int journal_boot(Runtime *r, const Record *a,const Record *b,uint32_t job,uint32_t *cursor);
+int journal_stage(const Runtime *r,const Record *a,const Record *b,uint32_t job,
+                  uint32_t cursor,Record *out);
+int journal_command(Runtime *r);
+#endif
