@@ -205,8 +205,8 @@ class Device(Boot):
         raise ValueError("interrupt limit")
 
 
-def study(build):
-    fw = layout(build / "pd35.elf")
+def study(build,chunks=False):
+    fw = layout(build / ("pd36.elf" if chunks else "pd35.elf"))
     ref = image(build / "pd34.elf")
     expected = {
         (s, k): json.loads(row)
@@ -286,8 +286,9 @@ if __name__ == "__main__":
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
+    p.add_argument("--chunks", action="store_true")
     a = p.parse_args()
-    r = study(a.build)
+    r = study(a.build,a.chunks)
     if a.out:
         save(a.out, r, {})
     else:

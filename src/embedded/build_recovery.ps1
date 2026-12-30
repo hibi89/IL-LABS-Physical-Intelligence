@@ -11,6 +11,7 @@ $variants = [ordered]@{
     "cutnew" = @("-DPI_INLINE_INVERSE","-DPI_CUT_TEST","-DPI_LANES")
     "pd32" = $pages + @("-DPI_STREAM_PAGE","-DPI_CAPTURE","-DPI_CRC_TABLE","-DPI_INLINE_INVERSE","src/embedded/capture.c")
     "pd31" = $pages + @("-DPI_STREAM_PAGE","-DPI_CAPTURE","-DPI_CRC_TABLE","src/embedded/capture.c")
+    "pd36store" = $pages + @("-DPI_STREAM_PAGE","-DPI_CRC_TABLE","-DPI_CHUNKS")
     "pd31store" = $pages + @("-DPI_STREAM_PAGE","-DPI_CRC_TABLE")
     "pd30" = $pages + @("-DPI_STREAM_PAGE","-DPI_CAPTURE","src/embedded/capture.c")
     "pd29" = $pages + @("-DPI_STREAM_PAGE")

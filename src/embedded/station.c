@@ -93,6 +93,15 @@ static int patch(Input *s,Port *p) {
     return 0;
 }
 
+#ifdef PI_CHUNKS
+/* Each local copy is disjoint. Forward order preserves overlapping ranges. */
+static void shift_bytes(void *storage,unsigned gap,unsigned n) {
+    uint8_t *p=storage;
+    unsigned i=0;
+    for(;i+4<=n;i+=4) __builtin_memcpy(p+i,p+i+gap,4);
+    for(;i<n;i++) p[i]=p[i+gap];
+}
+#endif
 static void release(Station *station,Port *p,unsigned n) {
     Input *s=&station->input;
     Reader *r=&s->reader;
@@ -108,6 +117,16 @@ static void release(Station *station,Port *p,unsigned n) {
         if (s->hold[j]) s->last_hold=r->n;
     }
     s->buffered-=n;
+#ifdef PI_CHUNKS
+    if(n==64) {
+        shift_bytes(s->raw,128,2*s->buffered);
+        shift_bytes(s->corrected,128,2*(s->buffered+15));
+        shift_bytes(s->hold,64,320);
+        for(unsigned i=320;i<384;i++) s->hold[i]=0;
+        p->released=n;
+        return;
+    }
+#endif
     for (unsigned i=0;i<s->buffered;i++) s->raw[i]=s->raw[n+i];
     for (unsigned i=0;i<s->buffered+15;i++) s->corrected[i]=s->corrected[n+i];
     for (unsigned i=0;i<384;i++) s->hold[i]=i+n<384?s->hold[i+n]:0;
