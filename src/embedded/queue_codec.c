@@ -6,8 +6,15 @@
 typedef struct {
     uint32_t used,head,count,prepared,mode;
     uint8_t input[FRAME],output[16*FRAME],ring[CAP];
+#ifdef PI_SLICE
+    uint32_t index;
+#endif
 } Queue;
+#ifdef PI_SLICE
+_Static_assert(sizeof(Queue)==15580,"recorder layout");
+#else
 _Static_assert(sizeof(Queue)==15576,"recorder layout");
+#endif
 
 static unsigned next(unsigned p,unsigned n) {
     p+=n;
@@ -27,6 +34,10 @@ static unsigned sample(const uint8_t *p) {
 }
 static unsigned push(Queue *q) {
     unsigned w[8],size=9;
+#ifdef PI_SLICE
+    if(q->mode==2 && q->count<16) size=133;
+    else
+#endif
     if(q->mode) {
         for(unsigned j=0;j<8;j++) {
             unsigned peak=0;
@@ -62,9 +73,16 @@ static unsigned push(Queue *q) {
     return 0;
 }
 static unsigned prepare(Queue *q) {
+#ifdef PI_SLICE
+    if(q->count<16 || q->index>=16) return 2;
+    unsigned consumed=q->prepared,p=next(q->head,consumed);
+    {
+        unsigned k=q->index;
+#else
     if(q->count<16 || q->prepared) return 2;
     unsigned p=q->head,consumed=0;
     for(unsigned k=0;k<16;k++) {
+#endif
         uint8_t *out=q->output+k*FRAME;
         unsigned size=q->mode?get(q,&p):132;
         if(size<17 || size>133 || consumed+size>q->used) return 3;
@@ -93,11 +111,19 @@ static unsigned prepare(Queue *q) {
             for(unsigned i=0;i<4;i++) *out++=get(q,&p);
         }
     }
+#ifdef PI_SLICE
+    q->index++;
+#endif
     q->prepared=consumed;
     return 0;
 }
 unsigned _start(Queue *q,unsigned op) {
+#ifdef PI_SLICE
+    if(q->mode>2 || q->index>16 || (op==3 && q->index!=16)) return 4;
+    if(q->head>=CAP || q->used>CAP ||
+#else
     if(q->head>=CAP || q->used>CAP || q->mode>1 ||
+#endif
        q->prepared>q->used || q->count>q->used/17) return 4;
     if(op==1) return push(q);
     if(op==2) return prepare(q);
@@ -105,6 +131,9 @@ unsigned _start(Queue *q,unsigned op) {
         q->head=next(q->head,q->prepared);
         q->used-=q->prepared;
         q->prepared=0;
+#ifdef PI_SLICE
+        q->index=0;
+#endif
         q->count-=16;
         return 0;
     }

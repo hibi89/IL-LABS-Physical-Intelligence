@@ -28,7 +28,8 @@ def encoded(frame):
 
 
 class Recorder:
-    def __init__(self, image, packed):
+    def __init__(self, image, packed, size=SIZE):
+        self.size = size
         self.pc, self.code = image
         vm = self.vm = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_THUMB | uc.UC_MODE_MCLASS)
         vm.ctl_set_cpu_model(ar.UC_CPU_ARM_CORTEX_M4)
@@ -36,7 +37,7 @@ class Recorder:
         vm.mem_write(FLASH, self.code)
         vm.mem_map(RAM, 16384)
         vm.mem_write(RAM + 16, struct.pack("<I", int(packed)))
-        vm.mem_write(RAM + SIZE, b"\xa5" * (16384 - SIZE))
+        vm.mem_write(RAM + self.size, b"\xa5" * (16384 - self.size))
         self.cache = {}
         self.packed = packed
         vm.hook_add(uc.UC_HOOK_BLOCK, self.block)
@@ -91,7 +92,7 @@ class Recorder:
         self.call(3)
 
     def stack(self):
-        a = self.vm.mem_read(RAM + SIZE, 16384 - SIZE)
+        a = self.vm.mem_read(RAM + self.size, 16384 - self.size)
         n = next(i for i, c in enumerate(a) if c != 165)
         check(n > 0)
         return len(a) - n

@@ -2,8 +2,7 @@
 
 import json, tempfile
 from pathlib import Path
-from functools import partial
-from .queue_arm import Recorder, load, CAP
+from .queue_arm import Recorder, load, CAP, RAM, SIZE
 from .bundle_cost import clock
 from .bundle_arm import Channel, run, setup, check, main, Hold
 from .signal_tape import COUNTS, packet
@@ -11,19 +10,23 @@ from .live_spool import PERIOD
 
 
 class Sensor(Channel):
+    sliced = False
+
     def __init__(self, *args, image, packed):
         super().__init__(*args)
-        self.board = Recorder(image, packed)
+        self.board = Recorder(image, packed, SIZE + 4 * int(self.sliced))
         self.max_bytes = self.max_service = 0
         self.jobs = self.schedule()
         self.buffer = None
-        self.wait_ack = False
+        self.literal = 0
+        self.recovery_steps = 0
 
     def schedule(self):
         cpu = 0
         due = PERIOD
         n = COUNTS[self.s]
         disk = None
+        index = 0
         while self.saved < n:
             if disk is not None and (self.arrived == n or disk <= max(cpu, due)):
                 yield disk, "done"
@@ -31,9 +34,23 @@ class Sensor(Channel):
                 cpu = max(cpu, disk) + self.board.cost
                 disk = None
                 continue
-            if disk is None and self.arrived - self.saved >= 16:
-                self.buffer = self.board.prepare()
-                cpu += self.board.cost
+            if (
+                disk is None
+                and self.arrived - self.saved >= 16
+                and (not self.sliced or self.arrived == n or cpu < due)
+            ):
+                if self.sliced:
+                    self.board.call(2)
+                    cpu += self.board.cost
+                    index += 1
+                    self.recovery_steps += 1
+                    if index < 16:
+                        continue
+                    self.buffer = bytes(self.board.vm.mem_read(RAM + 152, 2112))
+                    index = 0
+                else:
+                    self.buffer = self.board.prepare()
+                    cpu += self.board.cost
                 count, ns = next(self.durations)
                 check(count == 16)
                 disk = cpu + (ns + 9) // 10
@@ -42,6 +59,7 @@ class Sensor(Channel):
             check(self.arrived < n)
             cpu = max(cpu, due)
             v = packet(self.s, self.arrived, bytes(next(self.source)))
+            prior = self.board.status()[0]
             ok = self.board.push(v)
             cpu += self.board.cost
             self.max_service = max(self.max_service, cpu - due)
@@ -53,6 +71,7 @@ class Sensor(Channel):
                 return
             self.arrived += 1
             used, _, count, _ = self.board.status()
+            self.literal += int(used - prior == (133 if self.board.packed else 132))
             self.peak = max(self.peak, count)
             self.max_bytes = max(self.max_bytes, used)
             due += PERIOD
@@ -89,9 +108,22 @@ class Sensor(Channel):
         )
 
 
-def study(build):
+class Sliced(Sensor):
+    sliced = True
+
+    def stats(self):
+        r = super().stats()
+        r.update(
+            literal=self.literal,
+            steps=self.recovery_steps,
+            step_max=max(self.board.costs[1], default=0),
+        )
+        return r
+
+
+def study(build, sliced=False):
     timing = json.loads(Path("reports/pd57-v1/timing.json").read_text())
-    image = load(build / "pd60.elf")
+    image = load(build / ("pd62.elf" if sliced else "pd60.elf"))
     runs = {}
     times = {}
     with tempfile.TemporaryDirectory(dir="..") as tmp:
@@ -103,11 +135,11 @@ def study(build):
             ("direct", True),
             ("cold", True),
         ):
-            for packed in (False, True):
+            for packed in ((0, 1, 2) if sliced else (0, 1)):
                 key = (
                     mode
                     + ("_stall" if stress else "_normal")
-                    + ("_packed" if packed else "_raw")
+                    + ("_adaptive" if packed == 2 else "_packed" if packed else "_raw")
                 )
                 dest = folder / key
                 dest.mkdir()
@@ -118,7 +150,9 @@ def study(build):
                 devices = []
 
                 def factory(*args):
-                    obj = Sensor(*args, image=image, packed=packed)
+                    obj = (Sliced if sliced else Sensor)(
+                        *args, image=image, packed=packed
+                    )
                     devices.append(obj)
                     return obj
 
