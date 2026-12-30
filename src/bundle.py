@@ -21,14 +21,18 @@ def root(session):
 
 def size(h):
     magic, kind, s, n, a, b, pos = HDR.unpack(h)
-    if magic in (b"PI69", b"PI70"):
+    if magic in (b"PI69", b"PI70", b"PI75"):
         cursor, count, events = fields(pos)
         require(s < 4 and kind <= BARRIER and events <= count <= COUNTS[s])
         require(kind not in (BEGIN, META) or count == 0)
         return (
             size(HDR.pack(b"PI57", kind, s, n, a, b, cursor))
             + events * TICK.size
-            + (WAIT.size if magic == b"PI70" and kind == BARRIER else 0)
+            + (
+                WAIT.size
+                if (magic == b"PI70" and kind == BARRIER) or magic == b"PI75"
+                else 0
+            )
         )
     require(
         magic == b"PI57"
@@ -123,6 +127,7 @@ class Replay:
     def __init__(self, f, session):
         self.f = f
         self.boundaries = []
+        self.receipts = []
         self.version = None
         self.clock = Timeline()
         self.deadlines = []
@@ -140,8 +145,13 @@ class Replay:
                 self.version = magic
             require(magic == self.version)
             data = body[HDR.size :]
-            if magic in (b"PI69", b"PI70"):
+            if magic in (b"PI69", b"PI70", b"PI75"):
                 pos, count, events = fields(pos)
+                if magic == b"PI75":
+                    elapsed = WAIT.unpack(data[-WAIT.size :])[0]
+                    require((kind == BEGIN) == (elapsed == 0))
+                    self.receipts.append((kind, s, elapsed))
+                    data = data[: -WAIT.size]
                 if magic == b"PI70" and kind == BARRIER:
                     self.boundaries.append([pos, WAIT.unpack(data[-WAIT.size :])[0]])
                     data = data[: -WAIT.size]
@@ -231,7 +241,10 @@ class Replay:
     def complete(self):
         return (
             not self.tail
-            and (self.version not in (b"PI69", b"PI70") or self.clock.ready(self.first))
+            and (
+                self.version not in (b"PI69", b"PI70", b"PI75")
+                or self.clock.ready(self.first)
+            )
             and self.pos == 2059
             and self.saved[self.first :] == list(COUNTS[self.first :])
         )

@@ -14,9 +14,12 @@ class Drain(Guard):
 
 
 class Bounded(Joint):
+    def pressure(self):
+        return self.log.used >= 8192
+
     def inject(self, pc):
         src = self.streams[self.s][0]
-        if src.saved * 64 == len(src) and self.log.used >= 8192:
+        if src.saved * 64 == len(src) and self.pressure():
             self.until = self.now + (WORST + 9) // 10
             self.log.store(OUTPUT, b"", self.log.take(self.now), self.until)
             check(not self.log.used)
