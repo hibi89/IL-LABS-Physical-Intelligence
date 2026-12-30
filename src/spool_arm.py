@@ -1,7 +1,7 @@
 """PD51. Stream durable chunks into the same ARM interrupt path."""
 
 from contextlib import ExitStack
-import json, struct, tempfile
+import hashlib, json, struct, tempfile
 from pathlib import Path
 from .frame_arm import Verified
 from .group_arm import BUS, EMPTY
@@ -28,7 +28,49 @@ class Live(Verified):
             self.stop = ["hold", str(exc), self.s, self.i, src.arrived, src.saved]
 
 
-def study(build):
+class Elastic(Live):
+    minimum = PERIOD
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.postponed = 0
+        self.initial = []
+        self.max_age = 0
+
+    def inject(self, pc):
+        src = self.streams[self.s][0]
+        at = self.now - self.epoch
+        try:
+            src.advance(at)
+        except Hold as exc:
+            self.stop = ["hold", str(exc), self.s, self.i, src.arrived, src.saved]
+            return
+        if src.saved <= self.i:
+            ready = src.ends[0] if src.ends else ((src.arrived // 16) + 1) * 16 * PERIOD
+            check(ready > at)
+            self.due = self.epoch + ready
+            self.postponed += 1
+            return
+        if self.i == 0:
+            self.initial.append(at)
+        self.max_age = max(self.max_age, at - (self.i + 1) * PERIOD)
+        planned = self.due
+        super().inject(pc)
+        if self.due is not None:
+            baseline = self.epoch + (self.i + 1 + self.lag_frames) * PERIOD
+            self.due = max(planned + self.minimum, baseline)
+
+    def measure(self):
+        r = super().measure()
+        r.update(postponed=self.postponed, initial=self.initial, max_age=self.max_age)
+        return r
+
+
+class Catchup(Elastic):
+    minimum = PERIOD // 2
+
+
+def study(build, adaptive=False):
     trace = [
         (n + 9) // 10
         for n in json.loads(Path("reports/pd45-v1/timing.json").read_text())["ns"][3]
@@ -40,14 +82,30 @@ def study(build):
     with tempfile.TemporaryDirectory(dir="..") as tmp:
         folder = Path(tmp)
         _, sources, base, truth = setup(build, folder)
-        for name, cap, delay in (
+        fixed = (
             ("small", 32, 48),
             ("early", 48, 16),
             ("cell", 48, 48),
             ("direct", 48, 48),
             ("cold", 48, 48),
-        ):
-            fw = layout(build / ("pd50-direct.elf" if name == "direct" else "pd50.elf"))
+        )
+        cases = (
+            [
+                (k, 48, 15)
+                for k in ("cell", "direct", "catch_cell", "catch_direct", "cold")
+            ]
+            if adaptive
+            else fixed
+        )
+        for name, cap, delay in cases:
+            cls = (
+                (Catchup if name.startswith("catch_") else Elastic)
+                if adaptive
+                else Live
+            )
+            fw = layout(
+                build / ("pd50-direct.elf" if name.endswith("direct") else "pd50.elf")
+            )
             cold = name == "cold"
             with ExitStack() as files:
                 log = Groups(folder / (name + ".db"), identity(fw, sources), True)
@@ -67,13 +125,13 @@ def study(build):
                         (folder / f"{name}{i}.rec").open("x+b", buffering=0)
                     )
                     streams.append((Spool(f, i, src, sample[i], cap), *src[1:]))
-                d = Live(fw, streams, EMPTY if cold else base.checkpoint, log, trace, 4)
+                d = cls(fw, streams, EMPTY if cold else base.checkpoint, log, trace, 4)
                 d.lag_frames = delay
                 r = d.measure()
                 pub = log.published()
                 active = [raw for raw, _, _ in streams if raw is not None]
                 stats = grade(pub, base, truth)
-                if name == "direct":
+                if name.endswith("direct"):
                     stats = {k: stats[k] for k in ("held", "mismatch")}
                 r.update(
                     grade=stats,
@@ -98,12 +156,13 @@ def study(build):
                     stats,
                     flush=True,
                 )
-                check(not stats["mismatch"])
+                if not adaptive:
+                    check(not stats["mismatch"])
                 if r["end"][0] == "hold":
                     check(
-                        name in ("small", "early")
-                        and log.position() == 1559
-                        and d.store() == base.checkpoint
+                        (adaptive or name in ("small", "early"))
+                        and (adaptive or log.position() == 1559)
+                        and (adaptive or d.store() == base.checkpoint)
                     )
                 elif r["error"]:
                     check(r["error"][2] == 32)
@@ -118,7 +177,6 @@ def study(build):
                     )
                     for v in active:
                         v.f.seek(0)
-                        import hashlib
 
                         check(
                             not v.q
