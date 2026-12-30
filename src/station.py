@@ -34,7 +34,14 @@ def restore(db, v):
         db.execute("UPDATE active SET version=?", (v,))
 
 
-def ingest(db, name, path, limit=None, adaptive=False):
+def ingest(db, name, path, limit=None, adaptive=False, calibration=None):
+    token = None
+    if calibration is not None:
+        if not adaptive:
+            raise ValueError("calibration requires adaptive")
+        from .calibration import reference, correct, guard
+
+        token, coeff = reference(calibration.read_bytes())
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if not raw or len(raw) % 2:
@@ -44,7 +51,12 @@ def ingest(db, name, path, limit=None, adaptive=False):
         db.execute("BEGIN IMMEDIATE")
         db.execute(
             "INSERT OR IGNORE INTO runs VALUES(?,?,?,?,0)",
-            (name, digest, version(db), json.dumps(dict(initial(), adaptive=adaptive))),
+            (
+                name,
+                digest,
+                version(db),
+                json.dumps(dict(initial(), adaptive=adaptive, calibration=token)),
+            ),
         )
         old, v, state, done = db.execute(
             "SELECT digest,version,state,done FROM runs WHERE name=?", (name,)
@@ -53,6 +65,8 @@ def ingest(db, name, path, limit=None, adaptive=False):
             raise ValueError("input changed")
         if json.loads(state).get("adaptive", False) != adaptive:
             raise ValueError("engine changed")
+        if json.loads(state).get("calibration") != token:
+            raise ValueError("reference changed")
         if done:
             return
         w = json.loads(
@@ -63,6 +77,9 @@ def ingest(db, name, path, limit=None, adaptive=False):
         if end <= s["n"]:
             raise ValueError("limit")
         values = x[s["n"] : end].tolist()
+        if token:
+            values, recent, origin = correct(s, values, coeff)
+            s["coeff"] = coeff
         if adaptive and v:
             from .overlap import fast
 
@@ -74,7 +91,11 @@ def ingest(db, name, path, limit=None, adaptive=False):
         if adaptive:
             from .overlap import recover
 
-            recover(rows, x[:end])
+            if token:
+                recover(rows, recent, origin)
+                guard(rows, recent, origin)
+            else:
+                recover(rows, x[:end])
         db.executemany(
             "INSERT INTO rows VALUES(?,?,?)",
             [(name, r["start"], json.dumps(r, allow_nan=False)) for r in rows],
@@ -176,6 +197,7 @@ if __name__ == "__main__":
     a.add_argument("path", type=Path)
     a.add_argument("--limit", type=int)
     a.add_argument("--adaptive", action="store_true")
+    a.add_argument("--calibration", type=Path)
     a = sub.add_parser("train")
     for key in ("fit", "check", "fit_json", "check_json"):
         a.add_argument(key)
@@ -184,7 +206,7 @@ if __name__ == "__main__":
     db = open_db(a.db)
     try:
         if a.cmd == "run":
-            ingest(db, a.name, a.path, a.limit, a.adaptive)
+            ingest(db, a.name, a.path, a.limit, a.adaptive, a.calibration)
             v, state, done = db.execute(
                 "SELECT version,state,done FROM runs WHERE name=?", (a.name,)
             ).fetchone()
@@ -192,6 +214,7 @@ if __name__ == "__main__":
                 json.dumps(
                     dict(
                         version=v,
+                        calibration=json.loads(state).get("calibration"),
                         offset=json.loads(state)["n"],
                         done=bool(done),
                         events=results(db, a.name),

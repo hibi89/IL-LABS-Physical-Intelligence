@@ -31,12 +31,14 @@ TEMPLATES = bank()
 POWERS = DECAY ** np.arange(65)[:, None]
 
 
-def recover(rows, x):
+def recover(rows, x, origin=0):
     for r in rows:
         l = r["start"]
         if r["reason"] != "count" or r["end"] != l or l < 7 or l + 7 > r["at"]:
             continue
-        window = np.asarray(x[l - 7 : l + 8]) / 4096
+        if l - 7 < origin:
+            raise ValueError("missing overlap history")
+        window = np.asarray(x[l - 7 - origin : l + 8 - origin]) / 4096
         errors = [float(((b - window) ** 2).sum(1).min()) for b in TEMPLATES]
         r["errors"] = errors
         idx = int(np.argmin(errors))
