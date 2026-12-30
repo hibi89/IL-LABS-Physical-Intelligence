@@ -67,7 +67,7 @@ def trial(seed, threshold):
                 cpu=int((p < 0).sum()),
                 bg_accept=sum(int(v) for _, _, v in background),
                 bg_review=sum(int(not v) for _, _, v in background),
-                events=events,
+                events=[list(event) for event in events],
                 choices=p.tolist(),
             )
         )

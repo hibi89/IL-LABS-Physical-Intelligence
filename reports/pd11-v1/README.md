@@ -42,3 +42,5 @@ python -m src.charge --replay reports/pd10-v1
 python -m src.pair --replay reports/pd11-v1
 python -m unittest discover -s tests -q
 ```
+
+첫 재현에서 Python 튜플과 JSON 배열의 자료형 차이로 일치 검사가 실패했다. 반환할 사건을 저장 형식과 같은 리스트로 만들었다. 원자료와 판정식은 유지했다.
