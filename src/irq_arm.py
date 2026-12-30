@@ -177,7 +177,16 @@ class Device(Boot):
         try:
             vm.emu_start(self.irq, STOP, count=10000)
         except uc.UcError as exc:
-            raise ValueError((pc,self.irq,vm.reg_read(ar.UC_ARM_REG_PC),hex(vm.reg_read(ar.UC_ARM_REG_XPSR)),self.s,self.i)) from exc
+            raise ValueError(
+                (
+                    pc,
+                    self.irq,
+                    vm.reg_read(ar.UC_ARM_REG_PC),
+                    hex(vm.reg_read(ar.UC_ARM_REG_XPSR)),
+                    self.s,
+                    self.i,
+                )
+            ) from exc
         check(vm.reg_read(ar.UC_ARM_REG_PC) == STOP)
         vm.context_restore(ctx)
         self.handler = False

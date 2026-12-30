@@ -36,7 +36,11 @@ const uint32_t crc_table[256]={
     0xb3667a2eu,0xc4614ab8u,0x5d681b02u,0x2a6f2b94u,0xb40bbe37u,0xc30c8ea1u,0x5a05df1bu,0x2d02ef8du,
 };
 #endif
+#ifdef PI_LATCH
+#define FORMAT 0x50492502u
+#else
 #define FORMAT 0x50492501u
+#endif
 #define COMMITTED 0x3c795aa5u
 _Static_assert(sizeof(Record)==6940 && offsetof(Record,commit)+4==sizeof(Record),"record");
 

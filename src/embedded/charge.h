@@ -14,7 +14,9 @@ static inline void cell_load(const Learner *l,const Reader *r) {
         CELL->weight[i][k]=l->models[l->active].w[i][k];
     for(int i=0;i<16;i++) {
         CELL->memory[i]=r->memory[i];
+#ifndef PI_LATCH
         CELL->held[i]=r->snapshot[i];
+#endif
     }
     CELL->cmd=LOAD_CELL;
 }
@@ -22,7 +24,9 @@ static inline void cell_save(Reader *r) {
     CELL->cmd=SAVE_CELL;
     for(int i=0;i<16;i++) {
         r->memory[i]=CELL->memory[i];
+#ifndef PI_LATCH
         r->snapshot[i]=CELL->held[i];
+#endif
     }
 }
 #endif

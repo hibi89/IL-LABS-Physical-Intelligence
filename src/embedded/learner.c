@@ -193,9 +193,14 @@ static void decide(const Reader *r,const Learner *l,Decision *o) {
         if (__builtin_fabsf(dt)>.05f && __builtin_fabsf(dv)>.08f)
             o->pair=2*(dt<0)+(dv>0);
 #ifdef PI_CELL
+#ifdef PI_LATCH
+        for(int k=0;k<4;k++) o->ticks[k]=(int32_t)r->snapshot[k];
+        o->race=(int32_t)r->snapshot[4];
+#else
         CELL->cmd=READ_CELL;
         for(int k=0;k<4;k++) o->ticks[k]=CELL->ticks[k];
         o->race=CELL->winner;
+#endif
 #else
         o->race=read_current(o->memory,&l->models[l->active],o->ticks);
 #endif
@@ -228,6 +233,11 @@ int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
                 send_until(r->n);
 #endif
                 CELL->cmd=HOLD_CELL;
+#ifdef PI_LATCH
+                CELL->cmd=READ_CELL;
+                for(int i=0;i<4;i++) r->snapshot[i]=(float)CELL->ticks[i];
+                r->snapshot[4]=(float)CELL->winner;
+#endif
             }
         } else
 #endif
