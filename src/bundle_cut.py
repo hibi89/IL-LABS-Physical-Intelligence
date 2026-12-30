@@ -33,6 +33,17 @@ class Window:
         return self.out.fetch(2, i)
 
 
+class WinnerChanged(Hold):
+    def __init__(self, s, k, old, new):
+        self.detail = [
+            s,
+            k,
+            int.from_bytes(old[:4], "little"),
+            int.from_bytes(new[:4], "little"),
+        ]
+        super().__init__("changed winner")
+
+
 class Readback:
     def __init__(self, out):
         self.out = out
@@ -50,7 +61,8 @@ class Readback:
         if (s, k) not in self.out.raw:
             return v
         old = self.out.raw[s, k]
-        require(old[:4] == v[:4])
+        if old[:4] != v[:4]:
+            raise WinnerChanged(s, k, old, v)
         self.reused += 1
         if v != old:
             self.changed.append([s, k])

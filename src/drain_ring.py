@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from .bundle import OUTPUT, Replay
 from .bundle_arm import Joint, SESSION, layout
-from .bundle_cut import restart
+from .bundle_cut import restart, WinnerChanged
 from .guard_ring import Guard, connected, check, load, main, packet
 from .group_arm import WORST
 
@@ -40,7 +40,10 @@ def recover(dest, mode, build, sources, base, r):
         for i in range(320):
             check(out.fetch(2, i) == packet(2, i, bytes(raw[i * 64 : i * 64 + 64])))
         fw = layout(build / ("pd50-direct.elf" if mode == "direct" else "pd50.elf"))
-        r["restart"] = restart(out, fw, base.checkpoint, base.learner())
+        try:
+            r["restart"] = restart(out, fw, base.checkpoint, base.learner())
+        except WinnerChanged as exc:
+            r["restart"] = dict(hold="winner_changed", detail=exc.detail)
 
 
 def study(build):
