@@ -2,6 +2,9 @@
 #include "basis.h"
 #ifdef PI_CELL
 #include "charge.h"
+#ifdef PI_AUDIT_RACE
+uint32_t race_seen, race_index, race_fault;
+#endif
 #ifdef PI_BURST
 #include "burst.h"
 #endif
@@ -212,6 +215,18 @@ static void decide(const Reader *r,const Learner *l,Decision *o) {
 #ifdef PI_RACE_FIRST
         /* Leave pair unset. Only an absent/invalid winner needs the CPU. */
         o->cpu=(unsigned)o->race>=4u;
+#ifdef PI_AUDIT_RACE
+        if (!o->cpu) {
+            unsigned bit=1u<<o->race;
+            unsigned audit=(race_index++ & 15u)==0;
+            if (race_fault || !(race_seen & bit) || audit) {
+                o->pair=2*(g>=8)+(r->first>r->last);
+                if (o->pair!=o->race) race_fault=1;
+                race_seen|=bit;
+                o->cpu=race_fault;
+            }
+        }
+#endif
         o->final=o->cpu?2*(g>=8)+(r->first>r->last):o->race;
 #else
         o->cpu=o->pair<0 || o->pair!=o->race;

@@ -21,14 +21,16 @@ def transform(raw, mode):
     return raw
 
 
-def exercise(build, mode):
+def exercise(build, mode, audit=False):
     class Wiring(device.DeviceOutput):
         def read(self, s, k, data):
-            return super().read(s, k, transform(data, mode))
+            self.reads = getattr(self, "reads", 0) + 1
+            fault = "rotate" if mode == "late" and self.reads > 128 else mode
+            return super().read(s, k, transform(data, fault))
 
     cold = mode == "cold"
     timing = json.loads(Path("reports/pd57-v1/timing.json").read_text())
-    fw = device.layout(build / "pd79.elf")
+    fw = device.layout(build / ("pd80.elf" if audit else "pd79.elf"))
     images = (device.load(build / "pd65-240.elf"), device.load(build / "pd74.elf"))
     with tempfile.TemporaryDirectory(dir="..") as tmp, patch.object(
         device, "Board", Profile
@@ -53,14 +55,26 @@ def exercise(build, mode):
             r["published"] = len(out.rows)
             r["observations"] = len(out.raw)
             rows = [v for (s, k), v in out.rows.items() if s >= 2 and v[3] == 0]
-            check(
-                all(
-                    v[4] == -1
-                    and v[7] == int(v[5] not in range(4))
-                    and (v[7] or v[6] == v[5])
-                    for v in rows
+            if audit:
+                check(
+                    all(
+                        (v[7] and v[6] in range(4))
+                        or (not v[7] and v[5] in range(4) and v[5] == v[6])
+                        for v in rows
+                    )
                 )
-            )
+                r["audited"] = sum(v[4] >= 0 for v in rows)
+                r["unchecked"] = sum(v[4] == -1 and not v[7] for v in rows)
+                r["disagreements"] = sum(v[4] >= 0 and v[4] != v[5] for v in rows)
+            else:
+                check(
+                    all(
+                        v[4] == -1
+                        and v[7] == int(v[5] not in range(4))
+                        and (v[7] or v[6] == v[5])
+                        for v in rows
+                    )
+                )
             r["eligible"] = len(rows)
             r["winner_used"] = sum(v[7] == 0 for v in rows)
             r["class_changes"] = sum(
@@ -91,12 +105,16 @@ def exercise(build, mode):
         return r, t
 
 
-def study(build):
+def study(build, audit=False):
     result, times = {}, {}
     with ProcessPoolExecutor(3) as pool:
         jobs = {
-            k: pool.submit(exercise, build, k)
-            for k in ("cell", "cold", "rotate", "missing")
+            k: pool.submit(exercise, build, k, audit)
+            for k in (
+                ("cell", "cold", "rotate", "missing", "late")
+                if audit
+                else ("cell", "cold", "rotate", "missing")
+            )
         }
         for k, j in jobs.items():
             result[k], times[k] = j.result()

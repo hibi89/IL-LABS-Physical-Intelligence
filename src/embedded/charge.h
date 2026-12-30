@@ -8,7 +8,13 @@ typedef struct {
 } Charge;
 #define CELL ((volatile Charge*)0x40000800u)
 enum { LOAD_CELL=1,HOLD_CELL,READ_CELL,SAVE_CELL };
+#ifdef PI_AUDIT_RACE
+extern uint32_t race_seen, race_index, race_fault;
+#endif
 static inline void cell_load(const Learner *l,const Reader *r) {
+#ifdef PI_AUDIT_RACE
+    race_seen=race_index=race_fault=0;
+#endif
     if(!l->revision)return;
     for(int i=0;i<17;i++) for(int k=0;k<4;k++)
         CELL->weight[i][k]=l->models[l->active].w[i][k];
