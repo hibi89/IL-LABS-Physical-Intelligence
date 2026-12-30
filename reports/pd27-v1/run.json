@@ -1,0 +1,1 @@
+[{"interval": 64, "bytes": 263720, "records": 38, "replay": 64, "duplicates": 84, "events": 1664, "candidate": false}, {"interval": 128, "bytes": 152680, "records": 22, "replay": 128, "duplicates": 169, "events": 1664, "candidate": true}, {"interval": 256, "bytes": 104100, "records": 15, "replay": 128, "duplicates": 169, "events": 1664, "candidate": false}]
