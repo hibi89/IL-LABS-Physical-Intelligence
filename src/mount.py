@@ -118,7 +118,19 @@ if __name__ == "__main__":
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
+    g.add_argument("--demo", type=Path)
     a = p.parse_args()
+    if a.demo:
+        from .drift import study as station_study
+
+        a.demo.mkdir(parents=True, exist_ok=False)
+        station_study(a.demo)
+        (a.demo / "profiles.cal").write_bytes(library())
+        for kind in ("fixed", "known", "unknown"):
+            x, _ = source(2304, False, kind)
+            (a.demo / (kind + ".q12")).write_bytes(x.tobytes())
+        print("Prepared", a.demo)
+        raise SystemExit(0)
     report, costs = study()
     show(report, costs)
     if a.out:

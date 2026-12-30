@@ -34,8 +34,15 @@ def restore(db, v):
         db.execute("UPDATE active SET version=?", (v,))
 
 
-def ingest(db, name, path, limit=None, adaptive=False, calibration=None):
+def ingest(db, name, path, limit=None, adaptive=False, calibration=None, profiles=None):
     token = None
+    if profiles is not None:
+        if not adaptive or calibration is not None:
+            raise ValueError("profiles requires adaptive only")
+        from .profiles import parse, select, quarantine
+        from .calibration import guard
+
+        token, bank = parse(profiles.read_bytes())
     if calibration is not None:
         if not adaptive:
             raise ValueError("calibration requires adaptive")
@@ -77,7 +84,11 @@ def ingest(db, name, path, limit=None, adaptive=False, calibration=None):
         if end <= s["n"]:
             raise ValueError("limit")
         values = x[s["n"] : end].tolist()
-        if token:
+        if profiles is not None:
+            recent, s["profiles"] = select(x.tolist(), bank)
+            origin = 0
+            values = recent[s["n"] : end]
+        elif token:
             values, recent, origin = correct(s, values, coeff)
             s["coeff"] = coeff
         if adaptive and v:
@@ -94,6 +105,8 @@ def ingest(db, name, path, limit=None, adaptive=False, calibration=None):
             if token:
                 recover(rows, recent, origin)
                 guard(rows, recent, origin)
+                if profiles is not None:
+                    quarantine(rows, s["profiles"])
             else:
                 recover(rows, x[:end])
         db.executemany(
@@ -198,6 +211,7 @@ if __name__ == "__main__":
     a.add_argument("--limit", type=int)
     a.add_argument("--adaptive", action="store_true")
     a.add_argument("--calibration", type=Path)
+    a.add_argument("--profiles", type=Path)
     a = sub.add_parser("train")
     for key in ("fit", "check", "fit_json", "check_json"):
         a.add_argument(key)
@@ -206,7 +220,7 @@ if __name__ == "__main__":
     db = open_db(a.db)
     try:
         if a.cmd == "run":
-            ingest(db, a.name, a.path, a.limit, a.adaptive, a.calibration)
+            ingest(db, a.name, a.path, a.limit, a.adaptive, a.calibration, a.profiles)
             v, state, done = db.execute(
                 "SELECT version,state,done FROM runs WHERE name=?", (a.name,)
             ).fetchone()
@@ -215,6 +229,7 @@ if __name__ == "__main__":
                     dict(
                         version=v,
                         calibration=json.loads(state).get("calibration"),
+                        profiles=json.loads(state).get("profiles"),
                         offset=json.loads(state)["n"],
                         done=bool(done),
                         events=results(db, a.name),
