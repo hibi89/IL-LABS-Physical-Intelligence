@@ -15,7 +15,11 @@ static Runtime r;
 static Capture capture;
 static Scratch scratch;
 static uint32_t pos,job;
+#ifdef PI_IRQ
+#include "adc.h"
+#else
 static int16_t frame[64];
+#endif
 
 static int erase(void *ctx,unsigned off) {
     (void)ctx;
@@ -67,6 +71,9 @@ static void run(void) {
     capture.head=capture.tail=in->offset/64;
     for (;;) {
         unsigned stream=p->code&255,op=p->code>>8,next=FEED;
+#ifdef PI_IRQ
+        if (trouble()) fail(31);
+#endif
         if (stream>3 || pos==UINT32_MAX) fail(14);
         if (op==DONE) {
             exchange(FINISHED,stream,r.state.learner.revision);
@@ -83,11 +90,25 @@ static void run(void) {
             for(unsigned i=0;i<128;i++) p->data[i]=BUS->data[i];
             break;
         case FEED: {
+#ifdef PI_IRQ
+            if (!__atomic_load_n(&armed,__ATOMIC_ACQUIRE)) {
+                unsigned length=exchange(6,stream,64);
+                if (!length || length%64 || length<in->offset || length>0xfffffe00u) fail(16);
+                channel=stream;
+                frames=length/64;
+                __atomic_store_n(&armed,1,__ATOMIC_RELEASE);
+                ADC->ack=1;
+            }
+            if (in->offset/64==frames) {p->op=3; break;}
+            wait_frame();
+            if(trouble()) fail(31);
+#else
             unsigned n=exchange(FRAME,stream,64);
             if (!n) {p->op=3; break;}
             if (n!=64) fail(16);
             for(unsigned i=0;i<64;i++) frame[i]=BUS->data[i];
             if(capture_push(&capture,in->offset/64,frame)) fail(17);
+#endif
             p->op=1; p->n=64;
             break;
         }
@@ -102,6 +123,9 @@ static void run(void) {
         if(p->ready) {
             for(unsigned i=0;i<p->ready;i++)
                 for(unsigned j=0;j<48;j++) BUS->output[i][j]=((uint8_t*)&p->out[i])[j];
+#ifdef PI_IRQ
+            if(trouble()) fail(31);
+#endif
             if(exchange(EVENT,stream,p->ready)!=p->ready) fail(19);
             if(stream<2) {
                 for(unsigned i=0;i<p->ready;i++) p->data[i]=BUS->data[i];
@@ -109,6 +133,9 @@ static void run(void) {
             }
         }
         if(next==FEED && in->ended) {
+#ifdef PI_IRQ
+            __atomic_store_n(&armed,0,__ATOMIC_RELEASE);
+#endif
             if(stream==0) next=SOLVE;
             if(stream==1) next=PROMOTE;
             if(stream==2) {next=RESET_INPUT;stream=3;}
@@ -116,6 +143,9 @@ static void run(void) {
         }
         p->code=stream|(next<<8);
         pos++;
+#ifdef PI_IRQ
+        if(trouble()) fail(31);
+#endif
         if(pos%128==0 || next>=SOLVE || op==SOLVE || op==PROMOTE) checkpoint();
     }
 }
@@ -128,6 +158,9 @@ __attribute__((noreturn)) void _start(void) {
     run();
     trap();
 }
-__attribute__((section(".vectors"),used)) const uintptr_t vectors[16]={
+__attribute__((section(".vectors"),used)) const uintptr_t vectors[]={
     (uintptr_t)_top,(uintptr_t)_start,[2 ... 15]=(uintptr_t)trap
+#ifdef PI_IRQ
+    ,[16]=(uintptr_t)sensor_irq
+#endif
 };
