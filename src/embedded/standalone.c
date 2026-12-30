@@ -1,6 +1,9 @@
 /* PD34 virtual peripherals. No physical flash or ADC driver. */
 #include "capture.h"
 #include "pages.h"
+#ifdef PI_CELL
+#include "charge.h"
+#endif
 
 typedef struct {
     uint32_t kind,stream,at,cursor,count,answer,job;
@@ -54,6 +57,10 @@ __attribute__((noreturn)) static void fail(unsigned why) {
     for (;;) {}
 }
 static void checkpoint(void) {
+#ifdef PI_CELL
+    if(r.state.learner.revision && (r.io.code>>8)!=RESET_INPUT)
+        cell_save(&r.state.input.reader);
+#endif
     int k=page_save(&r,&media,&scratch,job,pos);
     if (k!=0 && k!=1) fail(100+k);
 }
@@ -72,6 +79,9 @@ static void run(void) {
     Port *p=&r.io;
     if(in->offset%64) fail(13);
     capture.head=capture.tail=in->offset/64;
+#ifdef PI_CELL
+    if ((p->code>>8)!=RESET_INPUT) cell_load(&r.state.learner,&in->reader);
+#endif
     for (;;) {
         unsigned stream=p->code&255,op=p->code>>8,next=FEED;
 #ifdef PI_IRQ
@@ -121,6 +131,9 @@ static void run(void) {
         default: fail(18);
         }
         int code=capture_command(&capture,&r);
+#ifdef PI_CELL
+        if(!code && op==RESET_INPUT) cell_load(&r.state.learner,&in->reader);
+#endif
         if(code==1 && p->op==1) next=CAL;
         else if(code) fail(200+code);
         if(p->ready) {

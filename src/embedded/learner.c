@@ -1,5 +1,8 @@
 #include "learner.h"
 #include "basis.h"
+#ifdef PI_CELL
+#include "charge.h"
+#endif
 
 /* Only the inactive slot is modified before validation. */
 int begin_fit(Learner *l, int extend) {
@@ -178,12 +181,21 @@ static void decide(const Reader *r,const Learner *l,Decision *o) {
         (void)l;
         o->final=2*(g>=8)+(r->first>r->last);
 #else
+#ifdef PI_CELL
+        if (!l->revision)
+#endif
         for (int i=0;i<16;i++) o->memory[i]=r->snapshot[i];
         if (!l->revision) return;
         float dt=clock_gap[g], dv=(amp_gap[g]*r->first-1.03f*r->last)/4096.f-.007f;
         if (__builtin_fabsf(dt)>.05f && __builtin_fabsf(dv)>.08f)
             o->pair=2*(dt<0)+(dv>0);
+#ifdef PI_CELL
+        CELL->cmd=READ_CELL;
+        for(int k=0;k<4;k++) o->ticks[k]=CELL->ticks[k];
+        o->race=CELL->winner;
+#else
         o->race=read_current(o->memory,&l->models[l->active],o->ticks);
+#endif
         o->cpu=o->pair<0 || o->pair!=o->race;
         o->final=o->cpu?2*(g>=8)+(r->first>r->last):o->pair;
 #endif
@@ -206,6 +218,11 @@ int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
         r->end=k; r->last=v;
         ++r->count;
 #ifndef PI_DIRECT
+#ifdef PI_CELL
+        if (l->revision) {
+            if (r->count==2) CELL->cmd=HOLD_CELL;
+        } else
+#endif
         if (r->count==2) for (int i=0;i<16;i++) r->snapshot[i]=r->memory[i];
 #endif
     }
@@ -218,6 +235,10 @@ int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
     }
     r->ring[r->n++%64]=x;
 #ifndef PI_DIRECT
+#ifdef PI_CELL
+    if (l->revision) CELL->sample=x;
+    else
+#endif
     for (int i=0;i<16;i++) r->memory[i]=r->memory[i]*decay[i]+x/4096.f;
 #endif
     r->left=v; r->prev=x;
