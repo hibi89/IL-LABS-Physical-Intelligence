@@ -1,0 +1,7 @@
+{
+  "sha": "1efba18716ad54823b54684bdb403bcd338fc71f",
+  "python": "3.11.9",
+  "numpy": "2.3.5",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "threads": 1
+}
