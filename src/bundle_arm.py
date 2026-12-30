@@ -179,6 +179,7 @@ def run(
     benchmark=False,
     factory=File,
     channel_cls=Channel,
+    reader_cls=Joint,
 ):
     cold = name == "cold"
     first = 0 if cold else 2
@@ -191,7 +192,7 @@ def run(
         for s in range(first, 4):
             src = sources[s]
             streams.append((channel_cls(log, s, src, sample[s], capacity), *src[1:]))
-        d = Joint(fw, streams, EMPTY if cold else base.checkpoint, log, trace, 4)
+        d = reader_cls(fw, streams, EMPTY if cold else base.checkpoint, log, trace, 4)
         r = d.measure()
         active = [a for a, b, c in streams[first:]]
         r.update(

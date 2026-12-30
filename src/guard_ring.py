@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from .change_test import trial
-from .bundle_arm import OutputFull
+from .bundle_arm import OutputFull, Joint
 from .paired_queue import (
     Channel,
     Sliced,
@@ -167,7 +167,7 @@ def sweep(images, timing):
     return dict(faults=audits, rows=rows)
 
 
-def connected(build, images, timing):
+def connected(build, images, timing, channel=Guard, reader=Joint, recover=None):
     runs = {}
     times = {}
     with tempfile.TemporaryDirectory(dir="..") as tmp:
@@ -179,6 +179,7 @@ def connected(build, images, timing):
             ("direct", "240", 2),
             ("cold", "240", 2),
             ("cell", "240", 3),
+            *([("direct", "240", 3)] if recover else []),
         ):
             key = f"{mode}_{kind}_{length}"
             dest = folder / key
@@ -187,7 +188,7 @@ def connected(build, images, timing):
             devices = []
 
             def factory(*args):
-                obj = Guard(*args, image=images[kind], kind=kind)
+                obj = channel(*args, image=images[kind], kind=kind)
                 devices.append(obj)
                 return obj
 
@@ -203,6 +204,7 @@ def connected(build, images, timing):
                     trace,
                     capacity=240,
                     channel_cls=factory,
+                    reader_cls=reader,
                 )
             except OutputFull as exc:
                 runs[key] = dict(
@@ -213,6 +215,8 @@ def connected(build, images, timing):
                 )
                 print(key, "output_full", exc.used, exc.extra, flush=True)
                 continue
+            if recover and length == 3:
+                recover(dest, mode, build, sources, base, r)
             stats = [x.stats() for x in devices]
             r.update(
                 recorder=stats,

@@ -11,6 +11,7 @@ from .live_spool import PERIOD
 
 class Sensor(Channel):
     sliced = False
+    salvage = False
 
     def __init__(self, *args, image, packed, wide=False):
         super().__init__(*args)
@@ -76,6 +77,10 @@ class Sensor(Channel):
                 yield due + PERIOD, "overrun"
                 return
             if not ok:
+                if self.salvage:
+                    check(self.arrived % 16 == 0 and self.arrived > self.saved)
+                    n = self.arrived
+                    continue
                 yield cpu, "full"
                 return
             self.arrived += 1
@@ -84,6 +89,9 @@ class Sensor(Channel):
             self.peak = max(self.peak, count)
             self.max_bytes = max(self.max_bytes, used)
             due += PERIOD
+        if n < COUNTS[self.s]:
+            check(self.board.status()[2] == 0)
+            yield cpu, "full"
 
     def advance(self, at):
         if not self.ends:
