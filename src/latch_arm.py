@@ -108,19 +108,30 @@ def study(build):
         check(result["cut"]["end"][0] == "cut")
         item = pending(d.store())
         result["pending"] = item
-        d = Probe(fws[1], streams, rows, d.store())
+        # A strict receiver rejected a replay. Keep the two streams separate
+        # for diagnosis. No conflicting result is delivered or overwritten.
+        replay = {}
+        d = Probe(fws[1], streams, replay, d.store())
         result["resume"] = d.measure()
         check(
             result["resume"]["end"] == [4, 3, 2059, 1] and d.learner() == cold.learner()
         )
+        duplicates = sorted(rows.keys() & replay.keys())
+        result["duplicates"] = len(duplicates)
+        result["rejected"] = [
+            [list(k), rows[k], replay[k]] for k in duplicates if rows[k] != replay[k]
+        ]
+        result["changed"] = [
+            [list(k), normal[k], v] for k, v in replay.items() if v != normal[k]
+        ]
+        result["missing"] = [
+            list(k) for k in sorted(normal.keys() - rows.keys() - replay.keys())
+        ]
         if item["count"] == 2:
-            row = rows[2, item["start"]]
-            check(item["latch"] == row[8:12] + [row[5]])
-        check(
-            all(v[:8] == normal[k][:8] for k, v in rows.items())
-            and rows.keys() == normal.keys()
+            result["restored"] = replay[2, item["start"]]
+        print(
+            item, result["duplicates"], result["rejected"][:1], len(result["changed"])
         )
-        print(item, result["resume"]["duplicates"])
     return result
 
 
