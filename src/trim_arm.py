@@ -23,7 +23,7 @@ FOUR = struct.Struct("<4i")
 class Trim(Bands):
     def __init__(self, *args):
         super().__init__(*args)
-        self.history = []
+        self.calibration_log = []
         self.cal_charge = 0.0
         self.trim = None
 
@@ -68,19 +68,19 @@ class Trim(Bands):
             self.wait_for("calibration", 16 + duration)
             self.cal_charge += float((x + BIAS).sum()) * duration * TICK
             vm.mem_write(BASE + 12, FOUR.pack(*ticks))
-            self.history.append(dict(at=self.conversions, ticks=ticks))
+            self.calibration_log.append(dict(at=self.conversions, ticks=ticks))
         else:
             corr = list(FOUR.unpack(vm.mem_read(BASE + 12, 16)))
             self.wait_for("calibration", 16)
-            self.history[-1]["trim_na"] = corr
+            self.calibration_log[-1]["trim_na"] = corr
             if all(-511 <= i <= 511 for i in corr):
                 self.trim = np.array(corr) * 1e-9
 
     def measure(self):
         r = super().measure()
-        check(len(self.history) == r["transfers"]["load"])
+        check(len(self.calibration_log) == r["transfers"]["load"])
         r.update(
-            calibration=self.history, calibration_pc=round(self.cal_charge * 1e12, 4)
+            calibration=self.calibration_log, calibration_pc=round(self.cal_charge * 1e12, 4)
         )
         return r
 
