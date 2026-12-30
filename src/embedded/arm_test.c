@@ -15,7 +15,7 @@ typedef struct {
 
 _Static_assert(__builtin_offsetof(Fixture,events)==1064, "fixture layout");
 
-int pi_batch(Fixture *test) {
+int _start(Fixture *test) {
     if (test->n>256)return -1;
     unsigned used=0;
     for(unsigned k=0;k<test->n;++k) {

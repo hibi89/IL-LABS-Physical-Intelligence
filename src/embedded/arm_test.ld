@@ -1,4 +1,4 @@
-ENTRY(pi_batch)
+ENTRY(_start)
 SECTIONS
 {
   . = 0x10000;
