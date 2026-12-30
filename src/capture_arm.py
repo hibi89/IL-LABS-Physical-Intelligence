@@ -90,7 +90,7 @@ def faults(image, media, snapshot, streams):
 def study(image, direct, streams):
     d = Buffered(image)
     ref = Board(direct)
-    d.vm.mem_write(RAM + 28000, b"\xa5" * 4768)
+    d.vm.mem_write(RAM + 28000, b"Y" * 4768)
     meter = Trace(d)
     traces = [[] for _ in streams]
     peaks = {}
@@ -153,7 +153,7 @@ def study(image, direct, streams):
             if pos == 128:
                 other = faults(image, d.media(), d.read(0, CTRL), streams)
     check(count == 1664 and saves == 22)
-    touched = next(i for i, b in enumerate(d.read(28000, 4768)) if b != 165)
+    touched = next(i for i, b in enumerate(d.read(28000, 4768)) if b != 89)
     check(touched > 0)
     periods = [64000, 128000, 256000, 512000]
     timings = {
