@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from .change_test import trial
+from .bundle_arm import OutputFull
 from .paired_queue import (
     Channel,
     Sliced,
@@ -190,18 +191,28 @@ def connected(build, images, timing):
                 devices.append(obj)
                 return obj
 
-            r, t = run(
-                dest,
-                build,
-                sources,
-                base,
-                truth,
-                mode,
-                samples,
-                trace,
-                capacity=240,
-                channel_cls=factory,
-            )
+            try:
+                r, t = run(
+                    dest,
+                    build,
+                    sources,
+                    base,
+                    truth,
+                    mode,
+                    samples,
+                    trace,
+                    capacity=240,
+                    channel_cls=factory,
+                )
+            except OutputFull as exc:
+                runs[key] = dict(
+                    end=["hold", "output_full"],
+                    used=exc.used,
+                    extra=exc.extra,
+                    recorder=[x.stats() for x in devices],
+                )
+                print(key, "output_full", exc.used, exc.extra, flush=True)
+                continue
             stats = [x.stats() for x in devices]
             r.update(
                 recorder=stats,

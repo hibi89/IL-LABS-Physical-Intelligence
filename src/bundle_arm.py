@@ -26,6 +26,12 @@ from .spool_arm import Elastic, check, main, setup, grade, layout, EMPTY, BUS
 SESSION = bytes.fromhex("57000000000000000000000000000001")
 
 
+class OutputFull(Hold):
+    def __init__(self, used, extra):
+        self.used, self.extra = used, extra
+        super().__init__("output full")
+
+
 class Pending:
     def __init__(self, file, first):
         self.file = file
@@ -40,7 +46,9 @@ class Pending:
         return self.pos
 
     def put(self, s, q, v):
-        require(s == self.s and self.used + len(v) <= 16384)
+        require(s == self.s)
+        if self.used + len(v) > 16384:
+            raise OutputFull(self.used, len(v))
         self.used += len(v)
         self.peak = max(self.peak, self.used)
         q.append((self.device.now, v))
