@@ -1,0 +1,79 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>진동 판독실 · IL LABS</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:28px 32px;background:#101617;color:#f2f5ef;font:15px/1.55 system-ui,"Malgun Gothic",sans-serif;--lime:#b5f382;--blue:#83d5ef;--gold:#ffbc72}
+header,nav,.line,.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{font:600 13px monospace;letter-spacing:1.5px;color:var(--lime);border-bottom:1px solid #394544;padding-bottom:17px}
+h1{font-size:32px;letter-spacing:-1px;margin:20px 0 3px}h2{font-size:16px;margin:0}p{margin:4px 0 15px}small,p,footer{color:#b6c3c2}small{font-size:13px}
+section,article{background:#192222;border:1px solid #313f3e;border-radius:14px;padding:20px}
+main{display:grid;gap:14px;grid-template-columns:1.65fr 1fr;margin-top:14px}article{min-width:0}
+button,select,input{font:inherit}button,select{color:#d7e3df;background:#253130;border:1px solid #455452;border-radius:7px;padding:6px 12px;cursor:pointer}button:hover,select:hover{border-color:var(--lime)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid white}button:disabled{opacity:.45;cursor:auto}
+#grid{display:grid;grid-template-columns:repeat(64,1fr);gap:4px;margin:17px 0}
+#grid button{display:block;height:11px;padding:0;min-width:0;border:0;border-radius:2px;background:var(--lime)}
+#grid button[data-k="1"]{background:var(--blue)}#grid button[data-k="2"]{background:var(--gold)}
+#grid .off{opacity:.17}#grid .here{outline:2px solid white;outline-offset:2px}
+strong{color:var(--lime);font-weight:600}#key{display:flex;gap:15px;flex-wrap:wrap;font-size:13px}
+#key span:before{content:"";display:inline-block;width:9px;height:9px;background:currentColor;margin-right:6px;border-radius:2px}
+#slider{accent-color:var(--lime);width:100%;margin:10px 0}
+#chart{width:100%;display:block;margin:12px 0 5px}#info{font-size:14px;margin-top:12px}
+#bars{display:grid;gap:9px;margin:18px 0}.bar{display:grid;grid-template-columns:22px 1fr 45px;align-items:center;gap:10px;font:15px monospace}
+.track{height:10px;background:#2e3e3e;border-radius:4px;overflow:hidden}.track div{background:#6f8889;height:100%}
+#answer{font-size:27px;margin:9px 0 4px;letter-spacing:-.6px}
+footer{font-size:13px;margin-top:18px}#serial{font:16px monospace}hr{border:0;border-top:1px solid #374645;margin:15px 0}
+@media(max-width:730px){body{padding:14px}main{grid-template-columns:1fr}section,article{padding:14px}#grid{grid-template-columns:repeat(32,1fr);gap:3px}#grid button{height:8px}h1{font-size:26px}}
+</style>
+<header><span>IL LABS　/　PHYSICAL INTELLIGENCE</span><span>PD–59　·　가상 ARM</span></header>
+<h1>진동에서 판정까지</h1>
+<p>같은 합성 진동을 두 방식으로 읽었습니다. <strong id="match"></strong></p>
+<section aria-label="사건 선택">
+<nav><h2>사건 기록</h2><div id="key"></div><select id="filter" aria-label="표시할 판독 경로"><option value="-1">전체 사건</option><option value="0">전류와 검토 일치</option><option value="1">고전 보조 판정</option><option value="2">보류</option></select></nav>
+<div id="grid"></div>
+<div class="line"><span id="serial"></span><div class="controls"><button id="prev">← 이전</button><button id="next">다음 →</button></div></div>
+<input type="range" id="slider" min="0" aria-label="선택 범위의 사건 순서">
+</section>
+<main>
+<article><div class="line"><h2>센서 원신호</h2><small id="source"></small></div>
+<svg id="chart" viewBox="0 0 560 219" role="img" aria-label="사건 주변의 센서 원표본"></svg>
+<small>가로축은 표본 번호, 세로축은 원신호의 정수값입니다. 점선은 보정 뒤 검출한 위치입니다.</small>
+<hr><div id="info"></div></article>
+<article><div class="line"><h2>전류 도착 눈금</h2><small>작을수록 먼저 도착</small></div><div id="bars"></div>
+<div id="race"></div><hr><small>최종 판정</small><div id="answer"></div><div id="direct"></div></article>
+</main>
+<footer>이 기록은 승인 모델을 사용한 합성 시험입니다. 패턴 번호는 0부터 3까지입니다. 고전 보조에는 전류 판독 대체와 겹친 신호의 별도 처리가 포함됩니다. 이 화면은 저장된 결과를 재생하며 실제 장비에 연결하지 않습니다.</footer>
+<script>
+const {rows,signals}=__PAYLOAD__;
+const $=id=>document.getElementById(id),kind=r=>r[7]<0?2:r[8]?1:0;
+const colors=['#b5f382','#83d5ef','#ffbc72'],labels=['전류와 검토 일치','고전 보조','보류'];
+const reasons=['두 봉우리의 간격이 허용 범위에 있습니다.','검출한 봉우리가 두 개가 아닙니다.','두 봉우리의 간격이 허용 범위를 벗어났습니다.','입력이 끝나기 전 검토 구간을 확보하지 못했습니다.','신호가 측정 범위를 벗어났습니다.','검토 구간에서 음의 신호가 문턱을 넘었습니다.','보정 전환 시점의 보류 구간과 겹칩니다.'];
+const outcome=n=>n<0?'보류':'패턴 '+n;
+$('match').textContent=rows.length+'건 중 '+rows.filter(r=>r[7]===r[13]).length+'건의 최종 판정이 일치합니다.';
+$('key').innerHTML=labels.map((s,i)=>'<span style="color:'+colors[i]+'">'+s+' '+rows.filter(r=>kind(r)===i).length+'</span>').join('');
+let index=0,list=[],buttons=rows.map((r,i)=>{
+ const b=document.createElement('button');b.dataset.k=kind(r);b.title='사건 '+(i+1)+' · '+outcome(r[7]);b.setAttribute('aria-label',b.title);b.tabIndex=-1;
+ b.onclick=()=>{if(!list.includes(i)){$('filter').value='-1';select()}show(i)};$('grid').appendChild(b);return b});
+function show(i){
+ index=i;let p=list.indexOf(i),r=rows[i], [s,start,end,at,reason,pair,winner,final,cpu]=r,ticks=r.slice(9,13),k=kind(r);
+ buttons.forEach((b,j)=>b.className=j===i?'here':list.includes(j)?'':'off');
+ $('slider').value=p;$('prev').disabled=p<=0;$('next').disabled=p>=list.length-1;
+ $('serial').textContent='사건 '+String(i+1).padStart(3,'0')+' / '+rows.length+'　·　선택 '+(p+1)+' / '+list.length;
+ $('source').textContent='합성 입력 '+(s===2?'3201':'3202');
+ let signal=signals[s],lo=Math.max(0,start-16),hi=Math.min(signal.length-1,start+41),a=signal.slice(lo,hi+1);
+ let scale=Math.max(512,Math.ceil(Math.max(...a.map(Math.abs))/512)*512);
+ let x=n=>48+495*(n-lo)/(hi-lo),y=v=>103-83*v/scale;
+ let svg='<g font-family="monospace" fill="#b3c6c1" font-size="13">';
+ for(let v of [-scale,0,scale])svg+='<path stroke="#435653" d="M48 '+y(v)+'H544"/><text x="40" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
+ for(let n of [lo,Math.floor((lo+hi)/2),hi])svg+='<text x="'+x(n)+'" y="208" text-anchor="middle">'+n+'</text>';
+ for(let n of new Set([start,end]))svg+='<path stroke="#ffbc72" stroke-dasharray="4 4" d="M'+x(n)+' 9V190"/>';
+ $('chart').innerHTML=svg+'<polyline stroke="#b5f382" stroke-width="2.4" fill="none" points="'+a.map((v,j)=>x(lo+j)+','+y(v)).join(' ')+'"/></g>';
+ $('info').innerHTML='<strong>표본 '+start+' – '+end+'</strong>　·　판정 시점 '+at+'<br>'+reasons[reason];
+ $('bars').innerHTML=ticks.map((v,j)=>'<div class="bar"><span>'+j+'</span><div class="track"><div style="width:'+Math.max(0,100*v/Math.max(1,...ticks))+'%;'+(j===winner?'background:#b5f382':'')+'"></div></div><span>'+(v<0?'—':v)+'</span></div>').join('');
+ $('race').textContent=ticks[0]<0?'이 사건의 판정 표에 전류 눈금이 없습니다.':'전류 '+outcome(winner)+'　·　독립 검토 '+outcome(pair);
+ $('answer').style.color=colors[k];$('answer').textContent=final<0?'보류':outcome(final)+' · '+labels[k];
+ $('direct').textContent='고전 직접 판독　'+outcome(r[13]);
+}
+function select(){list=rows.map((_,i)=>i).filter(i=>$('filter').value==='-1'||kind(rows[i])===Number($('filter').value));$('slider').max=list.length-1;show(list[0])}
+$('filter').onchange=select;$('prev').onclick=()=>show(list[list.indexOf(index)-1]);$('next').onclick=()=>show(list[list.indexOf(index)+1]);$('slider').oninput=()=>show(list[Number($('slider').value)]);select();
+</script></html>
