@@ -7,11 +7,12 @@ from .receipt_arm import run_device, setup, load, layout, delays, EMPTY, check
 from .session_arm import digest
 
 
-def package(build, dest):
-    files = modules("device_app")
+def package(build, dest, lanes=False):
+    files = modules("lane_app" if lanes else "device_app")
     timing = json.loads(Path("reports/pd57-v1/timing.json").read_text())
-    baseline = json.loads(Path("reports/pd75-v1/run.json").read_text())["cold"]
-    fw = layout(build / "pd71.elf")
+    report = "pd81-v1" if lanes else "pd75-v1"
+    baseline = json.loads((Path("reports") / report / "run.json").read_text())["cold"]
+    fw = layout(build / ("pd81.elf" if lanes else "pd71.elf"))
     images = (load(build / "pd65-240.elf"), load(build / "pd74.elf"))
     with tempfile.TemporaryDirectory(dir="..") as tmp:
         folder = Path(tmp)
@@ -26,7 +27,7 @@ def package(build, dest):
     cfg = dict(
         model=r["model"],
         media=r["media"],
-        finish=baseline["repeat_finish"],
+        finish=r["finish"] - delays(timing, True, 3, 2)[1][-1],
         layout=addresses,
         symbols=symbols,
     )

@@ -31,7 +31,7 @@ def tagged(raw, mode):
     )
 
 
-def exercise(build, mode, audit=False, tags=False):
+def wiring(mode, tags):
     class Wiring(device.DeviceOutput):
         def read(self, s, k, data):
             self.reads = getattr(self, "reads", 0) + 1
@@ -40,6 +40,11 @@ def exercise(build, mode, audit=False, tags=False):
                 s, k, tagged(data, fault) if tags else transform(data, fault)
             )
 
+    return Wiring
+
+
+def exercise(build, mode, audit=False, tags=False):
+    Wiring = wiring(mode, tags)
     cold = mode == "cold"
     timing = json.loads(Path("reports/pd57-v1/timing.json").read_text())
     fw = device.layout(
