@@ -1,8 +1,9 @@
-param([string]$Compiler = "zig", [string]$Destination = "..", [switch]$Irq,[switch]$Chunks,[switch]$Direct,[switch]$Cell,[switch]$Burst,[switch]$Latch,[switch]$Window,[switch]$Sync,[switch]$Pipeline,[switch]$FrameCRC,[switch]$GapCode,[switch]$EarlySample,[switch]$GroupMode,[switch]$RaceFirst,[switch]$AuditRace,[switch]$LaneTag,[switch]$Pilot)
+param([string]$Compiler = "zig", [string]$Destination = "..", [switch]$Irq,[switch]$Chunks,[switch]$Direct,[switch]$Cell,[switch]$Burst,[switch]$Latch,[switch]$Window,[switch]$Sync,[switch]$Pipeline,[switch]$FrameCRC,[switch]$GapCode,[switch]$EarlySample,[switch]$GroupMode,[switch]$RaceFirst,[switch]$AuditRace,[switch]$LaneTag,[switch]$Pilot,[switch]$Trim)
 $ErrorActionPreference = "Stop"
 $file = Join-Path $Destination "pd34.elf"
 $flags = @("cc","-target","thumb-freestanding-eabihf","-mcpu=cortex_m4+vfp4d16sp","-ffreestanding","-fno-stack-protector","-nostdlib","-O2","-ffp-contract=off","-fno-math-errno","-DPI_FIXED","-std=c11","-Wall","-Wextra","-Werror","-T","src/embedded/standalone.ld","-DPI_FAST_SHAPE","-DPI_STREAM_PAGE","-DPI_CRC_TABLE","-DPI_INLINE_INVERSE","-DPI_LANES")
 $units = @("learner","echo","auto_echo","station","journal","pages","capture","standalone") | ForEach-Object { "src/embedded/$_.c" }
+if ($Trim) { $LaneTag=$true; if ($Pilot) { throw "Choose one analog mode" } }
 if ($Pilot) { $LaneTag=$true }
 if ($LaneTag) { $RaceFirst=$true; if ($AuditRace) { throw 'Choose one check' } }
 if ($AuditRace) { $RaceFirst=$true }
@@ -85,6 +86,10 @@ if ($LaneTag) {
 if ($Pilot) {
     $file = Join-Path $Destination "pd83.elf"
     $flags += "-DPI_PILOT"
+}
+if ($Trim) {
+    $file = Join-Path $Destination "pd85.elf"
+    $flags += "-DPI_TRIM"
 }
 & $Compiler @flags @units -o $file
 if ($LASTEXITCODE -ne 0) {throw "ARM link failed"}

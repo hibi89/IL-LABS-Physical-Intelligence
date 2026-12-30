@@ -25,6 +25,21 @@ static inline void cell_load(const Learner *l,const Reader *r) {
 #endif
     }
     CELL->cmd=LOAD_CELL;
+#ifdef PI_TRIM
+    /* Measure 4 uA. Invert the RC crossing to nearest nA. */
+    CELL->cmd=5;
+    for(unsigned i=0;i<4;i++) {
+        int t=CELL->ticks[i];
+        int correction=1024; /* outside signed 10-bit trim, inhibit */
+        if (t>=365 && t<=460) {
+            int current=(1600000+t/2)/t+101;
+            correction=t==410?0:4000-current;
+            if(correction < -511 || correction > 511) correction=1024;
+        }
+        CELL->ticks[i]=correction;
+    }
+    CELL->cmd=6;
+#endif
 }
 static inline void cell_save(Reader *r) {
     CELL->cmd=SAVE_CELL;
