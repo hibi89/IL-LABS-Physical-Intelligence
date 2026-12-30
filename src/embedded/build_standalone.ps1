@@ -1,8 +1,9 @@
-param([string]$Compiler = "zig", [string]$Destination = "..", [switch]$Irq,[switch]$Chunks,[switch]$Direct,[switch]$Cell)
+param([string]$Compiler = "zig", [string]$Destination = "..", [switch]$Irq,[switch]$Chunks,[switch]$Direct,[switch]$Cell,[switch]$Burst)
 $ErrorActionPreference = "Stop"
 $file = Join-Path $Destination "pd34.elf"
 $flags = @("cc","-target","thumb-freestanding-eabihf","-mcpu=cortex_m4+vfp4d16sp","-ffreestanding","-fno-stack-protector","-nostdlib","-O2","-ffp-contract=off","-fno-math-errno","-DPI_FIXED","-std=c11","-Wall","-Wextra","-Werror","-T","src/embedded/standalone.ld","-DPI_FAST_SHAPE","-DPI_STREAM_PAGE","-DPI_CRC_TABLE","-DPI_INLINE_INVERSE","-DPI_LANES")
 $units = @("learner","echo","auto_echo","station","journal","pages","capture","standalone") | ForEach-Object { "src/embedded/$_.c" }
+if ($Burst) { $Cell = $true }
 if ($Cell -and $Direct) { throw "Choose one reader" }
 if ($Cell -or $Direct) { $Chunks = $true }
 if ($Irq -or $Chunks) {
@@ -20,6 +21,10 @@ if ($Direct) {
 if ($Cell) {
     $file = Join-Path $Destination "pd38.elf"
     $flags += "-DPI_CELL"
+}
+if ($Burst) {
+    $file = Join-Path $Destination "pd40.elf"
+    $flags += "-DPI_BURST"
 }
 & $Compiler @flags @units -o $file
 if ($LASTEXITCODE -ne 0) {throw "ARM link failed"}

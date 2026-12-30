@@ -3,6 +3,9 @@
 #include "pages.h"
 #ifdef PI_CELL
 #include "charge.h"
+#ifdef PI_BURST
+#include "burst.h"
+#endif
 #endif
 
 typedef struct {
@@ -131,6 +134,9 @@ static void run(void) {
         default: fail(18);
         }
         int code=capture_command(&capture,&r);
+#ifdef PI_BURST
+        if(burst.fault) fail(41);
+#endif
 #ifdef PI_CELL
         if(!code && op==RESET_INPUT) cell_load(&r.state.learner,&in->reader);
 #endif

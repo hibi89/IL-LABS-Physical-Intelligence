@@ -1,4 +1,8 @@
 #include "station.h"
+#ifdef PI_BURST
+#include "burst.h"
+Burst burst;
+#endif
 
 static void clear_input(Input *s) {
     for (unsigned i=0;i<sizeof(*s);i++) ((uint8_t*)s)[i]=0;
@@ -105,6 +109,14 @@ static void shift_bytes(void *storage,unsigned gap,unsigned n) {
 static void release(Station *station,Port *p,unsigned n) {
     Input *s=&station->input;
     Reader *r=&s->reader;
+#ifdef PI_BURST
+    if (station->learner.revision) {
+        burst.data=s->corrected+15;
+        burst.first=r->n;
+        burst.length=n;
+        burst.used=0;
+    }
+#endif
     for (unsigned j=0;j<n;j++) {
         Decision *o=&p->out[p->ready];
         p->samples[j]=s->corrected[15+j];
@@ -116,6 +128,9 @@ static void release(Station *station,Port *p,unsigned n) {
         if (r->count && r->end==r->n-2 && s->last_hold>r->start) s->held=1;
         if (s->hold[j]) s->last_hold=r->n;
     }
+#ifdef PI_BURST
+    if (station->learner.revision) send_until(r->n);
+#endif
     s->buffered-=n;
 #ifdef PI_CHUNKS
     if(n==64) {

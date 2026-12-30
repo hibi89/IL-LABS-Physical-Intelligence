@@ -2,6 +2,9 @@
 #include "basis.h"
 #ifdef PI_CELL
 #include "charge.h"
+#ifdef PI_BURST
+#include "burst.h"
+#endif
 #endif
 
 /* Only the inactive slot is modified before validation. */
@@ -220,7 +223,12 @@ int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
 #ifndef PI_DIRECT
 #ifdef PI_CELL
         if (l->revision) {
-            if (r->count==2) CELL->cmd=HOLD_CELL;
+            if (r->count==2) {
+#ifdef PI_BURST
+                send_until(r->n);
+#endif
+                CELL->cmd=HOLD_CELL;
+            }
         } else
 #endif
         if (r->count==2) for (int i=0;i<16;i++) r->snapshot[i]=r->memory[i];
@@ -236,7 +244,11 @@ int advance(Reader *r,const Learner *l,int16_t x,Decision *o) {
     r->ring[r->n++%64]=x;
 #ifndef PI_DIRECT
 #ifdef PI_CELL
+#ifdef PI_BURST
+    if (l->revision) { /* The caller submits this interval. */ }
+#else
     if (l->revision) CELL->sample=x;
+#endif
     else
 #endif
     for (int i=0;i<16;i++) r->memory[i]=r->memory[i]*decay[i]+x/4096.f;
