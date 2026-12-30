@@ -168,8 +168,16 @@ class Device(Boot):
         sp = vm.reg_read(ar.UC_ARM_REG_SP)
         vm.reg_write(ar.UC_ARM_REG_SP, (sp - 104) & ~7)
         vm.reg_write(ar.UC_ARM_REG_LR, STOP | 1)
+        # Exception entry must not inherit an interrupted Thumb IT block.
+        # The foreground xPSR (including IT bits) is restored with ctx.
+        xpsr = vm.reg_read(ar.UC_ARM_REG_XPSR)
+        if xpsr & 0x0600FC00:
+            vm.reg_write(ar.UC_ARM_REG_XPSR, xpsr & ~0x0600FC00)
         self.handler = True
-        vm.emu_start(self.irq, STOP, count=10000)
+        try:
+            vm.emu_start(self.irq, STOP, count=10000)
+        except uc.UcError as exc:
+            raise ValueError((pc,self.irq,vm.reg_read(ar.UC_ARM_REG_PC),hex(vm.reg_read(ar.UC_ARM_REG_XPSR)),self.s,self.i)) from exc
         check(vm.reg_read(ar.UC_ARM_REG_PC) == STOP)
         vm.context_restore(ctx)
         self.handler = False
