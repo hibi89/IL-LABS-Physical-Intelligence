@@ -5,7 +5,7 @@
 typedef struct {
     Reader reader;
     AutoEcho echo;
-    uint16_t lut[8193];
+    uint16_t lut[PI_WORDS];
     int16_t raw[384], corrected[399];
     uint8_t hold[384];
     uint32_t buffered, offset, previous, request, tail, ended;

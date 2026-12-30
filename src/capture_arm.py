@@ -8,7 +8,6 @@ from .persist import material, inputs, advance, DONE, SOLVE, PROMOTE
 from .verify_arm import FLASH
 
 JOB = 30001
-STAGE = 23588
 
 
 class Trace:
@@ -35,7 +34,7 @@ class Trace:
 
 def push(d, i, block):
     check(len(block) == 64)
-    d.vm.mem_write(RAM + STAGE, block.tobytes())
+    d.vm.mem_write(RAM + d.ctrl + 288, block.tobytes())
     return d.request(3, JOB, i)[0]
 
 
@@ -64,11 +63,48 @@ def schedule(traces, period, producer, limit):
     return dict(peak=peak, first=first)
 
 
-def faults(image, media, snapshot, streams):
+class Compact(Buffered):
+    ctrl = 6920
+
+
+def equivalent(d, ref):
+    state = d.read(0, d.ctrl)
+    base = ref.read(0, CTRL)
+    if d.ctrl == CTRL:
+        check(state == base)
+        return
+    check(state[:24] == base[:24] and state[28:4668] == base[28:4668])
+    check(state[4674:] == base[4668 + 16386 :])
+    check(state[4668:4674] == state[4630:4634] + bytes(2))
+    check(struct.unpack_from("<I", state, 24)[0] == d.ctrl - 896 - 256)
+    check(struct.unpack_from("<I", base, 24)[0] == CTRL - 896 - 256)
+
+
+def medium(d, ref):
+    import zlib
+
+    got = d.media()
+    expected = bytearray(ref.media())
+    if d.ctrl != CTRL:
+        for start in [232, 8192 + 232]:
+            if expected[start : start + 4] == b"\xff" * 4:
+                continue
+            if struct.unpack_from("<I", expected, start + 40)[0]:
+                struct.pack_into("<I", expected, start + 40, d.ctrl - 896 - 256)
+                struct.pack_into(
+                    "<I",
+                    expected,
+                    start + 6932,
+                    zlib.crc32(expected[start : start + 6932]),
+                )
+    check(got == expected)
+
+
+def faults(image, media, snapshot, streams, board):
     raw = streams[0][0]
     for kind in ["missing", "duplicate", "full"]:
-        d = Buffered(image, media)
-        check(d.request(2, JOB)[1][2] == 128 and d.read(0, CTRL) == snapshot)
+        d = board(image, media)
+        check(d.request(2, JOB)[1][2] == 128 and d.read(0, d.ctrl) == snapshot)
         start = d.state()[7] // 64
         d.op(1, valid=(30,))
         n = 32 if kind == "full" else 1
@@ -80,24 +116,26 @@ def faults(image, media, snapshot, streams):
         for op in (1, 5, 7, 0):
             d.op(op, valid=(31,))
         check(d.request(1, JOB, 129)[0] == 31 and d.media() == media)
-        check(d.read(896, CTRL - 896) == snapshot[896:])
-    new = Buffered(image, media)
+        check(d.read(896, d.ctrl - 896) == snapshot[896:])
+    new = board(image, media)
     check(new.request(2, JOB)[0] in (0, 1))
-    check(new.read(0, CTRL) == snapshot)
+    check(new.read(0, new.ctrl) == snapshot)
     return new
 
 
-def study(image, direct, streams):
-    d = Buffered(image)
+def study(image, direct, streams, board=Buffered, detail=False):
+    d = board(image)
     ref = Board(direct)
     d.vm.mem_write(RAM + 28000, b"Y" * 4768)
     meter = Trace(d)
     traces = [[] for _ in streams]
     peaks = {}
+    totals = {}
 
     def cost(name):
         n = meter.n
         meter.n = 0
+        totals[name] = totals.get(name, 0) + n
         peaks[name] = max(peaks.get(name, 0), n)
         return n
 
@@ -139,19 +177,19 @@ def study(image, direct, streams):
         count += len(output)
         pos += 1
         advance(ref, streams)
-        check(d.read(0, CTRL) == ref.read(0, CTRL))
+        equivalent(d, ref)
         if other is not None:
             advance(other, streams)
-            check(other.read(0, CTRL) == ref.read(0, CTRL))
+            equivalent(other, ref)
         if pos % 128 == 0 or op in (SOLVE, PROMOTE, DONE) or prev in (SOLVE, PROMOTE):
             check(d.request(1, JOB, pos)[0] == ref.request(1, JOB, pos)[0] in (0, 1))
-            check(d.media() == ref.media())
+            medium(d, ref)
             saves += 1
             n = cost("save")
             if blocks:
                 blocks[-1][1] += n
             if pos == 128:
-                other = faults(image, d.media(), d.read(0, CTRL), streams)
+                other = faults(image, d.media(), d.read(0, d.ctrl), streams, board)
     check(count == 1664 and saves == 22)
     touched = next(i for i, b in enumerate(d.read(28000, 4768)) if b != 89)
     check(touched > 0)
@@ -170,6 +208,7 @@ def study(image, direct, streams):
         timings=timings,
         blocks=[len(t) for t in traces],
         traces=traces,
+        **(dict(totals=totals) if detail else {}),
     )
 
 

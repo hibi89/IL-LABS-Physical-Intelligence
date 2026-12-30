@@ -13,7 +13,7 @@ static uint16_t ratio(uint64_t n, uint32_t d, int even) {
     return (uint16_t)q;
 }
 
-int auto_calibrate(AutoEcho *s, uint16_t lut[8193], const int16_t p[128]) {
+int auto_calibrate(AutoEcho *s, uint16_t lut[PI_WORDS], const int16_t p[128]) {
     int32_t high[16], low = 0;
     for (int i=0; i<128; i++) if (p[i]<-6144 || p[i]>6144) return 2;
     for (int j=0; j<16; j++)
@@ -40,7 +40,9 @@ int auto_calibrate(AutoEcho *s, uint16_t lut[8193], const int16_t p[128]) {
     }
     uint16_t g=ratio(hl,diff,1), c=ratio((uint64_t)b*S,diff,1);
     uint16_t a=ratio((uint64_t)e*diff*S,den,1);
-#ifdef PI_FAST_TABLE
+#ifdef PI_INLINE_INVERSE
+    lut[0]=g; lut[1]=c; lut[2]=0;
+#elif defined(PI_FAST_TABLE)
     /* n is divisible by 1024. Truncating d gives an upper quotient.
        Correct it before rounding, without a 64-bit division. */
     for (uint32_t x=0; x<=8192; x++) {
@@ -61,7 +63,7 @@ int auto_calibrate(AutoEcho *s, uint16_t lut[8193], const int16_t p[128]) {
     return 0;
 }
 
-int auto_process(AutoEcho *s, const uint16_t lut[8193], const int16_t *x,
+int auto_process(AutoEcho *s, const uint16_t lut[PI_WORDS], const int16_t *x,
                  int16_t *y, uint16_t n, int retry) {
     if (s->ready!=1 || s->delay<2 || s->delay>15 || n==0 || n>64) return 3;
     EchoState work;

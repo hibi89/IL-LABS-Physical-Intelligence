@@ -96,7 +96,7 @@ int journal_boot(Runtime *r,const Record *a,const Record *b,uint32_t job,uint32_
         if(auto_calibrate(&check,s->lut,r->probe) || !equal(&check,&s->echo,sizeof(check)))
             return 13;
     } else {
-        for(unsigned i=0;i<8193;i++) s->lut[i]=0;
+        for(unsigned i=0;i<PI_WORDS;i++) s->lut[i]=0;
     }
     *cursor=in->cursor;
     return k;

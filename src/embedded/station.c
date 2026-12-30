@@ -19,7 +19,11 @@ static int fit_cut(Input *s, int start, int end) {
     uint64_t best=UINT64_MAX,prefix=0;
     for (int j=start;j<end;j++) {
         int v=s->raw[j];
+#ifdef PI_INLINE_INVERSE
+        mag[j-start]=restored_value(s->lut,v);
+#else
         mag[j-start]=v<0?-(int)s->lut[-v]:s->lut[v];
+#endif
     }
     for (int cut=start;cut<=end;cut++) {
         int32_t buf[15];

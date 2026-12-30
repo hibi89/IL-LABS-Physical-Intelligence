@@ -13,6 +13,8 @@ CANARY = b"\x59" * 64
 
 
 class Board(Device):
+    ctrl = CTRL
+
     def __init__(self, image, memory=None):
         super().__init__(image)
         self.vm.mem_map(MEDIA, SLOT * 2)
@@ -25,15 +27,16 @@ class Board(Device):
     def request(self, action, job, cursor=0, stop=0, mode=0):
         vm = self.vm
         vm.mem_write(
-            RAM + CTRL, struct.pack("<8I", action, job, cursor, 0, stop, mode, 0, 0)
+            RAM + self.ctrl,
+            struct.pack("<8I", action, job, cursor, 0, stop, mode, 0, 0),
         )
         vm.reg_write(ar.UC_ARM_REG_R0, RAM)
         vm.reg_write(ar.UC_ARM_REG_SP, RAM + 32768)
         vm.reg_write(ar.UC_ARM_REG_LR, STOP | 1)
         vm.emu_start(self.pc, STOP, count=15000000)
         check(vm.reg_read(ar.UC_ARM_REG_PC) == STOP and self.read(30300, 64) == CANARY)
-        result = struct.unpack("<8I", self.read(CTRL, 32))
-        vm.mem_write(RAM + CTRL, bytes(32))
+        result = struct.unpack("<8I", self.read(self.ctrl, 32))
+        vm.mem_write(RAM + self.ctrl, bytes(32))
         return vm.reg_read(ar.UC_ARM_REG_R0), result
 
 

@@ -11,7 +11,7 @@ typedef struct {
 #else
 typedef struct { Runtime r; Request q; Scratch scratch; } Test;
 #endif
-_Static_assert(sizeof(Test)<=30300 && offsetof(Test,q)==23300,"RAM");
+_Static_assert(sizeof(Test)<=30300 && offsetof(Test,q)==6914+2*PI_WORDS,"RAM");
 #define STORE ((uint8_t*)0x60000000u)
 
 static unsigned available(Request *q,unsigned n) {
