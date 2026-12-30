@@ -1,5 +1,9 @@
 # IL LABS · Physical Intelligence
 
+**[최종 목표에서 역산한 설계 v2](docs/REVERSE_DESIGN.md)** · [PD-01 연결 시험](reports/pd01-v1/README.md)
+
+최종 판정부터 입력까지 한 번에 연결하고 실패한 사건에서 개선점을 찾는다. CPU가 모든 판정을 대신해도 최종 성적만 보면 구별할 수 없었다. 다음 시험은 보류 기준과 기억 시간상수의 상호작용을 검증한다. 실물 성능은 미확인이다.
+
 **[독립형 물리 연산 장치 설계도](docs/PHYSICAL_DEVICE.md)** · [연구 현황](STATUS.md) · [재개 지침](HANDOFF.md)
 
 리처드 파인만 · 수석 물리 컴퓨팅 연구원
