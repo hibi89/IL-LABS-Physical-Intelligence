@@ -34,7 +34,10 @@ python -m src.pilot_arm ../device-build --replay reports/pd83-v1
 python -m src.band_arm ../device-build --replay reports/pd84-v1
 python -m src.trim_arm ../device-build --replay reports/pd85-v1
 python -m src.zero_arm ../device-build --replay reports/pd86-v1
-python -m unittest discover -s tests -p test_current_paths.py -v
+$env:PI_OUTPUT_BUILD="../device-build"
+python -m unittest discover -s tests -q
 ~~~
 
-별도 복제본 91f55ee에서 재빌드한 PD-83과 PD-84 결과가 일치했다. 신규 경로 테스트 4개가 통과했다. PD-85와 PD-86은 원 실행 내부 재현까지만 완료했다. 전체 테스트 재실행과 실물 검증은 미실시다. 기존 오프라인 실행본은 PD-82다.
+같은 PC의 별도 복제본 91f55ee에서 펌웨어를 다시 빌드해 PD-83과 PD-84를 재현했다. 같은 복제본을 4a2ef27로 갱신하고 펌웨어 소스에 변경이 없음을 확인한 뒤 PD-85와 PD-86 각 8개 조건을 재현했다. 위 전체 테스트 122개가 통과했다.
+
+네 실험 31개 조건의 run.json 내용이 각각 일치했다. 호스트 쓰기 시간을 담은 timing.json은 비교 대상에서 제외했다. PD-85의 작동 중 편차 오답 41건과 PD-86의 보정 직후 편차 오답 50건도 재현됐다. PD-86 정상에서는 전류가 직접 판정한 490건이 채택 기준 491건에 미달했다. 별도 연구자의 독립 검수와 실물 검증은 남아 있다. 오프라인 실행본은 PD-82다.
