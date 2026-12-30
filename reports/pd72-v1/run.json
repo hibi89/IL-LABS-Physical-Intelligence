@@ -1,0 +1,38 @@
+{
+  "sha256": "04fc351ba87deb405bd1812822b0690072f63e4c4292eb61661f9966b6d4a353",
+  "size": 324351,
+  "timed": {
+    "end": [
+      4,
+      3,
+      2059,
+      1
+    ],
+    "fixed": false,
+    "model_match": true,
+    "observation_errors": 0,
+    "observations": 505,
+    "passed": true,
+    "row_errors": 0,
+    "rows": 1664,
+    "storage_match": true,
+    "winner_errors": 0
+  },
+  "fixed": {
+    "end": [
+      4,
+      3,
+      2059,
+      1
+    ],
+    "fixed": true,
+    "model_match": true,
+    "observation_errors": 5,
+    "observations": 505,
+    "passed": false,
+    "row_errors": 5,
+    "rows": 1664,
+    "storage_match": true,
+    "winner_errors": 1
+  }
+}
