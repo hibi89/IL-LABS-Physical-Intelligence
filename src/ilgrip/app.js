@@ -174,7 +174,7 @@ function render() {
   $("params").textContent = specs
     .map(([k, name, u]) => T(name) + " " + fmt(p[k]) + " " + u)
     .join(" · ");
-  $("forceVal").textContent = p.force + " N";
+  $("forceVal").innerHTML = p.force + " <span>N</span>";
   $("metrics").innerHTML = ["미끄럼|Slip", "이탈|Detach", "압력 초과|Pressure"]
     .map(
       (s, i) =>
@@ -187,8 +187,12 @@ function render() {
         "</b></div>",
     )
     .join("");
+  Array.from($("metrics").children).forEach((el, i) => {
+    const value = [a.probability.slip, a.probability.drop, a.probability.press][i];
+    el.style.setProperty("--ratio", value * 100 + "%");
+  });
   $("candidate").innerHTML = b
-    ? "<em>" + fmt(b.F) + " N</em>"
+    ? "<em>" + fmt(b.F) + " <span>N</span></em>"
     : "<b>" + T("조건 충족 후보 없음|No passing force") + "</b>";
   $("note").textContent =
     T("미끄럼 또는 압력 초과 |Slip or excess pressure ") +
@@ -206,7 +210,7 @@ function render() {
   $("legend").innerHTML =
     '<span style="color:#a85a09">━ ' +
     T("미끄럼|Slip") +
-    '</span>　<span style="color:#c33360">━ ' +
+    '</span>　<span style="color:#755597">━ ' +
     T("압력 초과|Overpressure") +
     "</span>　┆ " +
     T("현재|Current") +

@@ -46,7 +46,7 @@ function settings(input) {
   if (p.force > p.max) throw Error("force");
   if (
     p.step > p.max ||
-    Math.abs(p.step * 100 - Math.round(p.step * 100)) > 1e-8
+    p.step !== Math.round(p.step * 100) / 100
   )
     throw Error("step");
   return p;
@@ -207,15 +207,17 @@ function analyze(input) {
     coeff[j] = (mu * k) / m;
     pressure[j] = (500 * k) / p.area;
   }
+  const fixed = !p.df && !p.dm && !p.du;
   function run(F) {
+    const probability = risk.evaluate(F);
     let slip = 0,
       press = 0,
       fail = 0,
       drop = 0;
     for (let j = 0; j < 10000; j++) {
       const capacity = coeff[j] * F;
-      const a = capacity * init < load - 1e-12,
-        b = pressure[j] * F > p.cap + 1e-10;
+      const a = fixed ? Boolean(probability.slip) : capacity * init < load - 1e-12,
+        b = !p.df ? Boolean(probability.press) : pressure[j] * F > p.cap + 1e-10;
       slip += a;
       press += b;
       fail += a || b;
@@ -223,7 +225,7 @@ function analyze(input) {
     }
     return {
       F,
-      probability: risk.evaluate(F),
+      probability,
       slip,
       press,
       fail,

@@ -32,8 +32,8 @@ function plot() {
   }
   c.lineWidth = 2.6;
   for (const [key, color] of [
-    ["slip", "#dc821e"],
-    ["press", "#ce4370"],
+    ["slip", "#ea752c"],
+    ["press", "#866cad"],
   ]) {
     c.strokeStyle = color;
     c.beginPath();
@@ -81,7 +81,7 @@ function draw(){
  s=Math.min((base-45)/235,w/(small?232:301))*zoomRig,
  cy=(base+45)/2+s*(10+(29+(0.5-f.ratio)*22)/Math.max(1,zoomRig)**2),co=Math.cos(yaw),si=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
  const pt=(x,y,z)=>[mid+s*(co*x-si*z),cy-s*(ct*y-st*(si*x+co*z))];
- const accent=f.detached?'#ff846e':f.slip>.00001?'#ffc067':'#5df0d2',white='#eff8ff',muted='#a1bccf';
+ const accent=f.detached?'#ff846e':f.slip>.00001?'#ffc067':'#93ddd2',white='#eff8ff',muted='#c1c6d1';
  $('clock').textContent=f.t.toFixed(4)+' s';
  $('state').textContent=f.detached?T('공칭 이탈|Detached'):f.slip>.00001?T('상대 이동 |Slip ')+f.slip.toFixed(2)+' mm':T('공칭 유지|Nominal hold');
  $('state').style.color=accent;
@@ -116,31 +116,31 @@ function draw(){
  if(!f.detached)for(let i of [-1,1])line(...pt(47*i,24-f.down,Math.sign(co)*30),...pt(47*i,0,Math.sign(co)*30),'#25100080',3);
  jaw(si>0?1:-1);if(st>=0)top();
  }
- rect(0,0,w,40,'#0c1925');
- rect(0,small?h-116:h-38,w,small?116:38,'#0c1925');
+ rect(0,0,w,40,'#191c21');
+ rect(0,small?h-116:h-38,w,small?116:38,'#191c21');
  if(!small&&w>=625&&h>350&&zoomRig<1.35){
  const x=25,y=h/2-62,H=124;
  text(x,y-15,T("상승 · mm|Lift · mm"),muted,11);
  for(let i=0;i<=16;i++)line(x,y+i*H/16,x+(i%4?5:12),y+i*H/16,"#65859c");
  const y0=y+H*(1-f.ratio);
- line(x+17,y+H,x+17,y0,"#61eed1",2);
- line(x,y0,x+25,y0,"#61eed1",2);
+ line(x+17,y+H,x+17,y0,"#ffa666",2);
+ line(x,y0,x+25,y0,"#ffa666",2);
  text(x+32,y0+4,f.lift.toFixed(2),white,12);
  }
  if(!f.detached&&Math.abs(co)>.45&&zoomRig<=1.45){
  for(let i of [-1,1]){
  let [x,y]=pt(i*96,12-f.down/2,0),dir=i*Math.sign(co);
  if(x<28||x>w-28||(!small&&x>w-157))continue;
- line(x,y,x+dir*22,y,'#5ef6db',2);for(let k of [-1,1])line(x,y,x+dir*6,y+k*4,'#5ef6db',2)
+ line(x,y,x+dir*22,y,'#ffa666',2);for(let k of [-1,1])line(x,y,x+dir*6,y+k*4,'#ffa666',2)
  }}
  // Calibrated orthogonal gauge independent of orbit
  if(zoomRig<=1.45||small){
  const X=small?10:w-152,Y=small?h-110:h/2-115,W=small?w-20:136,H=small?65:206;
- rect(X,Y,W,H,'#071520cf',8);
+ rect(X,Y,W,H,'#171a20dc',8);
  const A=X+(small?W*.34:30),B=Y+(small?12:54),L=small?41:113,frac=Math.min(1,f.slip/f.travel);
  text(X+12,Y+20,T('상대 이동|Slip'),muted,11);
  text(X+12,Y+(small?46:41),f.slip.toFixed(2)+' mm',accent,small?12:17,'left',700);
- rect(A-4,B,21,L,'#314553',2);
+ rect(A-4,B,21,L,'#414954',2);
  for(let n=0;n<=12;n++)line(A-3,B+n*L/12,A+(n%3?4:12),B+n*L/12,n?muted:'#62e5d0',n?1:2);
  text(A+48,B+4,'0',muted,11);
  text(A+48,B+L+4,fmt(f.travel)+'',muted,11);
@@ -153,7 +153,7 @@ function draw(){
  rect(w-192,48,180,30,"#081721",6);
  text(w-22,68,label+"   "+f.slip.toFixed(2)+" mm",accent,13,"right",700);
  }
- line(14,h-36,w-14,h-36,'#476072');
+ line(14,h-36,w-14,h-36,'#45494f');
  text(14,h-14,T('상승 |Lift ')+f.lift.toFixed(2)+' mm',white,small?11:13);
  text(w-14,h-14,(f.detached?T('한쪽 설정 |Jaw setting '):T('한쪽 힘 |Per jaw '))+f.force.toFixed(2)+' N',white,small?11:13,'right');
  if(w>580)text(w/2,h-14,(paintRig?'':'2D  ·  ')+T('드래그 회전   /   휠 확대|Drag to orbit   /   Scroll to zoom'),muted,11,'center');

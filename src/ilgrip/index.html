@@ -774,11 +774,119 @@
 #rate{min-width:39px}
 #clock{font-size:11px}
 }
+      @media screen {
+        :root {--ink:#20242a;--muted:#636973;--line:#e2e3e4;--accent:#ff702e}
+        body {font:14px/1.5 "Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.02em;color:var(--ink);background:#f5f5f3;font-variant-numeric:tabular-nums}
+        input,select,button {font-family:inherit;color:inherit;letter-spacing:inherit}
+        header {background:white;color:var(--ink);border-bottom:1px solid var(--line);padding:14px 3%;gap:16px}
+        header strong {display:flex;align-items:center;font:800 22px "Segoe UI",sans-serif;letter-spacing:-.06em}
+        header strong svg {margin-right:10px}
+        header strong i {color:inherit;margin-left:4px}
+        header span,.eyebrow {font:600 11px Consolas,monospace;letter-spacing:.12em;color:var(--muted)}
+        header span {border-left:1px solid #ddd;padding:4px 0 4px 16px}
+        button,input:not([type=range]),select {border:1px solid var(--line);border-radius:9px}
+        button {transition:background .15s,box-shadow .15s;font-weight:550}
+        nav {gap:5px}
+        header button {background:white;border-color:transparent;color:#45484d;font-size:13px;padding:9px 12px}
+        header #csv {border-color:var(--line)}
+        header .go,button.go {background:var(--ink);color:white;border:none}
+        button:enabled:hover {box-shadow:0 2px 6px #20212419;filter:brightness(.96)}
+        main {padding-top:24px}
+        main>.bar:first-child {margin:0 0 21px}
+        h1 {font-size:clamp(24px,2vw,32px);font-weight:700;letter-spacing:-.055em;line-height:1.28}
+        .eyebrow {color:#9a4319;display:flex;align-items:center;gap:7px;margin-bottom:5px}
+        .eyebrow:before {content:"";width:18px;height:3px;background:var(--accent)}
+        #job {background:white;padding:9px 13px;font-size:13px;width:190px}
+        #status:empty {display:none}
+        .tools {gap:6px;margin:18px 0}
+        .tools button {font-size:13px;padding:9px 12px;color:#393e46}
+        section,aside,article {border:1px solid var(--line);box-shadow:0 3px 7px #272a3005;border-radius:18px;padding:20px}
+        h2 {font-weight:700;letter-spacing:-.03em}
+        #load:before,#save:before,#help:before,#lang:before,#pdf:before,#reset:before,#goTools:before {content:"";display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:6px;background:currentColor;mask-size:contain}
+        #load:before {mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none' d='M3 18V5h7l2 3h9v3M3 18l3-7h16l-3 8H3Z'/%3E%3C/svg%3E")}
+        #save:before {mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none' d='M4 4h13l3 3v13H4ZM8 4v6h8V4M8 20v-6h8v6'/%3E%3C/svg%3E")}
+        #help:before {mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none' d='M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'/%3E%3C/svg%3E")}
+        #lang:before {mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none' d='M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20'/%3E%3C/svg%3E")}
+        #pdf:before {mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none' d='M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'/%3E%3C/svg%3E")}
+        #reset:before {mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none' d='M4 4v6h6M4 10a8 8 0 1 1 1 7'/%3E%3C/svg%3E")}
+        #goTools:before {mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none' d='M3 6h5m4 0h9M3 18h10m4 0h4M8 3h4v6H8ZM13 15h4v6h-4Z'/%3E%3C/svg%3E")}
+        #goTools {border:1px solid var(--line);background:white;padding:8px 12px;border-radius:9px;text-decoration:none;color:var(--ink);font-size:13px}
+        #study aside {align-self:stretch}
+        #workbench {scroll-margin-top:16px}
+        #reset {padding:4px 8px;background:#f5f5f3;border:none;color:#575c64;font-size:12px}
+        #preset {background:#fff5ed;color:#8e4015;border:1px solid #ffe0c9;font-weight:650;padding:9px 12px}
+        #fields label,#extra label {color:#42474e;font-size:13px;margin:7px 0}
+        #form input {background:#f4f5f6;border-color:transparent;color:#1d2228;font:600 14px "Segoe UI",sans-serif;width:38%;padding:5px 9px}
+        #form input:focus {background:white}
+        #advanced {font-size:13px;color:var(--muted);margin:14px 0}
+        #form .go,#apply {padding:12px;border-radius:10px;font-size:14px}
+        #form .go {background:#ff803d;color:#211608}
+        #form .go:after,#apply:after {content:" →";margin-left:6px}
+        .stage {padding:0;background:#191c21;border:1px solid #202328;box-shadow:0 7px 16px #24283414}
+        .stage .rig {background:linear-gradient(90deg,#ffffff08 1px,transparent 1px) center/38px 38px,linear-gradient(#ffffff08 1px,transparent 1px) center/38px 38px,radial-gradient(ellipse at 47% 41%,#51555e,#2c3037 54%,#191c21 95%)}
+        .stage .bar {background:none;top:12px;left:16px;right:16px}
+        .stage .bar h2 {font-weight:550;color:#fff}
+        .stage .bar h2:before {content:"";display:inline-block;border-radius:50%;background:#ff914f;width:7px;height:7px;margin:0 9px 2px 0}
+        .stage .row {background:#25292f;padding:12px 16px}
+        .stage button,.stage #inspectPad {background:#353a42;border-color:#494e57;color:white;font-weight:500;border-radius:8px}
+        .stage #inspectPad {background:#1e2228bf}
+        .stage #play {background:white;color:#1e2125;border:none;border-radius:50%;width:36px;height:36px;padding:0}
+        #progress {accent-color:#ff955a}
+        .stage small {color:#bcc0c7;padding:10px 16px;font-size:11px}
+        #forceVal,#candidate em {display:block;color:var(--ink);font:650 42px/1.2 "Segoe UI",sans-serif;letter-spacing:-.055em;margin:4px 0 14px}
+        #forceVal span,#candidate em span {font:500 20px "Segoe UI";color:#797f86}
+        article h2 {font-size:15px;color:#545a62;font-weight:600}
+        article hr {margin:20px 0;border-color:var(--line)}
+        .metrics {gap:12px}
+        .metrics div {padding:0;border:none;--tone:#ea752c}
+        .metrics div:nth-child(2) {--tone:#7687a7}
+        .metrics div:last-child {--tone:#866cad}
+        .metrics b {font-size:clamp(15px,1.28vw,20px);font-weight:650;letter-spacing:-.035em}
+        .metrics small {font-size:12px;color:var(--muted)}
+        .metrics div:after {content:"";display:block;height:4px;background:linear-gradient(to right,var(--tone) var(--ratio),#ececee var(--ratio));margin-top:7px;border-radius:4px}
+        #candidate em {color:#aa470f;margin-bottom:5px}
+        #interval {margin:4px 0;color:#565c63}
+        #windowGauge {padding:12px 2px 0}
+        .rail {position:relative;border-radius:4px;height:12px;background:repeating-linear-gradient(90deg,#d7dade 0 2px,transparent 2px 5px)}
+        .rail div {position:absolute;left:var(--start);width:var(--size);min-width:2px;height:100%;border-radius:3px;background:#ff833f}
+        .rail:after {content:"";position:absolute;left:var(--current);top:-5px;transform:translateX(-50%);width:4px;height:18px;border:2px solid white;border-radius:4px;background:#17202a}
+        #gaugeCaption {font-size:12px;color:#50565d;margin-top:10px}
+        body.pending #windowGauge {display:none}
+        article .hint {background:#f6f6f5;color:#34383f;font-size:13px;margin:16px 0;padding:13px;border-radius:10px}
+        #nominal {color:#646973;font-size:12px;margin:12px 0 0}
+        #legend {font-size:13px}
+        .plot .bar {margin-bottom:20px}
+        @media(min-width:1121px){
+          .layout {grid-template-columns:clamp(250px,19vw,290px) minmax(340px,1fr) clamp(290px,23vw,342px);gap:18px}
+          #bench,#batch {margin-left:9px}
+          .stage .rig canvas {height:clamp(467px,35vw,560px)}
+          #study article {align-self:stretch;display:flex;flex-direction:column}
+          #study article #apply {margin-top:auto}
+          .plot {grid-column:1/-1}
+          #study aside {grid-row:1}
+        }
+        @media(max-width:720px){
+          .stage {order:-1}
+          #study aside {align-self:auto}
+          header {gap:9px;padding:12px}
+          nav {margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px 3px}
+          header button {font-size:12px;padding:8px 1px;background:#f5f5f3;white-space:normal}
+          main {padding-top:16px}
+          #job {width:145px}
+          .stage .bar {left:9px;right:9px}
+          .stage .row {padding:9px}
+        }
+      }
+      @media print {#goTools,#windowGauge,header strong svg,.eyebrow {display:none}}
 </style></head>
   <body>
     <header>
-      <strong>IL <i>GRIP</i></strong>
-      <span>1.0 R1 &nbsp; / &nbsp; DESIGN REVIEW</span>
+      <strong><svg aria-hidden="true" viewBox="0 0 36 36" width="32" height="32">
+        <path d="M15 5H5v18l4 4M21 5h10v18l-4 4" fill="none" stroke="#1d2229" stroke-width="4"/>
+        <path fill="#ff7428" d="m18 14 7 4v8l-7 4-7-4v-8z"/>
+        <path d="m11 18 7 4 7-4m-7 4v8" stroke="#132b3d" fill="none"/>
+      </svg>IL <i>GRIP</i></strong>
+      <span>1.0 R1 &nbsp; / &nbsp; PREVIEW</span>
       <nav>
         <button id="load" data-t="프로젝트 열기|Open"></button
         ><button id="save" data-t="저장|Save"></button
@@ -796,25 +904,17 @@
     <main>
       <div class="bar">
         <div class="row">
-          <h1 data-t="수직 이송 파지 분석|Vertical lift study"></h1>
+          <div><div class="eyebrow">GRIP ANALYSIS</div><h1 data-t="수직 이송 파지 분석|Vertical lift study"></h1></div>
           <input id="job" maxlength="56" aria-label="검토명 / Study" /><span
             id="sku"
           ></span
           ><span class="print" id="identity"></span>
         </div>
-        <small
+        <div class="row"><small
           data-t="평행 집게 · 강체 1개 · 설계 검토용|Parallel jaws · One rigid body · Design study"
-        ></small>
+        ></small><a href="#workbench" id="goTools" data-t="비교 도구|Compare tools"></a></div>
       </div>
-      <div class="row tools">
-        <button id="cert" data-t="엔진 자가검사|Engine check"></button>
-        <button id="pin" data-t="비교 기준 저장|Pin baseline"></button
-        ><button id="restore" data-t="기준 복원|Restore baseline"></button
-        ><button id="bench" data-t="시험 CSV 대조|Evaluate CSV"></button
-        ><button id="template" data-t="양식 받기|Template"></button
-        ><button id="batch" data-t="품목 일괄 비교|Batch study"></button
-        ><button id="sample" data-t="품목 예시|Sample items"></button
-        ><input hidden id="items" type="file" accept=".csv" /><span
+      <span
           id="status"
           role="status"
         ></span>
@@ -922,6 +1022,10 @@
           <h2 data-t="중심 파지 최소 후보|Centred minimum"></h2>
           <div id="candidate"></div>
           <p id="interval"></p>
+          <div id="windowGauge" hidden>
+            <div class="rail" aria-hidden="true"><div></div></div>
+            <div id="gaugeCaption"></div>
+          </div>
           <div class="hint" id="note"></div>
           <button
             class="wide go"
@@ -941,6 +1045,15 @@
           <p id="legend"></p>
         </section>
       </div>
+      <div class="row tools" id="workbench">
+        <button id="cert" data-t="엔진 자가검사|Engine check"></button>
+        <button id="pin" data-t="비교 기준 저장|Pin baseline"></button
+        ><button id="restore" data-t="기준 복원|Restore baseline"></button
+        ><button id="bench" data-t="시험 CSV 대조|Evaluate CSV"></button
+        ><button id="template" data-t="양식 받기|Template"></button
+        ><button id="batch" data-t="품목 일괄 비교|Batch study"></button
+        ><button id="sample" data-t="품목 예시|Sample items"></button
+        ><input hidden id="items" type="file" accept=".csv" /></div>
       <section id="compare">
         <h2 data-t="설정 비교|Compare settings"></h2>
         <div id="table"></div>

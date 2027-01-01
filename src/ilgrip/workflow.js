@@ -82,6 +82,22 @@ function review() {
             "압력 한도와 마찰 조건이 충돌합니다.|Friction and pressure constraints conflict.",
           )
         : T("악력 설정 간격을 줄이세요.|Reduce the command step.");
+  const gauge = $("windowGauge");
+  gauge.hidden = !r.best;
+  if (r.best) {
+    const pct = n => (100 * n / p.max) + "%";
+    gauge.style.setProperty("--start", pct(r.first));
+    gauge.style.setProperty("--size", pct(r.last - r.first));
+    gauge.style.setProperty("--current", pct(p.force));
+    const cents = Math.round(p.force * 100);
+    const aligned = p.force === cents / 100 && cents % Math.round(p.step * 100) === 0;
+    const state = p.force < r.first ? T("하한 미만|Below range")
+      : p.force > r.last ? T("상한 초과|Above range")
+      : !aligned ? T("설정 간격 불일치|Off step")
+      : T("구간 내|In range");
+    $("gaugeCaption").textContent = T("중심 파지 기준 · 현재 |Centred · ") + state
+      + "  /  0–" + p.max + " N";
+  }
   $("nominal").textContent =
     T("공칭 하한 |Nominal minimum ") +
     fmt(r.min) +

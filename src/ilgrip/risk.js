@@ -1,7 +1,7 @@
 "use strict";
 // Integer scaling of the supplied decimal values, including scientific notation.
 // At exact grid boundaries an epsilon can admit an infeasible command.
-function gridBounds(p, width = 1, offset = 0) {
+function gridBounds(p, width = 1, offset = 0, testForce = null) {
   const fields = [
     p.mass,
     p.acc,
@@ -16,6 +16,7 @@ function gridBounds(p, width = 1, offset = 0) {
     p.max,
     width,
     Math.abs(offset),
+    testForce ?? 0,
   ];
   const parts = fields.map((x) => {
     const [s, e = "0"] = String(x).split("e");
@@ -27,7 +28,7 @@ function gridBounds(p, width = 1, offset = 0) {
   const d = Math.max(2, ...parts.map((x) => x[1])),
     S = 10n ** BigInt(d),
     H = 100n * S;
-  const [m, a, dm, u, k, q, du, df, A, P, M, w, e] = parts.map(
+  const [m, a, dm, u, k, q, du, df, A, P, M, w, e, f] = parts.map(
     ([n, j]) => n * 10n ** BigInt(d - j),
   );
   const c = BigInt(Math.round(p.step * 100));
@@ -35,6 +36,11 @@ function gridBounds(p, width = 1, offset = 0) {
   const num =
     m * ((981n * S) / 100n + a) * (H + dm) * H * H * (w + 2n * e) * 100n;
   const den = u * k * q * (H - du) * (H - df) * w * c;
+  // Compare without rounding to a command when the force has no uncertainty.
+  if (testForce !== null) return {
+    press: +(500n * f * k > P * A),
+    slip: +(f * den * 100n < num * c * S),
+  };
   const first = (num + den - 1n) / den;
   const drive = (M * 100n) / (S * c);
   const press = (P * A * H * 100n) / (S * 500n * k * (H + df) * c);
@@ -119,12 +125,13 @@ function riskModel(p, engine) {
     return clamp(sum / (k1 - k0));
   }
   function evaluate(F) {
+    const exact = p.df === 0 ? gridBounds(p, 1, 0, F) : null;
     const cut = (p.cap * p.area) / (500 * F);
     const press =
       k0 === k1
-        ? +((500 * F * k0) / p.area > p.cap + 1e-10)
+        ? exact?.press ?? +((500 * F * k0) / p.area > p.cap)
         : clamp((k1 - cut) / (k1 - k0));
-    const slip = integrate(F, slipLimit, k1);
+    const slip = exact && !p.dm && !p.du ? exact.slip : integrate(F, slipLimit, k1);
     const drop = Math.min(slip, integrate(F, dropLimit, k1));
     const fail =
       press === 1
