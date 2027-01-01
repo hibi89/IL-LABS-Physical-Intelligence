@@ -18,6 +18,7 @@ const p = {
 };
 const a = readBench(sample, p);
 assert.equal(a.n, 3);
+assert.deepEqual(readBench(sample.replace(/\r?\n/g, "\r\n"), p), a);
 assert.equal(a.dropMiss, 1);
 assert.equal(a.slipErrors, 1);
 assert.deepEqual(a.p, readBench(sample.replace("21.6,0.46", "20.5,0.33"), p).p);
@@ -25,7 +26,7 @@ for (const bad of [
   sample.replace("example6", "example1"),
   sample.replace("0.34", ""),
   sample.replace("fit", "no"),
-  sample.replace("0,0\n", "0,1\n"),
+  sample.replace(/,0,0$/m, ",0,1"),
 ])
   assert.throws(() => readBench(bad, p));
 const file = { version: "IL-GRIP-02", p: a.p, baseline: null };
