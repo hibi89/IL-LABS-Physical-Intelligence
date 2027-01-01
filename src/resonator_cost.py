@@ -25,12 +25,12 @@ def timed(f, args):
     return rc, median(times)
 
 
-def study(path):
+def study(path, start_seed=8701):
     lib = ct.CDLL(str(path.resolve()))
     lib.filter_stream.argtypes = [ct.c_int] * 3 + [ct.c_void_p] * 3
     lib.bench.argtypes = lib.filter_stream.argtypes + [ct.c_void_p] * 3
     results, times = {}, {}
-    for seed in range(8701, 8706):
+    for seed in range(start_seed, start_seed + 5):
         for single in (False, True):
             x, labels, measure = ft.trial(seed, single, "unknown")
             x = np.asarray(x)
@@ -134,12 +134,13 @@ def energy(m, r, t, power=1):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--start-seed", type=int, default=8701)
     parser.add_argument("dll", type=Path)
     g = parser.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
     a = parser.parse_args()
-    r, t = study(a.dll)
+    r, t = study(a.dll, a.start_seed)
     if a.out:
         ft.save(a.out, r, t)
     else:
