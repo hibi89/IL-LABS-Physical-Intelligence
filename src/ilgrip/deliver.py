@@ -10,7 +10,7 @@ out = Path(sys.argv[1]).resolve()
 guide = (src / "Guide.txt").read_text(encoding="utf8")
 parts = re.split(r"(?m)^(?=0[1-7]  )", guide)
 assert len(parts) == 8
-style = """@page{size:A4;margin:17mm 18mm}body{margin:0;font-family:'Malgun Gothic',sans-serif;color:#152d40;line-height:1.7;font-size:14px}article{break-after:page}article:last-child{break-after:auto}header{border-bottom:2px solid #007768;padding-bottom:9px;font-weight:bold;color:#007768}span{float:right}h1{margin:18px 0 6px;font-size:25px}h2{font-size:19px;margin:17px 0 6px}p{margin:6px 0;overflow-wrap:anywhere}aside{padding:12px 16px;background:#e9f7f4;border-left:4px solid #007768}b{color:#007768}"""
+style = """@page{size:A4;margin:17mm 18mm}body{margin:0;font-family:'Malgun Gothic',sans-serif;color:#20242a;line-height:1.7;font-size:14px}article{break-after:page}article:last-child{break-after:auto}header{border-bottom:2px solid #ff702e;padding-bottom:9px;font-weight:bold;color:#ba430e}span{float:right}h1{margin:18px 0 6px;font-size:25px}h2{font-size:19px;margin:17px 0 6px}p{margin:6px 0;overflow-wrap:anywhere}aside{padding:12px 16px;background:#fff3e9;border-left:4px solid #ba430e}b{color:#ba430e}"""
 
 
 def section(i):
@@ -41,7 +41,7 @@ with sync_playwright() as api:
         + style
         + "</style>"
         + "".join(
-            f"<article><header>IL GRIP　 /　 DESIGN REVIEW 1.0<span>{i}　/　4</span></header>{v}</article>"
+            f"<article><header>IL GRIP　 /　 DESIGN REVIEW 1.0 R2<span>{i}　/　4</span></header>{v}</article>"
             for i, v in enumerate(pages, 1)
         )
     )
@@ -54,16 +54,16 @@ with pymupdf.open(out / "Guide.pdf") as d:
         for k, pg in zip(["이용자 설명서", "마찰", "CSV", "문제 해결"], d)
     )
 
-intro = """IL GRIP 1.0 R1  |  설계 검토용
+intro = """IL GRIP 1.0 R2  |  설계 검토용
 ZIP 전체를 먼저 풀어 주세요. IL-GRIP.html을 Chrome 또는 Edge로 열면 바로 사용할 수 있습니다.
 설치는 선택입니다. 인터넷 연결이나 계정, Python이 필요하지 않습니다.
 
 1. 엔진 자가검사를 눌러 10개 예제의 결과를 확인합니다.
-2. 포장 상자 예시에서 15 N과 균형 후보 24.3 N을 비교합니다.
+2. 포장 상자 예시에서 검은 표식(15 N)과 주황색 중심 파지 구간(20.4~28.9 N)을 확인하고 균형 후보 24.3 N과 비교합니다.
 3. 01_입력양식의 Items.csv를 품목 일괄 비교로 불러오세요. 6개 중 4개가 가능하고 설정은 2종입니다.
 4. 단일 PDF와 목록 PDF를 구분해 A4로 저장하세요. 더 자세한 사용법은 이용자 설명서.pdf에 있습니다.
 
-R1은 기존 1.0과 별도로 설치됩니다. 시작 메뉴에서 IL GRIP 1.0 R1을 여세요.
+R2는 기존 1.0 및 R1과 별도로 설치됩니다. 시작 메뉴에서 IL GRIP 1.0 R2를 여세요.
 접촉부 확대와 0.25×로 미끄러짐을 살펴보세요. WebGL2를 쓸 수 없으면 2D로 전환됩니다.
 형상과 축척은 설명용이며 이탈 후 낙하는 연출입니다. 기존 프로젝트 JSON을 그대로 열 수 있습니다.
 

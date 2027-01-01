@@ -54,6 +54,36 @@ def walkthrough(browser, dest, channel):
         ),
     )
     page.goto((dest / "IL-GRIP.html").as_uri())
+    assert "1.0 R2" in page.title()
+    assert page.is_visible("#windowGauge")
+    assert "하한 미만" in page.inner_text("#gaugeCaption")
+    # Approved Picasso layout and gauge for the 15 N carton study.
+    assert page.evaluate("""() => {
+        const bar = document.querySelector("#windowGauge .rail");
+        const band = bar.firstElementChild;
+        const style = getComputedStyle(bar);
+        const control = document.querySelector("#form").getBoundingClientRect();
+        const stage = document.querySelector(".stage").getBoundingClientRect();
+        return control.right <= stage.left && stage.right <= bar.getBoundingClientRect().left
+            && getComputedStyle(band).backgroundColor === "rgb(255, 131, 63)"
+            && getComputedStyle(bar, "::after").backgroundColor === "rgb(23, 32, 42)"
+            && Math.abs(parseFloat(style.getPropertyValue("--start")) - 40.8) < 1e-6
+            && Math.abs(parseFloat(style.getPropertyValue("--size")) - 17) < 1e-6
+            && Math.abs(parseFloat(style.getPropertyValue("--current")) - 30) < 1e-6
+            && document.querySelectorAll("#metrics > div").length === 3;
+    }""")
+    for lang in ("ko", "en"):
+        for w in (320, 390, 768, 1024, 1280, 1600):
+            page.set_viewport_size({"width": w, "height": 860})
+            assert page.evaluate("document.body.scrollWidth <= innerWidth"), (lang,w)
+            if w == 390 and lang == "ko":
+                page.screenshot(path=out / (channel + "-mobile.png"), full_page=True)
+        page.click("#lang")
+    page.set_viewport_size({"width": 1280, "height": 720})
+    for value, state in (("24.35","설정 간격 불일치"), ("24.3","구간 내"), ("30","상한 초과"), ("15","하한 미만")):
+        page.fill("#force",value)
+        page.click("#form button[type=submit], #form button.go")
+        assert state in page.inner_text("#gaugeCaption"), value
     page.click("#cert")
     assert "10 / 10" in page.inner_text("#checks")
     page.click("#closeCheck")

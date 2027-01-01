@@ -1,5 +1,7 @@
 # IL GRIP 1.0 · 수직 이송 설계 검토판
 
+[현행 IL GRIP 1.0 R2 · 판매판과 디자인 기준](../../reports/grip07/README.md) · 후속 변경은 승인된 Picasso 화면 91a6085를 기준으로 검수한다. 아래 R1 및 최초 1.0은 이전 기록이다.
+
 [IL GRIP 1.0 R1 내장 3D 통합 검수](../../reports/grip06/README.md) · WebGL2 및 2D 대체 화면, 구판과 분리 설치. 이전 1.0 지문은 구판 기준이다.
 
 [이용자 설명서](Guide.txt) · [합성 CSV](example-synthetic.csv) · [검증 설계](../../docs/GRIP02.md) · [편심 검사](../../docs/GRIP03.md) · [이전 0.1](https://github.com/hibi89/IL-LABS-Physical-Intelligence/tree/ade50a3/src/ilgrip)

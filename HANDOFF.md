@@ -1,5 +1,7 @@
 # 파인만 인수인계 · 2027-01-01 KST
 
+[현행 IL GRIP 1.0 R2 · 판매판과 디자인 기준](reports/grip07/README.md) · 후속 변경은 승인된 Picasso 화면 91a6085를 기준으로 검수한다. 아래 R1 및 최초 1.0은 이전 기록이다.
+
 [IL GRIP 1.0 R1 내장 3D 통합 검수](reports/grip06/README.md) · WebGL2 및 2D 대체 화면, 구판과 분리 설치. 이전 1.0 지문은 구판 기준이다.
 
 [IL GRIP 1.0 · 수직 이송 설계 검토판](src/ilgrip/README.md) · [최종 자체검수](reports/grip05/README.md) · [판매자 설명 초안](docs/GRIP_PRODUCT.md). 두 브라우저의 오프라인 ZIP 검수 통과. 실물 성능·외부 구매자 검증 제외.
