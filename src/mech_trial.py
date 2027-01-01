@@ -163,7 +163,7 @@ def run(path):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("elf", type=Path)
-    p.add_argument("--replay", nargs="?",const=ROOT,type=Path)
+    p.add_argument("--replay", nargs="?", const=ROOT, type=Path)
     a = p.parse_args()
     data = run(a.elf)
     if a.replay:
