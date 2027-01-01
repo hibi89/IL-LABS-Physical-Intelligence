@@ -8,7 +8,7 @@ from .reflection import sensor
 PATTERNS = (120, 150, 180, 240, 500, 1000, 5000, 10000, "jitter", "burst")
 
 
-def generate(seed, pattern, case, single, n=None, hold=30):
+def generate(seed, pattern, case, single, n=None, hold=30, frontend=None):
     n = n or (32 if single else 128)
     rng = np.random.default_rng(seed)
     y = rng.permutation(np.arange(n) % 4)
@@ -46,17 +46,21 @@ def generate(seed, pattern, case, single, n=None, hold=30):
         * (echo[a:b] / (1 + 0.18 * abs(echo[a:b])) + noise_rng.normal(0, 0.003, b - a))
     )
     bg, noise = ft.signal(seed, case, count)
-    samples = np.r_[bg.ravel(), raw.astype(np.int32) + noise] / 4096.0
-    at, _, clean = loop(
-        samples,
-        bg.size,
-        rotation(bg.shape[1]),
-        np.zeros((5, 5), complex),
-        0.03,
-        0.0,
-        0,
-        hold,
-    )
+    if frontend is not None:
+        func, kind, cancel = frontend
+        at, clean = func(raw, bg, noise, rotation(bg.shape[1]), hold, kind, cancel)
+    else:
+        samples = np.r_[bg.ravel(), raw.astype(np.int32) + noise] / 4096.0
+        at, _, clean = loop(
+            samples,
+            bg.size,
+            rotation(bg.shape[1]),
+            np.zeros((5, 5), complex),
+            0.03,
+            0.0,
+            0,
+            hold,
+        )
     win = clean[at[:, None] + np.arange(-2, 20)]
     chip = np.random.default_rng(seed + 870000)
     analog = (
