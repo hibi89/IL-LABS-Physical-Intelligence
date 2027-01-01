@@ -43,6 +43,10 @@ def pickup(seed, d, a, b, noise, tag):
     e[a:b] = 0.5 * d[a - 8 : b - 8]
     if tag == "identity":
         u = d + e
+    elif tag.startswith("mode_"):
+        from .parity import respond
+
+        u = respond(tag, seed, d, e)
     elif tag == "single":
         u = motion((1.0, 1.0, 100.0, 1.0, 0.65, 0.0, 0.0), d, e, "same")
     else:
@@ -90,7 +94,9 @@ def capture(seed, gap, case, single, tag):
 
 def price(tag, v, n, power=0.05):
     return pm.extra("delay64", v, n) + (
-        0 if tag in ("original", "single", "frozen") else power * v["ms"]
+        0
+        if tag.startswith("mode_") or tag in ("original", "single", "frozen")
+        else power * v["ms"]
     )
 
 

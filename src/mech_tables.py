@@ -28,7 +28,12 @@ def summarize(data):
                         int(valid(b, key.split("/")[1])),
                         v["active"] + v["idle"] + v["front"] + v["extra"],
                         v["calls"],
-                        v["ms"] if tag not in ("original", "single", "frozen") else 0,
+                        (
+                            v["ms"]
+                            if not tag.startswith("mode_")
+                            and tag not in ("original", "single", "frozen")
+                            else 0
+                        ),
                         a["pair"],
                         a["missing"],
                         a["held"],
