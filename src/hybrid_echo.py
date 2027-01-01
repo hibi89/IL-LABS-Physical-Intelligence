@@ -13,6 +13,10 @@ CONFIG = {f"h{m}-{l}": (m, l, bool(m)) for m in MODES for l in LENGTHS}
 CONFIG.update({f"raw4-{l}": (4, l, False) for l in LENGTHS})
 
 
+EXTRA = {f"raw8-{l}": (8, l, False) for l in (32, 40)}
+ALL = {**CONFIG, **EXTRA}
+
+
 @njit
 def states(x, p):
     # State before x[t]. No observation of the current sample in forecast.
@@ -57,7 +61,7 @@ def predictors(data):
 
 
 def design(rows, tag, coefs):
-    m, l, sub = CONFIG[tag]
+    m, l, sub = ALL[tag]
     return np.vstack(
         [
             vectors(x, at, bank(x, m), l, coefs[m] if sub else None)
@@ -66,7 +70,7 @@ def design(rows, tag, coefs):
     )
 
 
-def fit(reader):
+def fit(reader, repeat=False):
     data = dataset(13201, (120, 130, 145, 165, 180, "dense"))
     coefs = predictors(data)
     training = sum(data.values(), [])
@@ -75,7 +79,7 @@ def fit(reader):
     refs = {gap: [reader.reference(r[2]) for r in rows] for gap, rows in val.items()}
     models = {}
     ranks = []
-    for tag, (m, l, sub) in CONFIG.items():
+    for tag, (m, l, sub) in (EXTRA if repeat else CONFIG).items():
         w = pm.train(design(training, tag, coefs), y)
         grid = {str(k): [] for k in (0, 0.5, 1, 2, 3, 4)}
         for gap, rows in val.items():
@@ -109,6 +113,12 @@ def fit(reader):
             grid=grid,
         )
         print(tag, k, best[:2], flush=True)
+    if repeat:
+        old = json.loads(Path("reports/pd110-v1/run.json").read_text())
+        assert old["coef"] == {str(m): a.tolist() for m, a in coefs.items()}
+        for key in ("h8-32", "h8-40", "h0-32", "h0-40", "raw4-40"):
+            models[key] = old["models"][key]
+        ranks = [("h8-32",)]
     return dict(
         selected=max(ranks)[-1],
         models=models,
@@ -117,9 +127,9 @@ def fit(reader):
 
 
 def extra(tag, v, count, power=0.1):
-    if tag not in CONFIG:
+    if tag not in ALL:
         return pm.extra(tag, v, count, power)
-    m, l, sub = CONFIG[tag]
+    m, l, sub = ALL[tag]
     mw = 0.10 + 0.03 + 0.05 + power * m + 0.00025 * l
     if sub:
         mw += 0.01 + (2 * m + 1) * 0.00001 / 0.005
@@ -175,7 +185,7 @@ def confirm(reader, trained):
     }
     panels = {}
     errors = {}
-    for seed in (13401, 13501):
+    for seed in ((13601,) if "raw8-32" in models else (13401, 13501)):
         panel = {tag: {} for tag in [*models, "short"]}
         for gap in pm.GAPS:
             rows = []
@@ -190,8 +200,8 @@ def confirm(reader, trained):
                     diff = target - banks[m][:-1] @ coefs[m]
                     err[j + 2] += diff @ diff
                 for tag, (w, c) in weights.items():
-                    if tag in CONFIG:
-                        m, l, sub = CONFIG[tag]
+                    if tag in ALL:
+                        m, l, sub = ALL[tag]
                         xx = vectors(s, at, banks[m], l, coefs[m] if sub else None)
                     else:
                         xx = pm.features(s, at, tag)
@@ -211,9 +221,10 @@ if __name__ == "__main__":
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
+    p.add_argument("--repeat", action="store_true")
     a = p.parse_args()
     reader = pm.Reader(a.elf, 2)
-    trained = fit(reader)
+    trained = fit(reader, a.repeat)
     print("selected", trained["selected"], flush=True)
     result = confirm(reader, trained)
     if a.out:
