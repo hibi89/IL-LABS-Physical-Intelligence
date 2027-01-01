@@ -1,0 +1,31 @@
+{
+  "stage": "final",
+  "digest": "c1ebfb272e0d87e08aad8655351d74bfa3056d55b4b75fbdf1cc25ca7ecd0c68",
+  "inputs": {
+    "impact-53": {
+      "n": 18225,
+      "sha256": "23b8a138916333940702e5c875e588b1cbcb45d19263f3387b41568bcec45cf1"
+    },
+    "impact-53-stress": {
+      "n": 1215,
+      "sha256": "ed6e2700df540a177f035d1052e8acd44d8ad33d9bb7fb16672baa935c88ea4e"
+    },
+    "impact-71": {
+      "n": 18225,
+      "sha256": "09adc7332ff00b7b93a1193c7f18e534031779fc4679987d1ecd61110a215a9d"
+    },
+    "impact-71-stress": {
+      "n": 1215,
+      "sha256": "38c18a7aca716d9023d1e5a6b5b6b0baffaf18f130c2b7fd3cae4d75b4171b71"
+    },
+    "slip-53": {
+      "n": 4320,
+      "sha256": "697c5e68863b145d2243a247b0cc456f0197dcdee4e1c20a4b6118ee61e3f31a"
+    },
+    "slip-71": {
+      "n": 4320,
+      "sha256": "834ca249ebf18fe6ff9a73ffead535265b153c21750df2c4835b755e59d14aea"
+    }
+  },
+  "selected": {}
+}
