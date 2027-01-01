@@ -254,9 +254,12 @@
       }
       val = osc(d, e);
       const noisy = val + noise() * s.noise;
-      if (Math.abs(noisy) >= s.clip) clipped++;
-      values[i] =
-        Math.round(Math.min(s.clip, Math.max(-s.clip, noisy)) * scale) / scale;
+      const code = Math.round(
+        Math.min(s.clip, Math.max(-s.clip, noisy)) * scale,
+      );
+      const atRail = Math.abs(code) === 2 ** (s.bits - 1) - 1;
+      if (atRail) clipped++;
+      values[i] = atRail ? Math.sign(code) * s.clip : code / scale;
     }
     // Timestamp is the end of the force integration bin.
     return {

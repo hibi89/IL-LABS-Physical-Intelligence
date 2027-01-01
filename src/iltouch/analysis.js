@@ -151,6 +151,9 @@
         "front_ops",
         "cpu_cycles",
         "buffer_bytes",
+        "peak_jobs",
+        "reads",
+        "writes",
       ],
     ];
     for (const r of s.list)
@@ -197,6 +200,9 @@
           y.ops,
           y.cycles,
           y.bytes,
+          y.peakQueue,
+          y.reads,
+          y.writes,
         ]);
       }
     return T.csv(out);
@@ -216,6 +222,11 @@
         "within_deadline",
         "status",
         "wake",
+        "stage1_ready_us",
+        "cpu_start_us",
+        "queue_wait_us",
+        "in_flight",
+        "transferred_words",
       ],
     ];
     for (const r of s.list)
@@ -246,6 +257,11 @@
                   ? "extra"
                   : h.state,
             +h.wake,
+            h.release,
+            h.begin,
+            h.begin - h.release - (h.wake ? h.begin - h.release : 0),
+            h.queued,
+            h.transfer,
           ]);
         }
         if (g.graded)
@@ -262,6 +278,11 @@
               e.at,
               0,
               "miss",
+              null,
+              null,
+              null,
+              null,
+              null,
               null,
             ]);
       }

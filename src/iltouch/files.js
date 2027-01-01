@@ -431,7 +431,9 @@
         await U.compute(p.config, { view: p.view, fresh: true });
         toast(
           tr(
-            "프로젝트 지문을 확인하고 다시 계산했습니다.|Project verified and recomputed.",
+            p.engine === T.ENGINE
+              ? "프로젝트 지문을 확인하고 다시 계산했습니다.|Project verified and recomputed."
+              : "기존 프로젝트를 새 버퍼 비용 모형으로 다시 계산했습니다.|Older project recomputed with revised buffer accounting.",
           ),
         );
       } catch (e) {

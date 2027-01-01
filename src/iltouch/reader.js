@@ -19,7 +19,11 @@
       high = 0,
       waiting = null,
       op = base * 2,
-      reads = 0;
+      reads = 0,
+      writes = smooth || cascade ? n - base : 0;
+    let pendingStart = 0,
+      peakQueue = 0,
+      lastFilter = 0;
     const hits = [];
     const finish = (i, mark, power, first, second) => {
       hits.push({
@@ -52,6 +56,7 @@
         op += 2;
       }
       buf[p] = x;
+      lastFilter = filter;
       if (score) score[i] = filter;
       op += 5;
       if (waiting) {
@@ -114,11 +119,11 @@
         waiting.escalate ? "stage2" : "hold",
         waiting.escalate ? "hold" : null,
       );
-    else if (high > 0)
-      finish(n - 1, n - high, buf[(n - 1) % size], "hold", null);
+    else if (high > 0) finish(n - 1, n - high, lastFilter, "hold", null);
     if (hits.length > 25000) T.fail("flood", hits.length);
     // Independent records begin asleep. Calls coalesce only while the CPU is busy.
     let busy = -Infinity,
+      issued = 0,
       wakes = 0,
       cycles = 0,
       stage2 = 0,
@@ -143,7 +148,21 @@
       busy = end;
       cycles += stage1 + extra;
       stage2 += +isSecond;
-      reads += isSecond ? 68 : cascade ? 4 : 1;
+      // Each live job reserves one snapshot slot before the CPU can wake.
+      // Cascade reserves room for both transfers even when it resolves early.
+      while (
+        pendingStart < hits.length &&
+        hits[pendingStart].decision <= release
+      )
+        pendingStart++;
+      peakQueue = Math.max(peakQueue, ++issued - pendingStart);
+      const moved = isSecond ? 68 : cascade ? 4 : 1;
+      writes += moved;
+      reads += moved + (cascade ? moved : 0);
+      h.release = release;
+      h.begin = begin;
+      h.transfer = moved;
+      h.queued = issued - pendingStart;
       h.decision = end;
       h.state = h.second || h.first;
       h.wake = awake;
@@ -164,9 +183,12 @@
         stage2,
         cycles,
         reads,
-        writes: n,
+        writes,
+        peakQueue,
         samples: n,
-        bytes: size * 2,
+        // Aligned 32-bit signal words. No code, stack, driver or job descriptors.
+        bytes:
+          ((smooth || cascade ? size : 0) + (cascade ? 68 : 1) * peakQueue) * 4,
         ops: op,
         activeUs,
         peakLag,

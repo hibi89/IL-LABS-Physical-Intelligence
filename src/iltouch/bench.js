@@ -376,6 +376,7 @@
     writes: "쓰기|Writes",
     reads: "읽기|Reads",
     bytes: "버퍼 최대 (B)|Peak buffer (B)",
+    peakQueue: "동시 미완료 최대|Peak jobs in flight",
     stage1: "검사 시작|Triggers",
     stage2: "2차 판정|Reviews",
     wakes: "CPU 기상|Wakes",

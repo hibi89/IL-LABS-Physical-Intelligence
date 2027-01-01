@@ -116,6 +116,7 @@
       tot = {};
     for (const key of Object.keys(stats[0]))
       tot[key] = sum(stats, (x) => x[key]);
+    tot.peakQueue = Math.max(...stats.map((x) => x.peakQueue));
     tot.bytes = Math.max(...stats.map((x) => x.bytes));
     tot.peakLag = Math.max(...stats.map((x) => x.peakLag));
     const costs = {};
@@ -201,7 +202,7 @@
         a,
         b,
         index: list.length,
-        rank: rank(b.result) * 1000 + rank(a.result),
+        rank: rank(b.result) * 1000000 + rank(a.result),
       });
     }
     if (!list.length) T.fail("empty");
