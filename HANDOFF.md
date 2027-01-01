@@ -1,6 +1,12 @@
 # 파인만 인수인계 · 2027-01-01 KST
 
-[IL TOUCH 설계안](docs/IL_TOUCH.md) · 설계만 완료. 다음 구현은 별도 착수 지시 후 단일·이중 충격과 구분 불가 사례부터 시작한다.
+[IL TOUCH 1.0.1 · 로봇 촉각 신호 검토](docs/IL_TOUCH.md) · [빌드와 사용](src/iltouch/README.md) · [인도본 자체검수](reports/touch-release/README.md) · [99만 원 도입 판단](docs/TOUCH_PRODUCT.md)
+
+앱 소스 기준은 `83868b8`이다. 인도본과 [43개 파일 지문](reports/touch-release/package-sha256.txt)을 보존한다. 기존 IL GRIP은 독립 제품이다. 변경 시 일괄 검토, 구간 분류, 이전 프로젝트 재실행과 출력물을 다시 대조한다.
+
+[합성 충격 검증](reports/touch01/README.md)에서 237,600개 판정을 대조했다. [공개 실측 420구간](reports/touch02/README.md)에서 선형 판별의 평균 재현율은 55.71%였고 미끄럼 140건 중 79건을 놓쳤다. [24개 시험 일괄 검토](reports/touch03/README.md)에서 파일 선택은 48회에서 1회로 줄었다. 실제 사용자의 시간 절감과 지불 의사는 미확인이다.
+
+다음 현장 확인은 허가받은 기록을 다른 PC에서 열어 동료가 같은 실패를 찾는지, 현재 방식과 비교해 준비부터 보고까지 얼마나 걸리는지 재는 것이다. 실물 교정·제어·판매 등록과 외부 검수는 이번 작업에서 진행하지 않았다.
 
 [현행 IL GRIP 1.0 R2 · 판매판과 디자인 기준](reports/grip07/README.md) · 후속 변경은 승인된 Picasso 화면 91a6085를 기준으로 검수한다. 아래 R1 및 최초 1.0은 이전 기록이다.
 

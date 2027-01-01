@@ -1,0 +1,34 @@
+{
+  "channel": "chrome",
+  "app_sha256": "937f0596613dd0987e9ebb3572109df62805b87fc68b857d783834ae03e36d68",
+  "archive_sha256": "787a05ea37097087614b2548001f20f4244231486978330ec6657f4115dd1919",
+  "package_files": 43,
+  "driver": "1.64.0",
+  "example_times_ms": {
+    "batch_3files_96records_ms": 285,
+    "IntelliMan-folds.csv": 498,
+    "IntelliMan-windows.csv": 267,
+    "IntelliMan-blind.csv": 170,
+    "practice.csv": 108
+  },
+  "browser": "159.0.8154.113",
+  "groups": [
+    "offline boot, self-check, two languages, A4 text, hash and chart",
+    "case inspection, playback, measurement CSV, FFT, counterexample, filters",
+    "ZIP integrity, new window recomputation, damaged JSON rejection, chart PNG",
+    "dirty guard, invalid input, independent sensor controls, CPU wake queue",
+    "batch review, anonymous report, repeat detection, partial errors, orphan and fixed settings",
+    "guarded threshold scan, 45 conditions, separate retest, duplicate detection",
+    "blind, incomplete, labelled, damaged, force and mapped sensor CSV",
+    "slip, GRIP context, memo appendix and literal user input",
+    "seven viewport sizes 320\u20131920 in both languages",
+    "420 real windows, 1,260 out-of-fold answers, fixed replay, blind, reports, group overlap and tampering",
+    "500,000 samples in 2,000 records, computation abort, bulk restoration"
+  ],
+  "errors": [],
+  "network_requests": [],
+  "illustrative_host_times": {
+    "initial_ms": 110.59999990463257,
+    "max_csv_ms": 1062
+  }
+}

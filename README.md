@@ -1,5 +1,9 @@
 # IL LABS · Physical Intelligence
 
+[IL TOUCH 1.0.1 · 로봇 촉각 신호 검토](docs/IL_TOUCH.md) · [빌드와 사용](src/iltouch/README.md) · [인도본 자체검수](reports/touch-release/README.md) · [99만 원 도입 판단](docs/TOUCH_PRODUCT.md)
+
+센서 기록에서 두 판독기의 오류·지연·추정 비용을 비교하고 동료가 같은 사례를 재현할 수 있도록 저장한다. Chrome·Edge에서 오프라인 패키지를 검사했다. 실시간 제어와 현장 성능 보증은 범위 밖이다.
+
 [IL GRIP 1.0 · 수직 이송 설계 검토판](src/ilgrip/README.md) · [최종 자체검수](reports/grip05/README.md) · [판매자 설명 초안](docs/GRIP_PRODUCT.md). 두 브라우저의 오프라인 ZIP 검수 통과. 실물 성능·외부 구매자 검증 제외.
 
 [로봇 신경계 사업화 구상](docs/COMMERCIALIZATION.md) · 첫 기술검증 서비스, 고객별 활용처, 제품 계획과 가상 매출 시나리오

@@ -1,6 +1,6 @@
 # 후속 연구 지도
 
-[IL TOUCH 설계안](IL_TOUCH.md) · 설계만 완료. 다음 구현은 별도 착수 지시 후 단일·이중 충격과 구분 불가 사례부터 시작한다.
+[IL TOUCH 1.0.1](IL_TOUCH.md) · [오프라인 설계 검토판 자체검수](../reports/touch-release/README.md) 완료. 다음 판단은 [반복 업무 비교와 외부 사용자 인수](TOUCH_PRODUCT.md)다. 실제 장비의 성능 확인과 IL REFLEX 폐루프 연구는 별도 과제로 남긴다.
 
 [로봇 신경계 사업화 구상](COMMERCIALIZATION.md) · 첫 기술검증 서비스, 고객별 활용처, 제품 계획과 가상 매출 시나리오
 

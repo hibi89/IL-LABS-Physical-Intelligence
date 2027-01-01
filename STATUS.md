@@ -1,6 +1,10 @@
 # 연구 현황 · 2027-01-01 KST
 
-[IL TOUCH 설계안](docs/IL_TOUCH.md) · 설계만 완료. 다음 구현은 별도 착수 지시 후 단일·이중 충격과 구분 불가 사례부터 시작한다.
+[IL TOUCH 1.0.1 · 로봇 촉각 신호 검토](docs/IL_TOUCH.md) · [빌드와 사용](src/iltouch/README.md) · [인도본 자체검수](reports/touch-release/README.md) · [99만 원 도입 판단](docs/TOUCH_PRODUCT.md)
+
+단일 HTML을 포함한 43개 파일을 ZIP으로 묶었다. Chrome·Edge 오프라인 시험 각 11개 그룹을 통과했다. 설치기는 미서명이며 독립 사용자·타 PC·새 장비 검증은 남아 있다.
+
+[합성 충격 검증](reports/touch01/README.md)에서 237,600개 판정을 대조했다. [공개 실측 420구간](reports/touch02/README.md)에서 선형 판별의 평균 재현율은 55.71%였고 미끄럼 140건 중 79건을 놓쳤다. [24개 시험 일괄 검토](reports/touch03/README.md)에서 파일 선택은 48회에서 1회로 줄었다. 실제 사용자의 시간 절감과 지불 의사는 미확인이다.
 
 [현행 IL GRIP 1.0 R2 · 판매판과 디자인 기준](reports/grip07/README.md) · 후속 변경은 승인된 Picasso 화면 91a6085를 기준으로 검수한다. 아래 R1 및 최초 1.0은 이전 기록이다.
 

@@ -1,0 +1,14 @@
+{
+  "reference_trajectories": 180,
+  "max_error_nm": 2.1094237467877974e-14,
+  "filter_max_nm": 2.0872192862952943e-14,
+  "max_cov_error_nm2": 1.0842021724855044e-19,
+  "thermal_samples": 200000,
+  "thermal_mean_nm": 1.3530354757931184e-05,
+  "thermal_variance_relative_error": 0.0007049517923749526,
+  "one_half_vs_quarter_us_nm": [
+    0.004823693892848757,
+    0.0009555834876699976
+  ],
+  "max_slip_error_mm_s": 9.00399754755199e-11
+}

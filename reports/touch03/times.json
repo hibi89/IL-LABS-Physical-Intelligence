@@ -1,0 +1,78 @@
+{
+  "app_sha256": "937f0596613dd0987e9ebb3572109df62805b87fc68b857d783834ae03e36d68",
+  "input_digest_sorted_by_filename": "1b778bae67ebe878719b9bc328ac5db732e5a0285e1e3482a1e54a7fa15acd18",
+  "studies": 24,
+  "records": 192,
+  "samples": 218880,
+  "epochs": [
+    {
+      "path": "node",
+      "version": "v24.22.3",
+      "iteration": 1,
+      "ms": 508.14
+    },
+    {
+      "path": "node",
+      "version": "v24.22.3",
+      "iteration": 2,
+      "ms": 512.44
+    },
+    {
+      "path": "separate",
+      "browser": "chrome",
+      "version": "159.0.8154.113",
+      "iteration": 1,
+      "ms": 13264.75
+    },
+    {
+      "path": "batch",
+      "browser": "chrome",
+      "version": "159.0.8154.113",
+      "iteration": 1,
+      "ms": 1369.94
+    },
+    {
+      "path": "batch",
+      "browser": "chrome",
+      "version": "159.0.8154.113",
+      "iteration": 2,
+      "ms": 1368.05
+    },
+    {
+      "path": "separate",
+      "browser": "chrome",
+      "version": "159.0.8154.113",
+      "iteration": 2,
+      "ms": 13342.7
+    },
+    {
+      "path": "separate",
+      "browser": "msedge",
+      "version": "159.0.4402.78",
+      "iteration": 1,
+      "ms": 13687.13
+    },
+    {
+      "path": "batch",
+      "browser": "msedge",
+      "version": "159.0.4402.78",
+      "iteration": 1,
+      "ms": 1483.18
+    },
+    {
+      "path": "batch",
+      "browser": "msedge",
+      "version": "159.0.4402.78",
+      "iteration": 2,
+      "ms": 1501.16
+    },
+    {
+      "path": "separate",
+      "browser": "msedge",
+      "version": "159.0.4402.78",
+      "iteration": 2,
+      "ms": 13274.54
+    }
+  ],
+  "checks": "24 studies x 2 readers x 8 metrics per run; all exported projects re-opened and recomputed"
+}

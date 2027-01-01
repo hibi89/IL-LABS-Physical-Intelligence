@@ -1,0 +1,28 @@
+{
+  "n": 147,
+  "packaged_payload": "3fbf1d11d998c1423396daee4e3ef2a51cdc6e1d9b4859319f536ef173d1e394",
+  "node_payload": "0d2b8216d30ab5529577e3dec6f64b185b44b67dc09833cbe78d10023215a729",
+  "entries": [
+    {
+      "method": "rms",
+      "max_abs_coefficient_difference": 0,
+      "max_abs_score_gap_difference": 0,
+      "changed_classes": 0,
+      "correct": 80
+    },
+    {
+      "method": "shape",
+      "max_abs_coefficient_difference": 3.552713678800501e-15,
+      "max_abs_score_gap_difference": 4.440892098500626e-15,
+      "changed_classes": 0,
+      "correct": 77
+    },
+    {
+      "method": "lda",
+      "max_abs_coefficient_difference": 6.217248937900877e-15,
+      "max_abs_score_gap_difference": 8.992806499463768e-15,
+      "changed_classes": 0,
+      "correct": 107
+    }
+  ]
+}
