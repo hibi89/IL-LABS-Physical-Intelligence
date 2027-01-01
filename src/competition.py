@@ -42,7 +42,7 @@ def taps(v):
     return at, np.column_stack((u, u * u, np.ones(len(at))))
 
 
-def train():
+def train(hidden=False):
     data = []
     labels = []
     for i in range(10):
@@ -53,6 +53,10 @@ def train():
                 data.append(a)
                 labels.extend([4] * len(at) if single else y[at // 48])
     x = np.vstack(data)
+    if hidden:
+        from .hidden_drive import fit
+
+        return fit(x, np.eye(5)[labels])
     return np.ascontiguousarray(
         np.linalg.solve(x.T @ x + np.eye(45), x.T @ np.eye(5)[labels])
     )
@@ -107,17 +111,20 @@ def grade(at, out, y, single):
     )
 
 
-def study(dll):
+def study(dll, hidden=False):
+    from .hidden_drive import score
+
+    drive = score if hidden else np.matmul
     lib = ct.CDLL(str(dll.resolve()))
     ptr = ct.c_void_p
     lib.classify.argtypes = [ptr, ct.c_int, ptr, ptr, ptr]
     lib.receive.argtypes = [ptr, ptr, ct.c_int]
     lib.receive.restype = None
     start = clock()
-    w = train()
+    w = train(hidden)
     times = {"train_ns": clock() - start}
     r = {"weights": w.tolist()}
-    for seed in range(8701, 8706):
+    for seed in list(range(8701, 8706)) + (list(range(9201, 9206)) if hidden else []):
         rng = np.random.default_rng(seed + 91000)
         gain = rng.normal(1, 0.05, 5)
         offset = rng.normal(0, 0.02, 5)
@@ -146,7 +153,7 @@ def study(dll):
                     )
                     check, features = taps(x / SCALE)
                     assert np.array_equal(check, ids[:size]) and np.array_equal(
-                        out[:size], comparator(features @ w)
+                        out[:size], comparator(drive(features, w))
                     )
                     r[key + "cpu"] = dict(
                         **common, **grade(ids[:size], out[:size], y, single)
@@ -154,7 +161,7 @@ def study(dll):
                     times[key + "cpu"] = t
                     start = clock()
                     at, a = taps(v)
-                    s = a @ w
+                    s = drive(a, w)
                     pre = clock() - start
                     assert np.isfinite(s).all() and abs(s).max() < 5
                     for method in ("max", "race", "free", "error", "fine"):
@@ -204,12 +211,13 @@ def energy(m, v, t, power=1, analog_mw=1):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
+    p.add_argument("--hidden", action="store_true")
     p.add_argument("dll", type=Path)
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
     a = p.parse_args()
-    r, t = study(a.dll)
+    r, t = study(a.dll, a.hidden)
     if a.out:
         ft.save(a.out, r, t)
     else:
