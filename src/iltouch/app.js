@@ -213,6 +213,8 @@
     U.changed = !opts.fresh;
     U.runTime = performance.now() - start;
     U.retest = null;
+    U.batch = null;
+    U.lotFiles = [];
     U.priority = "loss";
     U.guard = false;
     U.scanned = null;

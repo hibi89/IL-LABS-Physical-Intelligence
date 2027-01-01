@@ -7,7 +7,9 @@ for (const name of [
   "analysis",
   "archive",
   "measure",
-  "retest","windows",
+  "retest",
+  "windows",
+  "batch",
 ])
   require("./" + name + ".js");
 module.exports = globalThis.ILTouch;

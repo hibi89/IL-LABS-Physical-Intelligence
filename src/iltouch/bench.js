@@ -480,6 +480,7 @@
       scan,
       matrix: map,
       retest: U.retestPanel,
+      lot: U.lotPanel,
       cost,
       note,
     })[U.tab]();

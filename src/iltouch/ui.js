@@ -139,6 +139,16 @@
     slow: "기한 초과|Late decisions",
     costly: "에너지 절감 없음|No energy saving",
     weak: "확인된 검출 부족|Insufficient confirmed hits",
+    minPct: "최소 일치율 미달|Below minimum exact rate",
+    maxMiss: "누락 상한 초과|Miss cap exceeded",
+    maxExtra: "오경보 상한 초과|Extra cap exceeded",
+    maxLag: "p95 초과 또는 미산정|p95 high or missing",
+    maxEnergy: "에너지 상한 초과|Energy cap exceeded",
+    interval: "표본 간격 불일치|Sample interval mismatch",
+    reuse: "기준 파형 재사용|Reference signal reused",
+    repeat: "파일 내부 중복|Internal duplicates",
+    peer: "다른 파일과 중복|Other file overlap",
+    seed: "합성 시드 재사용|Seed reused",
     stage2: "재판정|Review",
     matched: "대응|Matched",
     extra: "오경보|Extra",
@@ -169,6 +179,10 @@
       "각 학습 세트에 2~16종류, 종류마다 2개 이상 구간이 필요합니다.|Each training set needs 2–16 classes with 2 or more windows each.",
     externalModel:
       "저장한 모형은 test 행만 있는 CSV와 함께 쓰세요.|A saved model requires a test-only CSV.",
+    orphan:
+      "연결할 관측 CSV가 없는 정답 파일입니다.|Reference file has no matching signal CSV.",
+    batchCap:
+      "묶음의 전체 표본 수를 줄이세요. 한도|Reduce total samples. Limit",
     shared:
       "A/B에 같은 관측을 쓰는 검토만 가능합니다.|Use shared observations for A and B in each study.",
     window:

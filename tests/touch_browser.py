@@ -289,6 +289,95 @@ def test(browser, app, out, full):
         wait("!TouchUI.s.a.late")
         ok("dirty guard, invalid input, independent sensor controls, CPU wake queue")
 
+        tab("lot")
+        click("lotDemo")
+        wait("document.querySelectorAll('#lotTable .lotA').length===3")
+        assert val("TouchUI.batch.held===3&&TouchUI.batch.records===96")
+        assert val(
+            "TouchUI.batch.rows[1].gained===4&&TouchUI.batch.rows.every(x=>x.internal===4)"
+        )
+        p.evaluate(
+            "window.scrollTo(0,document.querySelector('.tabs').getBoundingClientRect().top+window.scrollY-12)"
+        )
+        shot("batch")
+        group = verify_bundle(download(lambda: click("lotZIP"), "batch.zip"))
+        sample = download(lambda: click("lotReport"), "batch.html")
+        assert group["anonymous.html"] == sample.read_bytes()
+        assert (
+            b"trial-0" not in sample.read_bytes()
+            and b"twinE" not in sample.read_bytes()
+        )
+        assert b"trial-0" in group["report.html"]
+        bpage = browser.new_page(offline=True)
+        bpage.goto(sample.resolve().as_uri())
+        bpage.pdf(path=out / "batch.pdf", prefer_css_page_size=True)
+        with pymupdf.open(out / "batch.pdf") as pdf:
+            assert len(pdf) == 1 and "62.5%" in pdf[0].get_text()
+        bpage.close()
+
+        def lotfile(name, raw, mime="text/csv"):
+            return {"name": name, "mimeType": mime, "buffer": raw}
+
+        stuff = [
+            lotfile(k, group[k], "application/json")
+            for k in sorted(group)
+            if k.startswith("study-")
+        ]
+        el("lotFiles").set_input_files(stuff)
+        assert el("lotOut").is_hidden()
+        click("lotRun")
+        wait("TouchUI.batch?.records===96")
+        assert val("TouchUI.batch.rows[1].b.rate===0.625")
+        p.locator(".lotConfig summary").last.click()
+        fill("lot-maxExtra", 0)
+        click("lotRun")
+        wait("TouchUI.batch?.rows[1].issues.includes('maxExtra')")
+        p.locator(".lotConfig summary").first.click()
+        fill("lot-band", 180000)
+        fill("lot-uncertainty", 0)
+        single = b"record_id,t_us,channel,value,unit\n" + b"".join(
+            f"r,{i},x,{int(i==10)},nm\n".encode() for i in range(50)
+        )
+        truth = b"record_id,event_id,onset_us,kind\nr,e,10,direct\n"
+        broken = b"\xff\xff\xee"
+        el("lotFiles").set_input_files(
+            [
+                lotfile("case.csv", single),
+                lotfile("case.events.csv", truth),
+                lotfile("bad.csv", broken),
+                lotfile("twin.csv", single),
+                lotfile("wrong.csv", b"id,t,z\n1,0,1"),
+            ]
+        )
+        click("lotRun")
+        wait("TouchUI.batch?.rows.length===4")
+        assert val(
+            "TouchUI.batch.complete===2&&TouchUI.batch.unscored===1&&TouchUI.batch.rows.filter(x=>x.peer).length===2"
+        )
+        assert val(
+            "TouchUI.batch.rows[0].error.code==='encoding'&&TouchUI.batch.rows[1].b.count===1"
+        )
+        el("lotScope").select_option("errors")
+        assert p.locator("#lotTable .lotA").count() == 2
+        export = verify_bundle(download(lambda: click("lotZIP"), "mixed.zip"))
+        assert (
+            b"case.csv" not in export["anonymous.html"]
+            and b"wrong.csv" not in export["anonymous.html"]
+        )
+        assert (
+            b"wrong.csv" in export["summary.csv"]
+            and len([k for k in export if k.startswith("study-")]) == 2
+        )
+        el("lotFiles").set_input_files([lotfile("test.events.csv", truth)])
+        click("lotRun")
+        wait(
+            "!document.querySelector('#banner').hidden&&document.querySelector('#banner').textContent.includes('test.events.csv')"
+        )
+        click("hideBanner")
+        tab("all")
+        ok(
+            "batch review, anonymous report, repeat detection, partial errors, orphan and fixed settings"
+        )
         tab("scan")
         click("explore")
         p.wait_for_selector("#priority")

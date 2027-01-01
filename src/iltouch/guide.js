@@ -57,6 +57,13 @@
       "별도 기록 검증에서 다른 실험의 프로젝트를 불러오세요. 판독 조건은 동일하게 적용합니다. 중복은 ID와 시각을 빼고 값의 배열만으로 비교합니다. 재시험 ZIP에는 양쪽 데이터가 들어갑니다. 일반 프로젝트에는 현재 검토만 저장됩니다.|Retest on another project with the same reader settings. Duplicate checks compare value arrays, ignoring identifiers and timestamps. The retest ZIP contains both inputs. A normal project stores only the current study.",
     ],
     [
+      "여러 시험의 일괄 검토|Batch review",
+      "일괄 검토 탭에서 예제 3개 실행을 누르세요. 합성 충격은 같은 쪽 반사 비율 0·50·100%, 미끄럼은 잡음 3·8·16 조건입니다. 각각 다른 시드를 씁니다. 합성 충격에는 포화와 동일 신호 쌍이 의도적으로 들어 있어 기본 예제가 모두 보류됩니다.|In Batch review select Run 3 examples. Impact uses 0, 50 and 100% same-side echoes. Slip uses noise 3, 8 and 16. Each uses a different seed. Synthetic impact includes overload and indistinguishable pairs, so the default examples are all held.",
+      "현재 검토의 판독기, 영점, 허용차, 기한과 비용을 고정합니다. 같은 단위의 프로젝트 JSON 또는 표준 CSV를 복수 선택하세요. box.csv에 대한 정답은 box.events.csv입니다. 연관 없는 정답 파일이나 같은 이름의 파일은 따로 처리하세요. 최대 60건, 총 64 MiB, 200만 표본입니다.|Current readers, baseline, tolerance, deadline and costs are fixed. Select saved projects or standard CSVs of the same unit. Pair box.csv with box.events.csv. Remove unmatched references and duplicate filenames. Limits are 60 studies, 64 MiB and two million samples total.",
+      "관측 CSV에는 공통 측정 조건을 입력하세요. 단위나 교정이 다르면 각각 프로젝트로 저장한 뒤 비교하세요. 선택 상한은 파일별 B에 적용합니다. 누락은 기한 초과를 포함합니다. 개선·악화는 채점 가능한 기록에서 완전 일치 여부가 바뀐 개수입니다.|Enter common metadata for raw CSVs. Save separate projects for distinct calibration. Optional limits apply to B in each file. Misses include late responses. Gains and losses count changes in exact-match status for scored records.",
+      "식별자 제외 보고서는 파일명과 기록 ID를 뺍니다. 수치는 그대로이므로 공유 범위를 확인하세요. 전체 자료 ZIP에는 정상 입력의 프로젝트와 메모가 포함됩니다. files.csv에서 우선 점검할 프로젝트를 찾아 열고 원본 파일은 별도 보관하세요.|The limited report omits file names and record IDs but retains measurements. Verify sharing permissions. The full ZIP includes projects and notes for valid inputs. Use files.csv to find the priority project. Keep originals separately.",
+    ],
+    [
       "여러 채널의 구간 분류|Multichannel classification",
       "구간 분류 → 실측 교차검증 → 선형 판별 순서로 엽니다. slip 행에서 release 열을 누르세요. 잘못 읽은 구간만 골라 볼 수 있습니다. 파형은 각 채널의 평균을 뺀 값입니다. 눌러서 원래 값을 읽고 방향키로 이동하세요.|Go to Classify windows, Measured cross-validation and Linear discriminant. Select the slip row and release column to examine those mistakes. The chart removes channel means. Click for raw values and use arrow keys.",
       "#window_id,group_id,split,label,t_us,s1,s2\nw1,g1,train,contact,0,0.1,0.4\nw1,g1,train,contact,500,0.2,0.3",
