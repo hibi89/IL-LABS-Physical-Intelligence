@@ -97,7 +97,7 @@ def hybrid(lib, station, w, clean, p, measure, y, single):
     ]
     yield "adaptiveCal", dict(
         firmware="raw",
-        **ft.grade(output, y, single),
+        **ft.grade(output, y.tolist(), single),
         records=total,
         probes=count.value,
         adc=n + 128 * count.value,
