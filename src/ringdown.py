@@ -55,7 +55,9 @@ def detect(v, warm, r, hold, p, gain, early=0.30):
                 peaks[count] = last
                 count += 1
         rate = (
-            0.035 if j < 0 else (0.03 if j - last >= 20 and abs(err) < 0.115 else 0.0)
+            0.035
+            if j < 0
+            else (0.03 if (hold == 1 or j - last >= 20) and abs(err) < 0.115 else 0.0)
         )
         for k in range(3):
             mem[k] = (mem[k] + rate * err) * r[k]

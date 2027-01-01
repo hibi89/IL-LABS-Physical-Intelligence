@@ -8,7 +8,9 @@ from .reflection import sensor
 PATTERNS = (120, 150, 180, 240, 500, 1000, 5000, 10000, "jitter", "burst")
 
 
-def generate(seed, pattern, case, single, n=None, hold=30, frontend=None):
+def generate(
+    seed, pattern, case, single, n=None, hold=30, frontend=None, details=False
+):
     n = n or (32 if single else 128)
     rng = np.random.default_rng(seed)
     y = rng.permutation(np.arange(n) % 4)
@@ -72,4 +74,14 @@ def generate(seed, pattern, case, single, n=None, hold=30, frontend=None):
     )
     code = np.rint(analog * 4096 / 3)
     x = (np.clip(code, -2048, 2047) * 3).astype("<i2")
-    return times, y, at, x, count, bg.size, int(np.sum((code < -2048) | (code > 2047)))
+    info = (clean, dt, a, b) if details else ()
+    return (
+        times,
+        y,
+        at,
+        x,
+        count,
+        bg.size,
+        int(np.sum((code < -2048) | (code > 2047))),
+        *info,
+    )
