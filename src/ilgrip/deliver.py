@@ -54,7 +54,7 @@ with pymupdf.open(out / "Guide.pdf") as d:
         for k, pg in zip(["이용자 설명서", "마찰", "CSV", "문제 해결"], d)
     )
 
-intro = """IL GRIP 1.0  |  설계 검토용
+intro = """IL GRIP 1.0 R1  |  설계 검토용
 ZIP 전체를 먼저 풀어 주세요. IL-GRIP.html을 Chrome 또는 Edge로 열면 바로 사용할 수 있습니다.
 설치는 선택입니다. 인터넷 연결이나 계정, Python이 필요하지 않습니다.
 
@@ -63,6 +63,10 @@ ZIP 전체를 먼저 풀어 주세요. IL-GRIP.html을 Chrome 또는 Edge로 열
 3. 01_입력양식의 Items.csv를 품목 일괄 비교로 불러오세요. 6개 중 4개가 가능하고 설정은 2종입니다.
 4. 단일 PDF와 목록 PDF를 구분해 A4로 저장하세요. 더 자세한 사용법은 이용자 설명서.pdf에 있습니다.
 
+R1은 기존 1.0과 별도로 설치됩니다. 시작 메뉴에서 IL GRIP 1.0 R1을 여세요.
+접촉부 확대와 0.25×로 미끄러짐을 살펴보세요. WebGL2를 쓸 수 없으면 2D로 전환됩니다.
+형상과 축척은 설명용이며 이탈 후 낙하는 연출입니다. 기존 프로젝트 JSON을 그대로 열 수 있습니다.
+
 01_입력양식   빈 CSV와 가상 예제
 02_결과예시   초기 분석·그룹·검산표·합성 시험 대조 예시
 03_Windows   선택형 설치 파일입니다. 서명 없는 파일이므로 차단되면 실행하지 말고 HTML을 사용하세요.
@@ -70,13 +74,14 @@ ZIP 전체를 먼저 풀어 주세요. IL-GRIP.html을 Chrome 또는 Edge로 열
 중심을 맞춘 평행 두 패드의 수직 이송 조건을 비교하는 도구입니다. 실제 장비의 안전, 파손, 수율은 보증하지 않습니다.
 """
 files = {
+    "Three-LICENSE.txt": (src / "Three-LICENSE.txt").read_bytes(),
     "00_먼저 읽기.txt": intro.encode("utf-8-sig"),
     "IL-GRIP.html": (out / "IL-GRIP.html").read_bytes(),
     "이용자 설명서.pdf": (out / "Guide.pdf").read_bytes(),
     "03_Windows/IL-GRIP-Setup.exe": (out / "IL-GRIP-Setup.exe").read_bytes(),
 }
 for f in ["Items.csv", "example-synthetic.csv"]:
-    raw = (out / f).read_text(encoding="utf-8-sig")
+    raw = ((src if f == "example-synthetic.csv" else out) / f).read_text(encoding="utf-8-sig")
     files["01_입력양식/" + f] = raw.encode("utf-8-sig")
     files[
         "01_입력양식/" + ("blank-items.csv" if f == "Items.csv" else "blank-tests.csv")

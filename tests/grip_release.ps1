@@ -15,4 +15,6 @@ try {
  if($LASTEXITCODE){throw 'ZIP regression'}
  python -X utf8 tests/grip_buyer.py $OutDir
  if($LASTEXITCODE){throw 'Buyer walkthrough'}
+ python -X utf8 tests/grip_renderer.py $OutDir
+ if($LASTEXITCODE){throw 'R1 renderer'}
 } finally { Pop-Location }

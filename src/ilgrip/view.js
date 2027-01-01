@@ -54,197 +54,119 @@ function plot() {
     c.stroke();
   }
 }
-let yaw = 0.48,
-  tilt = 0.31;
-function draw() {
-  const [c, w, h] = surface("scene"),
-    t = (r.duration * $("progress").value) / 1000,
-    ta = p.speed / p.acc;
-  const slip = r.displacement(t),
-    detached = slip >= p.travel;
-  const distance = p.speed * (ta + p.cruise),
-    z =
-      t < ta
-        ? 0.5 * p.acc * t * t
-        : t < ta + p.cruise
-          ? p.speed * (t - ta / 2)
-          : distance - 0.5 * p.acc * Math.max(0, 2 * ta + p.cruise - t) ** 2;
-  let dy = (slip / p.travel) * 55;
-  if (detached) {
-    let lo = 0,
-      hi = t;
-    for (let j = 0; j < 18; j++) {
-      const mid = (lo + hi) / 2;
-      if (r.displacement(mid) >= p.travel) hi = mid;
-      else lo = mid;
-    }
-    dy = 55 + 2600 * (t - hi) ** 2;
-  }
-  const y = -18 + (42 * z) / distance;
-  $("clock").textContent = t.toFixed(2) + " s";
-  $("state").textContent = detached
-    ? T("공칭 이탈|Detached")
-    : slip > 0.00001
-      ? T("상대 이동 |Slip ") + slip.toFixed(2) + " mm"
-      : T("공칭 유지|Nominal hold");
-  const s = Math.min(w / 340, h / 335),
-    a = Math.cos(yaw),
-    b = Math.sin(yaw),
-    v = Math.sin(tilt),
-    u = Math.cos(tilt);
-  function pt(x, y, z) {
-    return [
-      w / 2 + s * (x * a - z * b),
-      h * 0.61 - s * (y * u - (x * b + z * a) * v),
-    ];
-  }
-  function face(points, color, line) {
-    c.beginPath();
-    for (const item of points) c.lineTo(...pt(...item));
-    if (color) {
-      c.closePath();
-      c.fillStyle = color;
-      c.fill();
-    }
-    if (line) {
-      c.strokeStyle = line;
-      c.stroke();
-    }
-  }
-  const steel = ["#dce7ef", "#718da5", "#abc1d2"],
-    dark = ["#536d82", "#20364a", "#395269"],
-    teal = ["#74f3d8", "#0c8c82", "#23c5af"],
-    orange = ["#ffda86", "#b75c23", "#ed963f"];
-  function box(x, Y, z, W, H, D, pal) {
-    let l = x - W / 2,
-      f = x + W / 2,
-      g = Y + H / 2,
-      k = Y - H / 2,
-      m = z + D / 2,
-      n = z - D / 2;
-    face(
-      [
-        [l, g, n],
-        [f, g, n],
-        [f, g, m],
-        [l, g, m],
-      ],
-      pal[0],
-    );
-    face(
-      [
-        [f, g, m],
-        [f, g, n],
-        [f, k, n],
-        [f, k, m],
-      ],
-      pal[1],
-    );
-    face(
-      [
-        [l, g, m],
-        [f, g, m],
-        [f, k, m],
-        [l, k, m],
-      ],
-      pal[2],
-    );
-  }
-  for (let i = -400; i <= 400; i += 32) {
-    face(
-      [
-        [-530, -95, i],
-        [530, -95, i],
-      ],
-      null,
-      "#284457",
-    );
-    face(
-      [
-        [i, -95, -530],
-        [i, -95, 530],
-      ],
-      null,
-      "#284457",
-    );
-  }
-  const shadow = pt(0, -94, 0);
-  c.beginPath();
-  c.ellipse(...shadow, 95 * s, 18 * s, 0, 0, 7);
-  c.fillStyle = "#081b2a88";
-  c.fill();
-  function jaw(side) {
-    box(side * 76, y + 23, 0, 20, 108, 45, steel);
-    box(side * 60, y, 0, 12, 56, 44, teal);
-    box(side * 76, y + 67, 0, 32, 29, 57, dark);
-    for (const d of [12, 35]) {
-      let xy = pt(side * 76, y + d, 23);
-      c.beginPath();
-      c.arc(...xy, 4 * s, 0, 7);
-      c.fillStyle = "#314759";
-      c.fill();
-    }
-  }
-  jaw(-1);
-  if (dy < 280) {
-    box(0, y - dy, 0, 108, 75, 76, orange);
-    box(0, y + 38 - dy, 0, 20, 1, 76, ["#fce7b3", "#f6cd85", "#ffe8bd"]);
-    face(
-      [
-        [-10, y + 37 - dy, 38],
-        [10, y + 37 - dy, 38],
-        [10, y - 9 - dy, 38],
-        [-10, y - 9 - dy, 38],
-      ],
-      "#f7c57e",
-    );
-    for (let i = 0; i < 9; i++)
-      box(-46 + i * 3, y - 25 - dy, 39, 1 + (i % 2), 11, 1, dark);
-  }
-  jaw(1);
-  box(0, y + 137, 0, 62, 77, 54, dark);
-  box(0, y + 113, 0, 92, 16, 67, steel);
-  box(0, y + 91, 0, 204, 37, 74, steel);
-  box(0, y + 91, 38, 190, 21, 4, dark);
-  box(0, y + 91, 42, 47, 6, 2, teal);
-  for (const i of [-1, 1]) {
-    const q = pt(i * 108, y, 25);
-    c.strokeStyle = "#59ebd0";
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(q[0] + i * 36 * s, q[1]);
-    c.lineTo(...q);
-    c.lineTo(q[0] + i * 6, q[1] - 5);
-    c.moveTo(...q);
-    c.lineTo(q[0] + i * 6, q[1] + 5);
-    c.stroke();
-  }
-  c.fillStyle = "#b7d2e0";
-  c.fillText("Y ↑   " + Math.round(z * 1000) + " mm", 16, h - 16);
-  c.textAlign = "right";
-  c.fillText(
-    "F / 2   " +
-      fmt(
-        (p.force *
-          p.gain *
-          (1 - (1 - p.initial / 100) * Math.max(0, 1 - (t * 1000) / p.ramp))) /
-          2,
-      ) +
-      " N",
-    w - 16,
-    h - 16,
-  );
+let yaw=.37, tilt=.225, zoomRig=1, playbackRate=1;
+const scene=document.getElementById('scene');
+let paintRig;
+try{ if(scene.getContext('webgl2',{antialias:true,alpha:true,preserveDrawingBuffer:true}))paintRig=createRig(scene); }catch(e){console.warn(e)}
+scene.addEventListener('webglcontextlost',e=>{e.preventDefault();paintRig=null;draw()});
+scene.addEventListener('webglcontextrestored',()=>{try{paintRig=createRig(scene)}catch(e){paintRig=null}draw()});
+function gripFrame(k){
+ const t=r.duration*k/1000,ta=p.speed/p.acc,D=p.speed*(ta+p.cruise);
+ const lift=1000*(t<ta?.5*p.acc*t*t:t<ta+p.cruise?p.speed*(t-ta/2):D-.5*p.acc*Math.max(0,2*ta+p.cruise-t)**2);
+ const slip=r.displacement(t),detached=slip>=p.travel;
+ const force=p.force*p.gain*(1-(1-p.initial/100)*Math.max(0,1-t*1000/p.ramp))/2;
+ let age=0;
+ if(detached){
+ let lo=0,hi=t;
+ for(let j=0;j<28;j++){let m=(lo+hi)/2;if(r.displacement(m)>=p.travel)hi=m;else lo=m}
+ age=t-hi;
+ }
+ // Camera follows the carriage. 24 local units = full illustrative contact span.
+ return {t,lift,slip,force,detached,travel:p.travel,ratio:lift/(D*1000),down:24*Math.min(1,slip/p.travel)+2600*age*age};
 }
-const scene = document.getElementById("scene");
-scene.onpointerdown = (e) => scene.setPointerCapture(e.pointerId);
-scene.onpointermove = (e) => {
-  if (!scene.hasPointerCapture(e.pointerId)) return;
-  yaw = Math.max(0.03, Math.min(1.27, yaw + e.movementX * 0.009));
-  tilt = Math.max(0.05, Math.min(0.65, tilt - e.movementY * 0.009));
-  draw();
+function draw(){
+ const f=gripFrame(+$('progress').value), [c,w,h]=surface('meters');
+ if(!w||!h)return;
+ const small=w<530,mid=small?w*.5:w*.435,base=small?h-112:h-48,
+ s=Math.min((base-45)/235,w/(small?232:301))*zoomRig,
+ cy=(base+45)/2+s*(10+(29+(0.5-f.ratio)*22)/Math.max(1,zoomRig)**2),co=Math.cos(yaw),si=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
+ const pt=(x,y,z)=>[mid+s*(co*x-si*z),cy-s*(ct*y-st*(si*x+co*z))];
+ const accent=f.detached?'#ff846e':f.slip>.00001?'#ffc067':'#5df0d2',white='#eff8ff',muted='#a1bccf';
+ $('clock').textContent=f.t.toFixed(4)+' s';
+ $('state').textContent=f.detached?T('공칭 이탈|Detached'):f.slip>.00001?T('상대 이동 |Slip ')+f.slip.toFixed(2)+' mm':T('공칭 유지|Nominal hold');
+ $('state').style.color=accent;
+ const text=(x,y,t,color=white,size=12,align='left',bold=500)=>{
+ c.font=bold+' '+size+'px "Segoe UI","Malgun Gothic",sans-serif';c.textAlign=align;c.fillStyle=color;c.fillText(t,x,y)};
+ function line(x,y,X,Y,color,width=1){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+ function rect(x,y,W,H,color,r=0){c.beginPath();c.roundRect(x,y,W,H,r);c.fillStyle=color;c.fill()}
+ if(paintRig)paintRig(f,w,h,s,mid,cy,yaw,tilt);
+ scene.style.opacity=paintRig?1:0;
+ scene.dataset.mode=paintRig?'WebGL2':'2D';
+ scene.dataset.contact=String(!f.detached);
+ // Software path for machines with graphics acceleration disabled
+ if(!paintRig){
+ const face=(pts,color)=>{c.beginPath();for(let q of pts)c.lineTo(...pt(...q));c.closePath();c.fillStyle=color;c.fill()};
+ function box(x,y,W,H,D,col){
+ const l=x-W/2,b=x+W/2,t=y+H/2,k=y-H/2,m=D/2,j=si>0?b:l,z=co>0?m:-m,a=st>0?t:k;
+ let g=c.createLinearGradient(mid+s*x*co-s*W/2,0,mid+s*x*co+s*W/2,0);
+ g.addColorStop(0,col[1]);g.addColorStop(.35,col[0]);g.addColorStop(1,col[2]);
+ face([[l,a,-m],[b,a,-m],[b,a,m],[l,a,m]],col[0]);
+ face([[j,t,-m],[j,t,m],[j,k,m],[j,k,-m]],col[1]);
+ face([[l,t,z],[b,t,z],[b,k,z],[l,k,z]],g)
+ }
+ const steel=['#e6eff7','#617889','#b8ccde'],black=['#4c6172','#111b26','#263543'];
+ function jaw(i){
+ box(i*68,27,20,52,48,steel);box(i*66,60,34,15,54,black);box(i*53,20,10,40,60,black);
+ for(let j=0;j<=11;j++)line(...pt(i*49,22.6-j*2,Math.sign(co)*30),...pt(i*(j%3?52:56),22.6-j*2,Math.sign(co)*30),j?muted:'#60ebd0');
+ for(let y of [13,41]){c.beginPath();c.arc(...pt(i*68,y,Math.sign(co)*24),s*4,0,7);c.fillStyle='#192e3d';c.fill()}}
+ function top(){box(0,89,175,38,66,steel);box(0,90,159,23,69,black);box(0,121,54,26,48,steel)}
+ if(st<0)top();jaw(si>0?-1:1);
+ box(0,-8-f.down,96,64,60,['#ffd178','#bc6419','#ff9221']);
+ line(...pt(-47,22.6-f.down,Math.sign(co)*30),...pt(47,22.6-f.down,Math.sign(co)*30),white,2);
+ if(!f.detached)for(let i of [-1,1])line(...pt(47*i,24-f.down,Math.sign(co)*30),...pt(47*i,0,Math.sign(co)*30),'#25100080',3);
+ jaw(si>0?1:-1);if(st>=0)top();
+ }
+ rect(0,0,w,40,'#0c1925');
+ rect(0,small?h-116:h-38,w,small?116:38,'#0c1925');
+ if(!small&&w>=625&&h>350&&zoomRig<1.35){
+ const x=25,y=h/2-62,H=124;
+ text(x,y-15,T("상승 · mm|Lift · mm"),muted,11);
+ for(let i=0;i<=16;i++)line(x,y+i*H/16,x+(i%4?5:12),y+i*H/16,"#65859c");
+ const y0=y+H*(1-f.ratio);
+ line(x+17,y+H,x+17,y0,"#61eed1",2);
+ line(x,y0,x+25,y0,"#61eed1",2);
+ text(x+32,y0+4,f.lift.toFixed(2),white,12);
+ }
+ if(!f.detached&&Math.abs(co)>.45&&zoomRig<=1.45){
+ for(let i of [-1,1]){
+ let [x,y]=pt(i*96,12-f.down/2,0),dir=i*Math.sign(co);
+ if(x<28||x>w-28||(!small&&x>w-157))continue;
+ line(x,y,x+dir*22,y,'#5ef6db',2);for(let k of [-1,1])line(x,y,x+dir*6,y+k*4,'#5ef6db',2)
+ }}
+ // Calibrated orthogonal gauge independent of orbit
+ if(zoomRig<=1.45||small){
+ const X=small?10:w-152,Y=small?h-110:h/2-115,W=small?w-20:136,H=small?65:206;
+ rect(X,Y,W,H,'#071520cf',8);
+ const A=X+(small?W*.34:30),B=Y+(small?12:54),L=small?41:113,frac=Math.min(1,f.slip/f.travel);
+ text(X+12,Y+20,T('상대 이동|Slip'),muted,11);
+ text(X+12,Y+(small?46:41),f.slip.toFixed(2)+' mm',accent,small?12:17,'left',700);
+ rect(A-4,B,21,L,'#314553',2);
+ for(let n=0;n<=12;n++)line(A-3,B+n*L/12,A+(n%3?4:12),B+n*L/12,n?muted:'#62e5d0',n?1:2);
+ text(A+48,B+4,'0',muted,11);
+ text(A+48,B+L+4,fmt(f.travel)+'',muted,11);
+ const YY=B+L*frac;
+ line(A+12,YY,A+43,YY,accent,2);
+ c.beginPath();c.moveTo(A+10,YY);c.lineTo(A+19,YY-5);c.lineTo(A+19,YY+5);c.fillStyle=accent;c.fill();
+ text(small?X+W-8:X+12,small?Y+24:Y+H-10,f.detached?T('낙하 연출|Fall illustrative'):T('이탈 한계|Limit')+' '+fmt(f.travel)+' mm',f.detached?accent:muted,11,small?'right':'left');
+ }else{
+ const label=f.detached?T("낙하 연출|Fall illustrative"):T("상대 이동|Slip");
+ rect(w-192,48,180,30,"#081721",6);
+ text(w-22,68,label+"   "+f.slip.toFixed(2)+" mm",accent,13,"right",700);
+ }
+ line(14,h-36,w-14,h-36,'#476072');
+ text(14,h-14,T('상승 |Lift ')+f.lift.toFixed(2)+' mm',white,small?11:13);
+ text(w-14,h-14,(f.detached?T('한쪽 설정 |Jaw setting '):T('한쪽 힘 |Per jaw '))+f.force.toFixed(2)+' N',white,small?11:13,'right');
+ if(w>580)text(w/2,h-14,(paintRig?'':'2D  ·  ')+T('드래그 회전   /   휠 확대|Drag to orbit   /   Scroll to zoom'),muted,11,'center');
+}
+function orbit(x,y,z=1){yaw+=x;tilt=Math.max(-1.35,Math.min(1.35,tilt+y));zoomRig=Math.max(.65,Math.min(3,zoomRig*z));draw()}
+scene.onpointerdown=e=>scene.setPointerCapture(e.pointerId);
+scene.onpointermove=e=>{if(scene.hasPointerCapture(e.pointerId))orbit(-e.movementX*.009,e.movementY*.009)};
+scene.addEventListener('wheel',e=>{e.preventDefault();orbit(0,0,Math.exp(-e.deltaY*.001))},{passive:false});
+scene.onkeydown=e=>{const a={ArrowLeft:[.08,0],ArrowRight:[-.08,0],ArrowUp:[0,-.08],ArrowDown:[0,.08],'+':[0,0,1.1],'-':[0,0,.91]}[e.key];if(a){e.preventDefault();orbit(...a)}};
+document.getElementById('home').onclick=scene.ondblclick=()=>{yaw=.37;tilt=.225;zoomRig=1;draw()};
+document.getElementById('rate').onclick=()=>{const active=raf;stop();playbackRate=playbackRate===1?.25:1;$('rate').textContent=playbackRate+'×';$('rate').setAttribute('aria-pressed',playbackRate!==1);if(active)$('play').click()};
+
+document.getElementById('inspectPad').onclick=()=>{
+ yaw=0;tilt=0;zoomRig=2.08;draw();
 };
-document.getElementById("home").onclick = () => {
-  yaw = 0.48;
-  tilt = 0.31;
-  draw();
-};
+

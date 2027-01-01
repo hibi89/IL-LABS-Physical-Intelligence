@@ -109,6 +109,9 @@ for (const [id, name, u, min, max] of specs) {
 }
 function mark(v) {
   dirty = v;
+  for(const key of ['play','rate','progress']) $(key).disabled=v;
+  document.querySelector('.rig').style.visibility=v?'hidden':'visible';
+  $('state').style.visibility=$('clock').style.visibility=v?'hidden':'visible';
   if (v) $("status").textContent = "";
   $("auditDownload").disabled = v;
   $("balance").disabled = v || !r?.balanced;
@@ -292,9 +295,10 @@ on("play", () => {
   if (raf) return stop();
   const s = $("progress");
   if (+s.value >= 1000) s.value = 0;
-  const start = performance.now() - s.value * r.duration;
+  const interval = r.duration / playbackRate;
+  const start = performance.now() - s.value * interval;
   function tick(now) {
-    s.value = Math.max(0, (now - start) / r.duration);
+    s.value = Math.max(0, (now - start) / interval);
     draw();
     if (+s.value < 1000) raf = requestAnimationFrame(tick);
     else stop();

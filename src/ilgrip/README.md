@@ -1,5 +1,7 @@
 # IL GRIP 1.0 · 수직 이송 설계 검토판
 
+[IL GRIP 1.0 R1 내장 3D 통합 검수](../../reports/grip06/README.md) · WebGL2 및 2D 대체 화면, 구판과 분리 설치. 이전 1.0 지문은 구판 기준이다.
+
 [이용자 설명서](Guide.txt) · [합성 CSV](example-synthetic.csv) · [검증 설계](../../docs/GRIP02.md) · [편심 검사](../../docs/GRIP03.md) · [이전 0.1](https://github.com/hibi89/IL-LABS-Physical-Intelligence/tree/ade50a3/src/ilgrip)
 
 **가정한 범위에서 가능한 설정을 걸러내는 도구다.** 목표 가격은 39만 원이다. 판매 승인, 고객 지불 의사, 실제 집게 오차, 별도 PC 호환성은 미확인이다. 선택형 설치본은 서명하지 않았다. 영상은 범위에서 제외했다.
