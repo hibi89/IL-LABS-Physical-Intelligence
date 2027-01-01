@@ -1,0 +1,31 @@
+{
+  "stage": "development",
+  "digest": "c1ebfb272e0d87e08aad8655351d74bfa3056d55b4b75fbdf1cc25ca7ecd0c68",
+  "inputs": {
+    "impact-11": {
+      "n": 18225,
+      "sha256": "fd64c4d7e05b601d4c30baa69af5c6b04a89024c2e8300ee1061421c36403d6b"
+    },
+    "impact-11-stress": {
+      "n": 1215,
+      "sha256": "c3a8a620d90d86672caa9f2ada422a6e398a7c470e9bb992d6ebaca0f627c413"
+    },
+    "impact-23": {
+      "n": 18225,
+      "sha256": "fbc5e6f4ab87cf10b2a6403a0d7910a3585f7cb2bfbb78aaec990c21cf5290f0"
+    },
+    "impact-23-stress": {
+      "n": 1215,
+      "sha256": "e091e06ef49282b9a8b5e8022d65ad037c465906100aa2b2dfa022a94698d797"
+    },
+    "slip-11": {
+      "n": 4320,
+      "sha256": "89b1e57637d832f00b26bb29cdcfc44b03daa0de1b4553520a7fec274ca69e4a"
+    },
+    "slip-23": {
+      "n": 4320,
+      "sha256": "86731d39f46d9ac375777943f4b896a7e99df2b138d26a053c849b22b8d46cff"
+    }
+  },
+  "selected": {}
+}

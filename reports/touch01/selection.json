@@ -1,0 +1,64 @@
+{
+  "stage": "selection",
+  "digest": "c1ebfb272e0d87e08aad8655351d74bfa3056d55b4b75fbdf1cc25ca7ecd0c68",
+  "inputs": {
+    "impact-37": {
+      "n": 18225,
+      "sha256": "7c7cb3570f07697232a70b169f20600c3305216a39beadf268853cd29ca35da2"
+    },
+    "slip-37": {
+      "n": 4320,
+      "sha256": "f3038c7cf732f7560d38f8fb21f9692048950425059760ee46ac27ae9039a281"
+    }
+  },
+  "selected": {
+    "impact": {
+      "edge": {
+        "method": "edge",
+        "threshold": 0.35,
+        "hold": 36,
+        "debounce": 1,
+        "polarity": "positive"
+      },
+      "smooth": {
+        "method": "smooth",
+        "threshold": 0.18,
+        "hold": 36,
+        "debounce": 1,
+        "polarity": "positive"
+      },
+      "cascade": {
+        "method": "cascade",
+        "threshold": 0.22,
+        "hold": 36,
+        "debounce": 1,
+        "polarity": "positive"
+      },
+      "preferred": "edge"
+    },
+    "slip": {
+      "edge": {
+        "method": "edge",
+        "threshold": 12,
+        "hold": 150000,
+        "debounce": 3,
+        "polarity": "positive"
+      },
+      "smooth": {
+        "method": "smooth",
+        "threshold": 12,
+        "hold": 150000,
+        "debounce": 3,
+        "polarity": "positive"
+      },
+      "cascade": {
+        "method": "cascade",
+        "threshold": 12,
+        "hold": 150000,
+        "debounce": 3,
+        "polarity": "positive"
+      },
+      "preferred": "cascade"
+    }
+  }
+}
