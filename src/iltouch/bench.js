@@ -230,6 +230,32 @@
           (rows ? btn("downScan", "CSV", "border", "down") : ""),
       ) +
       `<p class="blurb">${tr("입력한 범위를 2~31단계로 나눕니다. 손실은 오경보 + 누락(기한 초과 포함) + 보류입니다. 동률은 완전 일치 수, 누락, 비용 순으로 비교합니다. 선택한 값은 별도 기록으로 재시험하세요.|Choose 2–31 steps. Loss adds extras, missed or late events, and holds. Ties favor exact records, fewer misses, then lower energy. Retest selections on independent data.")}</p>`;
+    const fields = ["lo", "hi", "steps"].map($);
+    let edited = 0;
+    const end = panel.lastElementChild;
+    for (const field of fields)
+      field.oninput = () => {
+        edited++;
+        if (!allRows) return;
+        U.scanned = null;
+        while (end.nextElementSibling) end.nextElementSibling.remove();
+        $("downScan").disabled = true;
+        panel.insertAdjacentHTML(
+          "beforeend",
+          `<p class="callout">${tr("범위가 달라졌습니다. 다시 탐색하세요.|The grid changed. Run the scan again.")}</p>`,
+        );
+      };
+    bind("explore", async () => {
+      const id = edited,
+        min = +$("lo").value,
+        max = +$("hi").value,
+        count = +$("steps").value;
+      const result = await U.work("scan", [c, min, max, count]);
+      if (id !== edited || U.c !== c || U.dirty) return;
+      U.lastScan = { min, max, count };
+      U.scanned = result;
+      if (U.tab === "scan") scan();
+    });
     if (rows) {
       const sealed = allRows[0].loss !== null;
       if (sealed)
@@ -321,15 +347,6 @@
       );
       bind("downScan", () => download("scan.csv", T.sweepCSV(rows)));
     }
-    bind("explore", async () => {
-      const min = +$("lo").value,
-        max = +$("hi").value,
-        count = +$("steps").value;
-      const result = await U.work("scan", [c, min, max, count]);
-      U.lastScan = { min, max, count };
-      U.scanned = result;
-      scan();
-    });
   }
 
   function map() {

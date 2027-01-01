@@ -379,8 +379,18 @@ def test(browser, app, out, full):
             "batch review, anonymous report, repeat detection, partial errors, orphan and fixed settings"
         )
         tab("scan")
+        fill("lo", 120)
+        fill("hi", 121)
         click("explore")
         p.wait_for_selector("#priority")
+        el("guard").check()
+        assert not p.locator("[data-adopt]").count()
+        fill("lo", 0.105)
+        fill("hi", 0.63)
+        assert el("downScan").is_disabled() and val("TouchUI.scanned===null")
+        click("explore")
+        p.wait_for_selector("#priority")
+        el("guard").uncheck()
         assert p.locator("[data-adopt]").count() == 33
         el("priority").select_option("mean")
         assert el("guard").is_checked()

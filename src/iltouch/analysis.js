@@ -309,7 +309,13 @@
       "saturation",
       "loss",
     ];
-    return T.csv([header, ...arr.map((r) => header.map((k) => r[k]))]);
+    const labelled = new Set(["exact", "direct", "fp", "miss", "late"]);
+    return T.csv([
+      header,
+      ...arr.map((r) =>
+        header.map((k) => (!r.count && labelled.has(k) ? null : r[k])),
+      ),
+    ]);
   }
   function matrixCSV(arr) {
     const head = [

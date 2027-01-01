@@ -338,13 +338,7 @@
       const r = row[which];
       for (let i = 0; i < r.values.length; i++) {
         out.push(
-          [
-            r.id,
-            +(r.start + r.dt * i).toFixed(9),
-            r.channel,
-            r.values[i],
-            r.unit,
-          ].join(","),
+          [r.id, r.start + r.dt * i, r.channel, r.values[i], r.unit].join(","),
         );
       }
     }

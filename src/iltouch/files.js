@@ -359,6 +359,7 @@
       "",
       "signal*.csv     record_id, t_us, channel, value, unit",
       "events-reference*.csv     direct / echo / slip / none",
+      "identifiers.csv     if present, original names for records compacted to remain within 32 MiB",
       "record-metrics.csv     A/B per record",
       "decisions.csv     trigger, decision and match log",
       "measurement.csv     sample grid, metadata and clipping",

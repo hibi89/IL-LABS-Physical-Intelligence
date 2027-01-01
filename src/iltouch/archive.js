@@ -78,18 +78,28 @@
     });
   }
   function makeInputs(s, different) {
-    let files = {},
+    const files = {},
+      keys = different ? ["ta", "tb"] : ["ta"];
+    const map = [
+      [
+        "part",
+        "saved_record_id",
+        "saved_channel",
+        "original_record_id",
+        "original_channel",
+      ],
+    ];
+    let index = 1,
       chunk = [],
       samples = 0,
-      index = 1;
-    function add() {
-      const part = { list: chunk },
-        suffix =
-          chunk.length === s.list.length
-            ? ""
-            : "-" + String(index++).padStart(3, "0");
-      for (let k of different ? ["ta", "tb"] : ["ta"]) {
-        let payload = T.tracesCSV(part, k);
+      estimated = 0;
+    function emit(rows) {
+      const part = { list: rows },
+        whole = rows.length === s.list.length;
+      const suffix = whole ? "" : "-" + String(index++).padStart(3, "0");
+      for (const k of keys) {
+        const payload = T.tracesCSV(part, k);
+        if (bytes(payload).length > T.MAX_FILE) T.fail("size", "CSV");
         files[
           "signal" +
             (different ? "-" + k[1].toUpperCase() : "") +
@@ -97,17 +107,55 @@
             ".csv"
         ] = payload;
       }
-      if (chunk.some((x) => x.ta.labels))
-        files["events-reference" + suffix + ".csv"] = T.labelsCSV(part);
-      samples = 0;
+      if (rows.some((x) => x.ta.labels)) {
+        const payload = T.labelsCSV(part);
+        if (bytes(payload).length > T.MAX_FILE) T.fail("size", "reference");
+        files["events-reference" + suffix + ".csv"] = payload;
+      }
+    }
+    function flush() {
+      if (chunk.length) emit(chunk);
       chunk = [];
+      samples = estimated = 0;
     }
-    for (let r of s.list) {
-      if (samples + r.ta.values.length > 500000) add();
+    for (const r of s.list) {
+      const n = r.ta.values.length;
+      // Allow for two round-tripped JS numbers, delimiters, CRLF and the unit.
+      const bound =
+        Math.max(...keys.map((k) => bytes(r[k].id + r[k].channel).length)) + 64;
+      const weight = bound * n + (r.ta.labels?.length || 0) * 688;
+      if (samples + n > 500000 || estimated + weight + 128 > T.MAX_FILE)
+        flush();
+      if (weight + 128 > T.MAX_FILE) {
+        const original = { list: [r] };
+        const big =
+          keys.some(
+            (k) =>
+              bytes(r[k].id + r[k].channel).length * n >= T.MAX_FILE ||
+              bytes(T.tracesCSV(original, k)).length > T.MAX_FILE,
+          ) || bytes(T.labelsCSV(original)).length > T.MAX_FILE;
+        if (big) {
+          const id = "R" + String(index),
+            channel = "x";
+          map.push([
+            s.list.length === 1 ? "signal" : String(index),
+            id,
+            channel,
+            r.ta.id,
+            r.ta.channel,
+          ]);
+          const compact = { ...r };
+          for (const k of keys) compact[k] = { ...r[k], id, channel };
+          emit([compact]);
+        } else emit([r]);
+        continue;
+      }
       chunk.push(r);
-      samples += r.ta.values.length;
+      samples += n;
+      estimated += weight;
     }
-    if (chunk.length) add();
+    flush();
+    if (map.length > 1) files["identifiers.csv"] = T.csv(map);
     return files;
   }
   function evidence(s, c) {
