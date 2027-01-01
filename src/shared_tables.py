@@ -1,11 +1,11 @@
 """Offline aggregation of archived PD96 runs."""
 
-import json
+import json, sys
 from pathlib import Path
 from statistics import mean
 from .shared_trial import energy, ft
 
-folder = Path("reports/pd96-v2")
+folder = Path("reports/pd97-v1" if "--alternate" in sys.argv else "reports/pd96-v2")
 report, cost = [
     json.loads((folder / (f + ".json")).read_text()) for f in ("run", "timing")
 ]
@@ -13,7 +13,7 @@ data = report["test"]
 timing = cost["test"]
 names = sorted(set(k.split("/", 3)[3] for k in data))
 lines = [
-    "# PD96 · 검증 선택과 별도 시험",
+    "# " + folder.name[:4].upper() + " · 검증 선택과 별도 시험",
     "",
     "통합 및 직렬 각 행은 정답 최다, 오류 제한 내 정답 최다, 오류 제한 및 정답률 95% 이상 최저 비용 순이다.",
     "",

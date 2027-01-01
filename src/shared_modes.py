@@ -10,7 +10,7 @@ def exchange(a, b, c, s):
 
 
 @njit
-def loop(v, warm, rotation, u, eta, theta):
+def loop(v, warm, rotation, u, eta, theta, switch=0):
     n = len(v) - warm
     d = len(u)
     z = np.zeros(d, np.complex128)
@@ -52,8 +52,13 @@ def loop(v, warm, rotation, u, eta, theta):
                 for k in range(d):
                     tmp[k] += b * u[a, k]
             z, tmp = tmp, z
+            sign = (
+                -1
+                if (switch == 1 and (j - last) % 2) or (switch == 2 and count % 2)
+                else 1
+            )
             for k in range(3):
-                z[0], mem[k] = exchange(z[0], mem[k], c, s)
+                z[0], mem[k] = exchange(z[0], mem[k], c, sign * s)
             if j - last == 17:
                 for k in range(5):
                     score[count, k] = z[d - 5 + k].real

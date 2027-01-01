@@ -30,6 +30,7 @@ def energy(v, t, power=1, scale=1):
             + 3
         )
         / 1000
+        + v.get("switch_nj", 0) / 1000
         + 0.4 * w / 1000
         + (v["n"] * 0.5 / 1000 if "nodes" not in v else 0)
     )
@@ -113,6 +114,13 @@ def evaluate(lib, station, w, models, start, selected=()):
         for eta in (0, 0.008, 0.03)
         for theta in (0, 0.002, 0.01, 0.03)
     ]
+    if start in (9901, 10001):
+        params = [
+            (s + name, 0.03, theta)
+            for name in models
+            for s in ("", "a", "b")
+            for theta in ((0, 0.002) if not s else (0.002, 0.01))
+        ]
     for seed in range(start, start + 5):
         for case in ft.CASES:
             for single in (False, True):
@@ -126,7 +134,8 @@ def evaluate(lib, station, w, models, start, selected=()):
                 prefix = f"{case}/{seed}/{int(single)}/"
                 for name, eta, theta in params:
                     base = f"{name}:{eta}:{theta}:"
-                    h = models[name]
+                    switch = {"a": 1, "b": 2}.get(name[0], 0)
+                    h = models[name[1:] if switch else name]
                     variants = {"": (h, 0)}
                     if theta and any(a and a.startswith(base) for a in selected):
                         rng = np.random.default_rng(seed + 93000)
@@ -140,7 +149,7 @@ def evaluate(lib, station, w, models, start, selected=()):
                         u = np.ascontiguousarray(propagator(matrix))
                         rot = rotation(p, offset)
                         tic = clock()
-                        at, s, clean = loop(v, bg.size, rot, u, eta, theta)
+                        at, s, clean = loop(v, bg.size, rot, u, eta, theta, switch)
                         elapsed = clock() - tic
                         assert np.isfinite(s).all() and np.isfinite(clean).all()
                         meta = dict(
@@ -150,7 +159,7 @@ def evaluate(lib, station, w, models, start, selected=()):
                             ),
                         )
                         if (
-                            start == 9801
+                            start in (9801, 10001)
                             and name == "g14"
                             and eta == 0.03
                             and not theta
@@ -160,6 +169,10 @@ def evaluate(lib, station, w, models, start, selected=()):
                             ):
                                 results[prefix + m] = dict(**info, **r, **meta)
                                 times[prefix + m] = t
+                        if switch:
+                            meta["switch_nj"] = (
+                                len(at) * 0.3 * (18 if switch == 1 else 1)
+                            )
                         for gap in (0, 0.03, 0.08, 0.15):
                             if suffix and base + str(gap) not in selected:
                                 continue
@@ -185,7 +198,7 @@ def evaluate(lib, station, w, models, start, selected=()):
     return results, times
 
 
-def run(folder):
+def run(folder, alternate=False):
     lib = ct.CDLL(str((folder / "pd92.dll").resolve()))
     p = ct.c_void_p
     assert lib.weight_count() == 901
@@ -200,11 +213,19 @@ def run(folder):
     nets = {k.replace("gate", "g"): h for k, h in models.items()}
     # Compile once before collecting timings.
     loop(np.zeros(48), 0, rotation(37), np.eye(14, dtype=complex), 0.03, 0.01)
-    valid, tv = evaluate(lib, station, w, nets, 9701)
+    valid, tv = evaluate(lib, station, w, nets, 9901 if alternate else 9701)
     linked, rank = choose(valid, True)
     serial, other = choose(valid, False)
     print(linked, serial, flush=True)
-    test, tt = evaluate(lib, station, w, nets, 9801, linked)
+    test, tt = evaluate(lib, station, w, nets, 10001 if alternate else 9801, linked)
+    if alternate:
+        return dict(
+            validation=valid,
+            test=test,
+            linked=linked,
+            serial=serial,
+            ranking=rank + other,
+        ), dict(validation=tv, test=tt)
     controls, tc = net.evaluate(lib, models, 9801, 5, w)
     for k, v in controls.items():
         if k.endswith("/0") or k.endswith(("cpu", "race")):
@@ -221,12 +242,13 @@ def run(folder):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--alternate", action="store_true")
     parser.add_argument("folder", type=Path)
     g = parser.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
     a = parser.parse_args()
-    r, t = run(a.folder)
+    r, t = run(a.folder, a.alternate)
     if a.out:
         ft.save(a.out, r, t)
     else:
