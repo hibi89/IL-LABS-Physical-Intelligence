@@ -139,12 +139,13 @@
         c = T.cells(lines[i], no);
       if (c.length !== head.length) T.fail("csv", no);
       const [id, group, role, label, ts] = c;
-      if (!["train", "test"].includes(role)) T.fail("split", no);
+      if (!["train", "test"].includes(role) && !/^fold([1-9]|10)$/.test(role))
+        T.fail("split", no);
       let r = records.get(id);
       if (!r) {
         check(id, no);
         check(group, no);
-        if (role === "train" || label) check(label, no);
+        if (role !== "test" || label) check(label, no);
         if (groups.has(group) && groups.get(group) !== role)
           T.fail("leak", group);
         groups.set(group, role);
@@ -191,11 +192,22 @@
     }
     const train = list.filter((x) => x.role === "train"),
       test = list.filter((x) => x.role === "test");
+    if (train.length + test.length !== list.length) {
+      const folds = [...new Set(list.map((x) => x.role))].sort(
+        (a, b) => Number(a.slice(4)) - Number(b.slice(4)),
+      );
+      if (train.length || test.length || folds.length < 2)
+        T.fail("split", "fold");
+      return { list, folds, n, dt, names };
+    }
     if (!test.length) T.fail("split", "test");
     return { train, test, n, dt, names };
   }
   function summarize(test, model, labels) {
     const predictions = test.map((r) => infer(r.f, model, labels));
+    return tally(test, predictions, labels);
+  }
+  function tally(test, predictions, labels) {
     const matrix = labels.map(() => zero(labels.length));
     let total = 0,
       correct = 0;
@@ -300,7 +312,35 @@
     return p;
   }
   async function windows(text, rawModel = "") {
-    const { train, test, dt, n, names } = parseWindows(text);
+    const input = parseWindows(text);
+    if (!input.folds) return fit(input, rawModel);
+    if (rawModel) T.fail("externalModel");
+    const { list, n, dt, names } = input,
+      folds = [];
+    for (const role of input.folds) {
+      const train = list.filter((v) => v.role !== role),
+        test = list.filter((v) => v.role === role);
+      const result = await fit({ train, test, n, dt, names }, "");
+      folds.push({ role, ...result });
+    }
+    const labels = folds[0].p.labels;
+    const test = folds.flatMap((x) => x.test);
+    const summaries = CODES.map((_, i) =>
+      tally(
+        test,
+        folds.flatMap((x) => x.summaries[i].predictions),
+        labels,
+      ),
+    );
+    return {
+      p: { names, n, dt, labels },
+      test,
+      summaries,
+      folds,
+      duplicates: folds[0].duplicates,
+    };
+  }
+  async function fit({ train, test, dt, n, names }, rawModel) {
     let p;
     if (rawModel) {
       if (train.length) T.fail("externalModel");
@@ -356,6 +396,7 @@
       [
         "window_id",
         "group_id",
+        "split",
         "label",
         "method",
         "prediction",
@@ -384,6 +425,7 @@
         pred.push([
           v.id,
           v.group,
+          v.role,
           v.label,
           m,
           h.answer,

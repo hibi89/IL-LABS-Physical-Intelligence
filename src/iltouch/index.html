@@ -8,7 +8,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>IL TOUCH · 1.0</title>
+    <title>IL TOUCH · 1.0.1</title>
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="paper.css" />
   </head>
@@ -36,7 +36,7 @@
               /></svg
             >IL TOUCH
           </div>
-          <div class="brandSub">1.0 <b>/</b> SIGNAL REVIEW</div>
+          <div class="brandSub">1.0.1 <b>/</b> SIGNAL REVIEW</div>
           <nav>
             <button id="open" data-i="folder" data-t="열기|Open"></button>
             <button id="save" data-i="save" data-t="저장|Save"></button>
@@ -75,6 +75,12 @@
           />
           <div class="space"></div>
           <div id="origin"></div>
+          <button
+            id="wOpen"
+            class="border"
+            data-i="sliders"
+            data-t="구간 분류|Classify windows"
+          ></button>
           <button
             id="import"
             class="black"
@@ -279,6 +285,8 @@
     <script src="verification.js"></script>
     <script src="instruments.js"></script>
     <script src="guide.js"></script>
+    <!--windows-data-->
+    <script src="classifier.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

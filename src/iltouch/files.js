@@ -333,7 +333,7 @@
       "record-metrics.csv": T.metricsCsv(s, c),
       "decisions.csv": T.eventsCsv(s),
       "costs.csv": U.costCSV(),
-      "measurement.csv": T.evidence(s),
+      "measurement.csv": T.evidence(s, c),
       ...T.makeInputs(s, c.changeSensor),
     };
     if (U.scanned) files["scan.csv"] = T.sweepCSV(U.scanned);

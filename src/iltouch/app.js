@@ -293,6 +293,7 @@
       }
     });
     U.fileKeys();
+    bind("wOpen", () => U.windowOpen());
     bind("measure", () => U.measurement());
     U.reportKeys();
     compute(U.c, { fresh: true }).catch(error);

@@ -110,7 +110,7 @@
     if (chunk.length) add();
     return files;
   }
-  function evidence(s) {
+  function evidence(s, c) {
     const rows = [
       [
         "record_id",
@@ -136,7 +136,8 @@
           t.unit,
           t.band,
           t.uncertainty,
-          t.clip,
+          t.clip ??
+            (c && !c.data && c.mode === "impact" ? c.source.clip : null),
           t.clipped,
           +!!t.labels,
         ]);

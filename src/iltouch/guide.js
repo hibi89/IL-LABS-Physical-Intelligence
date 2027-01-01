@@ -57,6 +57,13 @@
       "별도 기록 검증에서 다른 실험의 프로젝트를 불러오세요. 판독 조건은 동일하게 적용합니다. 중복은 ID와 시각을 빼고 값의 배열만으로 비교합니다. 재시험 ZIP에는 양쪽 데이터가 들어갑니다. 일반 프로젝트에는 현재 검토만 저장됩니다.|Retest on another project with the same reader settings. Duplicate checks compare value arrays, ignoring identifiers and timestamps. The retest ZIP contains both inputs. A normal project stores only the current study.",
     ],
     [
+      "여러 채널의 구간 분류|Multichannel classification",
+      "구간 분류 → 실측 교차검증 → 선형 판별 순서로 엽니다. slip 행에서 release 열을 누르세요. 잘못 읽은 구간만 골라 볼 수 있습니다. 파형은 각 채널의 평균을 뺀 값입니다. 눌러서 원래 값을 읽고 방향키로 이동하세요.|Go to Classify windows, Measured cross-validation and Linear discriminant. Select the slip row and release column to examine those mistakes. The chart removes channel means. Click for raw values and use arrow keys.",
+      "#window_id,group_id,split,label,t_us,s1,s2\nw1,g1,train,contact,0,0.1,0.4\nw1,g1,train,contact,500,0.2,0.3",
+      "같은 실험이나 물체에서 나온 구간은 하나의 group_id로 묶어 주세요. split에 train과 test를 쓰거나, 모든 구간에 fold1부터 최대 fold10까지 묶음을 직접 배정하세요. 두 방식을 섞지 마세요. 신호가 정확히 같거나 그룹이 양쪽에 겹치면 분석을 멈춥니다. 비슷한 파형과 잘못된 그룹은 별도 확인이 필요합니다.|Use one group_id per trial or object. Choose train and test or assign all windows to holdout blocks fold1 through fold10. Do not mix formats. Shared groups and identical signals across splits are blocked. Check near duplicates and group identity yourself.",
+      "학습 때는 각 종류를 2구간 이상 씁니다. 정답이 없는 새 기록은 저장한 모형과 label이 빈 test 파일을 함께 여세요. 창을 닫아도 현재 탭에는 결과가 남습니다. 분석 ZIP으로 따로 저장하고 메모리 비우기로 지우세요. 이 기능은 이미 잘라 놓은 구간에만 적용하며 실시간 반응시간을 재지 않습니다.|Use at least two training windows per class. For blind inference load a saved model and a test file with blank labels. The current tab retains results when the dialog closes. Export ZIP separately, then choose Clear data. Windows are preselected. Online response time is unmeasured.",
+    ],
+    [
       "저장·복구·공유|Save, restore and share",
       "Ctrl+S는 프로젝트 JSON, Ctrl+O는 열기, Ctrl+P는 보고서입니다. 원본 파일과 프로젝트를 구분해 보관하세요. 자동 저장은 없습니다. 같은 버전에서 열면 SHA-256으로 내용을 대조하고 다시 계산합니다. 지문은 작성자 신원을 인증하지 않습니다.|Ctrl+S saves project JSON, Ctrl+O opens and Ctrl+P prepares the report. Retain originals separately. There is no autosave. Reopen with the same version to check SHA-256 and recompute. A checksum does not certify authorship.",
       "전체 ZIP에 프로젝트, 정규화한 관측값, 정답이 있는 경우 그 시각, 판정 사건표와 비용 명세가 들어갑니다. PDF는 보고서에서 별도로 저장하세요. 시드·입력 조건 및 계산 가정이 남습니다. 임의의 외부 CSV가 실측이라는 보장은 없습니다.|The review ZIP contains project, normalized observations, available references, decisions and costs. Save a PDF separately. Keep acquisition details and assumptions. CSV origin must be verified independently.",
@@ -142,6 +149,13 @@
           }),
         )
       ).config.source.seed === 7,
+    );
+    const w = await T.windows(U.windowDemo());
+    check(
+      "2채널 구간 학습과 재평가|Two-channel window replay",
+      w.test.length === 12 &&
+        w.summaries.every((v) => v.total === 12) &&
+        (await T.loadModel(await T.manifest(w.p))).seen.length === 18,
     );
     modal(
       tr("엔진 자가검사|Self-check") + "　·　" + T.ENGINE,

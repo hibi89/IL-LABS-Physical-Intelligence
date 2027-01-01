@@ -167,7 +167,7 @@ def test(browser, app, out, full):
         back()
         shot("desktop")
         click("self")
-        assert p.locator("#dBody .ok").count() == 7
+        assert p.locator("#dBody .ok").count() == 8
         click("done")
         click("help")
         assert p.locator(".guide .chapter").count() >= 8
@@ -431,6 +431,131 @@ def test(browser, app, out, full):
                 )
                 click("close")
         ok("seven viewport sizes 320–1920 in both languages")
+        p.set_viewport_size({"width": 1440, "height": 1080})
+        click("wOpen")
+        sample = download(lambda: click("wTemplate"), "demo-w.csv")
+        click("wExample")
+        wait("document.querySelectorAll('#wTrace option').length===420")
+        assert [x.text_content() for x in p.locator(".wChoice strong").all()] == [
+            "51.43%",
+            "44.52%",
+            "55.71%",
+        ]
+        p.locator('[data-method="2"]').click()
+        p.locator('[data-j="2"][data-k="1"]').click()
+        assert p.locator("#wTrace option").count() == 54
+        assert (
+            "slip" in el("wDetails").text_content()
+            and "release" in el("wDetails").text_content()
+        )
+        shot("intelliman")
+        el("wChart").click()
+        el("wChart").press("End")
+        assert "19,500" in el("wRaw").text_content()
+        for n, s in enumerate(["35.46%", "58.33%", "72.79%"]):
+            p.locator(f'[data-fold="{n}"]').click()
+            assert s in p.locator(".wChoice.active strong").text_content()
+        for w in (320, 390, 768, 1024):
+            p.set_viewport_size({"width": w, "height": 870})
+            assert val(
+                "document.getElementById('dBody').scrollWidth<=document.getElementById('dBody').clientWidth+1"
+            ), w
+        p.set_viewport_size({"width": 1440, "height": 1050})
+        click("done")
+        click("lang")
+        click("wOpen")
+        p.locator('[data-fold="-1"]').click()
+        p.locator('[data-j="2"][data-k="1"]').click()
+        shot("intelliman-other")
+        packw = download(lambda: click("wDownload"), "intelliman.zip")
+        files = verify_bundle(packw)
+        rows = lambda key: list(csv.DictReader(io.StringIO(files[key].decode())))
+        evals = rows("predictions.csv")
+        assert len(evals) == 1260
+        with (ROOT / "reports/touch02/predictions.csv").open(encoding="utf-8") as f:
+            expected = {
+                (a["window"], a["method"]): (
+                    a["predicted"],
+                    a["truth"],
+                    "fold" + a["block"],
+                )
+                for a in csv.DictReader(f)
+                if a["region"] == "middle"
+            }
+        assert expected == {
+            (a["window_id"], a["method"]): (a["prediction"], a["label"], a["split"])
+            for a in evals
+        }
+        assert "10.5281/zenodo.23949914" in files["README.txt"].decode()
+        report = out / "windows-report.html"
+        report.write_bytes(files["report.html"])
+        new = browser.new_page(offline=True)
+        new.on("pageerror", lambda e: errors.append(e.stack))
+        new.goto(report.resolve().as_uri())
+        assert new.locator("table").count() == 4
+        assert "55.71%" in new.locator("body").text_content()
+        new.pdf(path=out / "windows-report.pdf", prefer_css_page_size=True)
+        with pymupdf.open(out / "windows-report.pdf") as pdf:
+            assert len(pdf) == 1 and "55.71%" in pdf[0].get_text()
+        new.close()
+        click("wHoldout")
+        wait("document.querySelectorAll('#wTrace option').length===147")
+        model = download(lambda: click("wModelSave"), "fixed.json")
+        example_model = model.read_bytes()
+        assert example_model == files["fold3-model.json"]
+        click("wClear")
+
+        def model_in(data):
+            el("wModel").set_input_files(
+                {"name": "model.json", "mimeType": "application/json", "buffer": data}
+            )
+
+        file("wInput", files["fold3-test.csv"])
+        model_in(example_model)
+        click("wRun")
+        wait("document.querySelectorAll('#wTrace option').length===147")
+        assert "72.79%" in el("wResult").text_content()
+        held = download(lambda: click("wDownload"), "block3.zip")
+        held_rows = list(
+            csv.DictReader(io.StringIO(verify_bundle(held)["predictions.csv"].decode()))
+        )
+        for row in held_rows:
+            assert expected[row["window_id"], row["method"]] == (
+                row["prediction"],
+                row["label"],
+                "fold3",
+            )
+        test = files["fold3-test.csv"]
+        for cls in [b"contact", b"release", b"slip"]:
+            test = test.replace(b"," + cls + b",", b",,")
+        file("wInput", test)
+        assert el("wDownload").is_disabled()
+        model_in(example_model)
+        click("wRun")
+        wait("document.querySelector('#wView')&&!document.querySelector('[data-j]')")
+        assert all(x.text_content() == "—" for x in p.locator(".wChoice strong").all())
+        model_in(example_model.replace(b'"n":40', b'"n":43'))
+        file("wInput", test)
+        click("wRun")
+        wait(
+            "!document.querySelector('#dError').hidden&&/integrity|다릅니다/.test(document.querySelector('#dError').textContent)"
+        )
+        click("wClear")
+        raw = sample.read_bytes()
+        file("wInput", raw.replace(b",set6,test,", b",set1,test,"))
+        click("wRun")
+        wait(
+            "!document.querySelector('#dError').hidden&&document.querySelector('#dError').textContent.includes('set1')"
+        )
+        file("wInput", raw)
+        click("wRun")
+        wait("document.querySelectorAll('#wTrace option').length===12")
+        click("wClear")
+        click("done")
+        click("lang")
+        ok(
+            "420 real windows, 1,260 out-of-fold answers, fixed replay, blind, reports, group overlap and tampering"
+        )
         if full:
             p.set_viewport_size({"width": 1440, "height": 960})
             p.locator('[data-mode="impact"]').click()

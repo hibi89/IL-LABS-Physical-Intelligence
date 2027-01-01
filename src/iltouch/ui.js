@@ -160,6 +160,15 @@
     return t.type ? L(t.type) + " · " + t.id : t.id + " · " + t.channel;
   }
   const errors = {
+    split:
+      "split은 train/test 또는 fold1~fold10 방식 한 가지만 사용하세요. 그룹과 유형을 확인하세요.|Use train/test or fold1–fold10 exclusively. Check groups and labels.",
+    leak: "학습과 평가에 같은 그룹이나 동일한 파형이 겹칩니다. 원 실험 단위로 분리하세요.|Shared group or identical waveforms across splits. Keep trials together.",
+    equalWindows:
+      "표본 수, 간격과 채널 순서가 일치해야 합니다.|Match the sample count, spacing and channel order.",
+    training:
+      "각 학습 세트에 2~16종류, 종류마다 2개 이상 구간이 필요합니다.|Each training set needs 2–16 classes with 2 or more windows each.",
+    externalModel:
+      "저장한 모형은 test 행만 있는 CSV와 함께 쓰세요.|A saved model requires a test-only CSV.",
     shared:
       "A/B에 같은 관측을 쓰는 검토만 가능합니다.|Use shared observations for A and B in each study.",
     window:
@@ -253,6 +262,7 @@
     $("dBody").innerHTML = body;
     $("dActions").innerHTML = buttons || btn("done", "닫기|Close");
     $("dError").hidden = true;
+    $("dialog").classList.remove("windowDialog");
     $("dialog").classList.toggle("big", big);
     if (!$("dialog").open) $("dialog").showModal();
     $("dBody").scrollTop = 0;

@@ -1,6 +1,7 @@
 """Bundle the self-contained, offline IL TOUCH app. Standard library only."""
 
 from pathlib import Path
+import base64, gzip, hashlib
 import re
 import sys
 
@@ -12,6 +13,22 @@ def bundle(folder):
     folder = Path(folder)
     folder.mkdir(exist_ok=True, parents=True)
     page = (HERE / "index.html").read_text("utf-8-sig")
+    sample = (
+        HERE.parents[1] / "tests/data/touch/IntelliMan-windows.csv.gz"
+    ).read_bytes()
+    if (
+        hashlib.sha256(gzip.decompress(sample)).hexdigest()
+        != "67a7e1575237ac528800aba6a69c81558f8b56b130e758de079d288b1053eaae"
+    ):
+        raise ValueError("Unexpected IntelliMan sample. See tests/data/touch/README.md")
+    if page.count("<!--windows-data-->") != 1:
+        raise ValueError("No sample placeholder")
+    page = page.replace(
+        "<!--windows-data-->",
+        '<script id="windowData" type="application/octet-stream">'
+        + base64.b64encode(sample).decode("ascii")
+        + "</script>",
+    )
     css = "\n".join(
         (HERE / part).read_text("utf-8-sig") for part in ("theme.css", "paper.css")
     )

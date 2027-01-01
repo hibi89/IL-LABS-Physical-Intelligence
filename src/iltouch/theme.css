@@ -1388,3 +1388,268 @@ body:has(#app.expanded) {
     font-size: 10.5px;
   }
 }
+
+dialog.windowDialog {
+  width: min(1190px, 96vw);
+}
+#wMain {
+  overflow-wrap: anywhere;
+}
+#wMain .toolbar h2 {
+  font-size: 18px;
+}
+#wMain .toolbar > *,
+.wPair > *,
+.wInputs > *,
+#wTutorial .pair > * {
+  min-width: 0;
+}
+.wInputs,
+.wChoices,
+.wPair {
+  display: grid;
+  gap: 12px;
+}
+.wInputs {
+  background: #f4f5f6;
+  border-radius: 10px;
+  padding: 13px 16px 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+}
+.wInputs label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.wInputs button {
+  margin-bottom: 6px;
+  min-height: 37px;
+}
+#wTutorial {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 2px 12px;
+}
+#wTutorial summary {
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+#wMain .sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+#wMain .hash {
+  display: block;
+  font: 11px var(--mono);
+  margin-top: 6px;
+}
+.wChoices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 12px 0 7px;
+}
+.wChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 17px;
+  text-align: left;
+  white-space: normal;
+}
+.wChoice strong {
+  font:
+    650 24px/1.25 "Segoe UI",
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.wChoice small {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+}
+.wChoice.active,
+.wChoice.active:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+  background: #fff5ed;
+}
+.wChoice.active span {
+  color: var(--heat);
+}
+#wBlocks {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+#wBlocks b {
+  margin-right: 4px;
+}
+#wBlocks button,
+.wCell,
+#wRelease {
+  font:
+    600 13px/1.25 "Segoe UI",
+    "Malgun Gothic",
+    sans-serif;
+  padding: 6px 11px;
+}
+#wBlocks .chosen {
+  background: var(--ink);
+  color: white;
+}
+#wBlocks span {
+  margin-left: 6px;
+}
+.wPair {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+#wView .line h3 {
+  margin: 7px 0;
+}
+#wView .line {
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 9px 0;
+}
+#wView .line b {
+  font-size: 13px;
+}
+#wView .toolbar {
+  margin-block: 9px;
+}
+#wView select {
+  width: auto;
+  max-width: 78%;
+  font-family: var(--mono);
+}
+#wView td,
+#wView th {
+  padding: 7px;
+  text-align: center;
+}
+#wView td:first-child,
+#wView th:first-child {
+  text-align: left;
+}
+.wCell {
+  min-width: 42px;
+  border: 1px solid transparent;
+}
+.wCell.ok {
+  color: #0a655a;
+  background: #def4ed;
+}
+.wCell.bad {
+  color: #a04211;
+  background: #ffe9d8;
+}
+#wChart {
+  cursor: crosshair;
+}
+#wRaw {
+  font-family: var(--mono);
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+}
+.wCell[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.wCell:hover {
+  border-color: currentColor;
+}
+#wChart {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+#wDetails {
+  display: flex;
+  gap: 8px 18px;
+  align-items: center;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.sourceNote {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+@media (max-width: 1100px) {
+  .titleRow {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+@media (max-width: 850px) {
+  .wPair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .wChoice {
+    padding: 10px;
+  }
+  .wChoice strong {
+    font-size: 20px;
+  }
+  .wInputs {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wInputs button {
+    grid-column: 1/-1;
+  }
+  .wChoices {
+    gap: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .wInputs,
+  .wChoices {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .wChoice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+    padding: 8px 12px;
+  }
+  .wChoice strong {
+    font-size: 19px;
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .wChoice small {
+    grid-column: 1;
+  }
+  .wChoice span {
+    font-size: 13px;
+  }
+  #wMain .toolbar h2 {
+    font-size: 15px;
+  }
+  .windowDialog #dActions {
+    gap: 4px;
+  }
+  .windowDialog #dActions button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  #wView .toolbar b {
+    font-size: 12px;
+  }
+  #wBlocks span {
+    margin-left: 0;
+  }
+  #wBlocks button {
+    padding-inline: 8px;
+  }
+}
