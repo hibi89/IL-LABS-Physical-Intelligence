@@ -16,13 +16,25 @@ from .field_lock import (
 )
 
 
-def run(path):
+from .field_input import generate
+
+
+def run(path, paired=False, safe=False):
     reader = Reader(path)
     source = json.loads(Path("reports/pd101-v1/capture.json").read_text())
+    if safe:
+        reader = Reader(path, True)
+        counts = reader.profile(
+            np.vstack(
+                [generate(i, 240, "drift", False)[3] for i in range(10901, 10906)]
+            )
+        )
+        reader = Reader(path, True)
+        source = dict(arm=reader.meta, counts=counts)
     assert reader.meta == source["arm"]
     steps = np.array([max(v) for v in source["counts"]])
     results = {}
-    for start in (11401, 11501):
+    for start in ((11601, 11701) if paired else (11401, 11501)):
         panel = {}
         for pattern in PATTERNS:
             raw = collect(reader, start, pattern, 30)
@@ -55,6 +67,8 @@ def run(path):
             )
         results[str(start)] = panel
         print(start, flush=True)
+    if paired:
+        return dict(panels=results, arm=reader.meta, counts=source["counts"])
     return results
 
 
@@ -64,8 +78,13 @@ if __name__ == "__main__":
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
+    p.add_argument("--base", type=Path)
     a = p.parse_args()
-    r = run(a.elf)
+    r = (
+        dict(base=run(a.base, True), safe=run(a.elf, True, True))
+        if a.base
+        else run(a.elf)
+    )
     if a.out:
         ft.save(a.out, r, {})
     else:

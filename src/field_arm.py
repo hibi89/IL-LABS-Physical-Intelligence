@@ -8,7 +8,8 @@ from .wake_model import scores, cpu, confidence
 
 
 class Reader:
-    def __init__(self, path):
+    def __init__(self, path, safe=False):
+        self.safe = safe
         self.entry, code = load(path)
         w = json.loads(Path("reports/pd98-v1/run.json").read_text())["weights"]
         self.weights = [np.asarray(w[name], "<f4") for name in ("small", "large")]
@@ -35,7 +36,11 @@ class Reader:
     def reference(self, x):
         s, l = [scores(x / 4096.0, w.astype(float)) for w in self.weights]
         b, g = confidence(s)
-        return np.where((g < 0.25) | (s.max(axis=1) < 0.4225), 8 + cpu(l, 0.10), b)
+        return np.where(
+            (g < (0.50 if self.safe else 0.25)) | (s.max(axis=1) < 0.4225),
+            8 + cpu(l, 0.20 if self.safe else 0.10),
+            b,
+        )
 
     def profile(self, x):
         counts = [[], []]
