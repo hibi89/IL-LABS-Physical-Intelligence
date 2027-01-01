@@ -1,5 +1,7 @@
 # IL LABS · Physical Intelligence
 
+[로봇 신경계 사업화 구상](docs/COMMERCIALIZATION.md) · 첫 기술검증 서비스, 고객별 활용처, 제품 계획과 가상 매출 시나리오
+
 [PD116 · 가상 집게 국소 반사](reports/pd116-v1/README.md) · 64점에서 193/200 안정 유지. 공통 속도 모형 4,096점까지 두 실행 모두 실시간 이내.
 
 **[최종 설계 구상 · 물리 지능 소자와 로봇 신경계](docs/VISION.md)** · 작동 원리, 일곱 가지 활용처, PD115의 한계와 장기 성능 목표
