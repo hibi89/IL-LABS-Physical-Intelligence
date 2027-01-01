@@ -29,7 +29,17 @@ def sample_bank(x, p, at):
     return out
 
 
+LONG = {"iq32": 32, "delay64": 0}
+
+
 def features(x, at, name, shift=False):
+    if name in LONG:
+        buf = np.r_[x, np.zeros(12)]
+        if name == "delay64":
+            return np.r_[np.zeros(32), buf][at[:, None] + np.arange(64)]
+        p = np.exp(-5 / 110 + 1j * np.pi * (np.arange(32) + 0.5) / 32)
+        z = sample_bank(buf, p, at + 17)
+        return np.c_[z.real, z.imag]
     m = MODES[name]
     if not m:
         return np.r_[np.zeros(47), x][at[:, None] + 14 + np.arange(48)]
@@ -77,15 +87,15 @@ def stream(start, gap, hold=1, shift=False):
                 ), at, x, clean, ty
 
 
-def train(x, y):
+def train(x, y, width=24):
     rng = np.random.default_rng(108)
     mean = x.mean(0)
     std = x.std(0) + 1e-8
     x = (x - mean) / std
     w = [
-        rng.normal(0, np.sqrt(2 / x.shape[1]), (x.shape[1], 24)),
-        np.zeros(24),
-        rng.normal(0, 0.2, (24, 4)),
+        rng.normal(0, np.sqrt(2 / x.shape[1]), (x.shape[1], width)),
+        np.zeros(width),
+        rng.normal(0, 0.2, (width, 4)),
         np.zeros(4),
     ]
     m = [0.0] * 4
@@ -130,7 +140,9 @@ def fit(name):
         for gap in (120, 130, 145, 165, 180, "dense")
         for _, a, _, s, ty in stream(seed, gap)
     ]
-    return train(*(np.concatenate(seq) for seq in zip(*pairs)))
+    return train(
+        *(np.concatenate(seq) for seq in zip(*pairs)), width=48 if name in LONG else 24
+    )
 
 
 def choose(reader, name, w):
@@ -165,6 +177,15 @@ def extra(name, v, count, power=0.1):
     cost = 0.1 * v["ms"] + 0.09
     if name in ("fixed", "short"):
         return cost
+    if name in LONG:
+        modes = LONG[name]
+        mw = 0.045 + 0.10 + modes * power + (0.016 if not modes else 0.0)
+        return (
+            cost
+            + mw * v["ms"]
+            + 0.09 * modes
+            + count * (0.001 + (65 * 48 + 49 * 4) * 0.00001)
+        )
     cost += 0.03 * v["ms"] + 0.001 * count
     if name == "open":
         return cost
@@ -206,6 +227,9 @@ def check(reader, steps, seed, gap, name, model=None, shift=False):
             dict(r, at=at[keep], out=out, diff=int((out != reader.reference(x)).sum()))
         )
     rows = list(map(prepare, raw))
+    if name in LONG:
+        for row in rows:
+            row[1][:] += 60
     grid = {}
     for speed in ("base", "slow"):
         for wait, k in [(520, 4), (300, 3), (0, 1)]:
@@ -215,14 +239,21 @@ def check(reader, steps, seed, gap, name, model=None, shift=False):
     return dict(a=accuracy(raw), types=types.tolist(), candidates=candidates, grid=grid)
 
 
-def run(path):
+def run(path, extended=False):
     reader = Reader(path, 2)
     prior = json.loads(Path("reports/pd105-v1/run.json").read_text())["safe"]
     assert reader.meta == prior["arm"]
     steps = np.array([max(q) for q in prior["counts"]])
     data = dict(models={}, panels={})
     models = {}
-    for name in MODES:
+    if extended:
+        prior_models = json.loads(Path("reports/pd108-v1/run.json").read_text())[
+            "models"
+        ]
+        for name in ("iq24", "delay"):
+            item = prior_models[name]
+            models[name] = ([np.array(x) for x in item["weights"]], item["threshold"])
+    for name in (LONG if extended else MODES):
         w = fit(name)
         c, grid = choose(reader, name, w)
         models[name] = (w, c)
@@ -230,9 +261,13 @@ def run(path):
             threshold=c, val=grid, weights=[a.tolist() for a in w]
         )
         print(name, c, flush=True)
-    for seed in (12801, 12901):
+    for seed in ((13001, 13101) if extended else (12801, 12901)):
         panel = {}
-        for tag in ["fixed", "short", "open", *MODES, "shift"]:
+        for tag in (
+            ["short", "iq24", "delay", *LONG]
+            if extended
+            else ["fixed", "short", "open", *MODES, "shift"]
+        ):
             name = "iq24" if tag == "shift" else tag
             panel[tag] = {
                 str(g): check(
@@ -256,8 +291,9 @@ if __name__ == "__main__":
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
+    p.add_argument("--extended", action="store_true")
     a = p.parse_args()
-    data = run(a.elf)
+    data = run(a.elf, a.extended)
     if a.out:
         ft.save(a.out, data, {})
     else:

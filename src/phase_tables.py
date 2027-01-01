@@ -124,7 +124,13 @@ def render(data):
 
 
 if __name__ == "__main__":
-    root = Path("reports/pd108-v1")
+    import sys
+
+    num = sys.argv[1] if len(sys.argv) > 1 else "108"
+    root = Path(f"reports/pd{num}-v1")
     (root / "tables.md").write_text(
-        render(json.loads((root / "run.json").read_text())), encoding="utf8"
+        render(json.loads((root / "run.json").read_text())).replace(
+            "PD108", "PD" + num
+        ),
+        encoding="utf8",
     )
