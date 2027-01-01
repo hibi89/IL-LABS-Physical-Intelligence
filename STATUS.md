@@ -1,6 +1,8 @@
-# 연구 현황 · 2027-01-01 KST
+# 연구 현황 · 2027-01-02 KST
 
 [IL TOUCH 1.0.1 · 로봇 촉각 신호 검토](docs/IL_TOUCH.md) · [빌드와 사용](src/iltouch/README.md) · [인도본 자체검수](reports/touch-release/README.md) · [99만 원 도입 판단](docs/TOUCH_PRODUCT.md)
+
+2027-01-02 KST · [Contra 판매 페이지](https://contra.com/products/bp9e0iOA-il-touch-or-offline-tactile-sensor-analysis-for-robotics) 공개. 일시불 USD 744로 등록했다. 구매 화면의 금액과 결제 후 전달 파일의 저장을 확인했다. 실결제·구매자 다운로드는 시험하지 않았다.
 
 단일 HTML을 포함한 43개 파일을 ZIP으로 묶었다. Chrome·Edge 오프라인 시험 각 11개 그룹을 통과했다. 설치기는 미서명이며 독립 사용자·타 PC·새 장비 검증은 남아 있다.
 
