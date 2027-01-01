@@ -49,6 +49,7 @@ def energy(v, t, scale=1, power=1, link=2, node=50):
 
 
 def choose(r, t):
+    pairs = len(set(k.split("/")[1] for k in r)) * 6 * 512
     rows = []
     for name in sorted(set(k.split("/", 3)[3] for k in r)):
         ks = [k for k in r if k.split("/", 3)[3] == name]
@@ -59,8 +60,8 @@ def choose(r, t):
         # constant 1 us budget for receive in validation, independent of host load
         cost = sum(energy(r[k], [1000, 0]) for k in pair) / len(pair)
         rows.append((good, cost, name, wrong, false))
-    safe = [a for a in rows if a[3] <= 0.01 * 9216 and a[4] <= 0.01 * 2304]
-    accurate = [a for a in safe if a[0] >= 0.95 * 9216]
+    safe = [a for a in rows if a[3] <= 0.01 * pairs and a[4] <= 0.01 * pairs / 4]
+    accurate = [a for a in safe if a[0] >= 0.95 * pairs]
     best = lambda pool: min(pool, key=lambda a: (-a[0], a[1]))[2] if pool else None
     return [
         best(rows),
@@ -71,7 +72,7 @@ def choose(r, t):
 
 def evaluate(lib, models, start, count, w, selected=()):
     results, times = {}, {}
-    valid = start == 9301
+    valid = start in (9301, 9501)
     for seed in range(start, start + count):
         for case in cp.ft.CASES:
             for single in (False, True):
@@ -137,7 +138,14 @@ def evaluate(lib, models, start, count, w, selected=()):
                             variants.update(error=q, uniform=h - d, isolated=d)
                         for variant, matrix in variants.items():
                             tic = clock()
-                            s = evolve(x, matrix)
+                            s = evolve(
+                                (
+                                    np.maximum(x - 0.18, 0)
+                                    if name.startswith("gate")
+                                    else x
+                                ),
+                                matrix,
+                            )
                             sim = clock() - tic + prep
                             for gap in (0, 0.03, 0.08, 0.15):
                                 label = f"{name}/{gap}"
@@ -161,7 +169,7 @@ def evaluate(lib, models, start, count, w, selected=()):
     return results, times
 
 
-def study(path):
+def study(path, robust=False):
     lib = ct.CDLL(str(path.resolve()))
     assert lib.weight_count() == 901
     p = ct.c_void_p
@@ -171,20 +179,34 @@ def study(path):
     w = np.asarray(json.loads(Path("reports/pd92-v1/run.json").read_text())["weights"])
     times = {}
     tic = clock()
-    x, y = train()
-    times["data"] = clock() - tic
-    models = {}
-    for name, n, sparse in [
-        ("d8", 8, False),
-        ("ring", 14, True),
-        ("d14", 14, False),
-        ("d20", 20, False),
-    ]:
-        tic = clock()
-        models[name] = fit(x, y, n, sparse)
-        times[name] = clock() - tic
-        print(name, flush=True)
-    r, t = evaluate(lib, models, 9301, 3, w)
+    if robust:
+        from .tune_network import training, tune
+
+        x, y = training()
+        times["data"] = clock() - tic
+        old = json.loads(Path("reports/pd93-v1/run.json").read_text())["models"]
+        models = {key: np.asarray(old[key]) for key in ("d14", "d20")}
+        for name, base in [("t14", "d14"), ("gate14", "d14"), ("gate20", "d20")]:
+            tic = clock()
+            models[name] = tune(models[base], x, y, name.startswith("gate"))
+            times[name] = clock() - tic
+            print(name, flush=True)
+        r, t = evaluate(lib, models, 9501, 5, w)
+    else:
+        x, y = train()
+        times["data"] = clock() - tic
+        models = {}
+        for name, n, sparse in [
+            ("d8", 8, False),
+            ("ring", 14, True),
+            ("d14", 14, False),
+            ("d20", 20, False),
+        ]:
+            tic = clock()
+            models[name] = fit(x, y, n, sparse)
+            times[name] = clock() - tic
+            print(name, flush=True)
+        r, t = evaluate(lib, models, 9301, 3, w)
     selected, rows = choose(r, t)
     print(selected, flush=True)
     report = dict(
@@ -194,7 +216,7 @@ def study(path):
         validation=r,
     )
     times["validation"] = t
-    for start in (8701, 9401):
+    for start in ((9601,) if robust else (8701, 9401)):
         r, t = evaluate(lib, models, start, 5, w, selected)
         report[str(start)] = r
         times[str(start)] = t
@@ -203,12 +225,13 @@ def study(path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--robust", action="store_true")
     parser.add_argument("dll", type=Path)
     g = parser.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
     a = parser.parse_args()
-    r, t = study(a.dll)
+    r, t = study(a.dll, a.robust)
     if a.out:
         cp.ft.save(a.out, r, t)
     else:

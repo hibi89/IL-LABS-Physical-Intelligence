@@ -8,7 +8,7 @@ def propagator(h):
     return (v * np.exp(1j * d)) @ v.T
 
 
-def evolve(x, h, target=None):
+def evolve(x, h, target=None, beta=12):
     u = propagator(h)
     z = np.zeros((len(x), len(h)), complex)
     history = []
@@ -22,12 +22,12 @@ def evolve(x, h, target=None):
     logits = z[:, -5:].real.copy()
     if target is None:
         return logits
-    p = np.exp(12 * logits)
+    p = np.exp(beta * logits)
     p /= p.sum(axis=1, keepdims=True)
     loss = -np.log(p[np.arange(len(x)), target]).mean()
     p[np.arange(len(x)), target] -= 1
     dz = np.zeros_like(z)
-    dz[:, -5:] = 12 * p / len(x)
+    dz[:, -5:] = beta * p / len(x)
     du = np.zeros_like(u)
     for z, b, inv in reversed(history):
         du += b.conj().T @ dz
