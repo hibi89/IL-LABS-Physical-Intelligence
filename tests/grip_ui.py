@@ -51,6 +51,8 @@ with sync_playwright() as api:
     with page.expect_download() as d:
         page.click("#save")
     project = d.value.path()
+    assert page.is_disabled("#apply")
+    page.fill("#offset", "0")
     page.click("#apply")
     assert "15" in page.inner_text("#table")
     page.fill("#offset", "0")
@@ -104,6 +106,7 @@ with sync_playwright() as api:
     page.locator("#grid button").nth(4).click()
     assert page.is_disabled("#apply")
     page.click("#restore")
+    page.fill("#offset", "0")
     page.click("#apply")
     assert "20.4" in page.inner_text("#forceVal")
     page.select_option("#preset", "2")

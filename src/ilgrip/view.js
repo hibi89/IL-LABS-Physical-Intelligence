@@ -222,7 +222,18 @@ function draw() {
   c.fillStyle = "#b7d2e0";
   c.fillText("Y ↑   " + Math.round(z * 1000) + " mm", 16, h - 16);
   c.textAlign = "right";
-  c.fillText("F / 2   " + fmt(p.force / 2) + " N", w - 16, h - 16);
+  c.fillText(
+    "F / 2   " +
+      fmt(
+        (p.force *
+          p.gain *
+          (1 - (1 - p.initial / 100) * Math.max(0, 1 - (t * 1000) / p.ramp))) /
+          2,
+      ) +
+      " N",
+    w - 16,
+    h - 16,
+  );
 }
 const scene = document.getElementById("scene");
 scene.onpointerdown = (e) => scene.setPointerCapture(e.pointerId);

@@ -3,6 +3,12 @@ const api =
   typeof module !== "undefined"
     ? require("./model.js")
     : { settings, motion, ranges, envelope, eccentric, reserve };
+function validId(id) {
+  return (
+    typeof id === "string" &&
+    /^[A-Za-z0-9_가-힣][A-Za-z0-9_가-힣 .()-]{0,39}$/.test(id)
+  );
+}
 const header = "id,split,command_N,actual_N,mu_static,mass_kg,slip,detach";
 function readBench(text, base) {
   const lines = text
@@ -18,7 +24,7 @@ function readBench(text, base) {
     const [id, split, ...raw] = line.split(",").map((x) => x.trim());
     const [cmd, F, mu, m, a, b] = raw.map(Number);
     if (
-      !/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,39}$/.test(id) ||
+      !validId(id) ||
       seen.has(id) ||
       !["fit", "test"].includes(split) ||
       raw.length !== 6 ||
@@ -77,7 +83,7 @@ function readBench(text, base) {
 }
 function project(text) {
   const obj = JSON.parse(text);
-  if (!["IL-GRIP-02", "IL-GRIP-03"].includes(obj?.version))
+  if (!["IL-GRIP-02", "IL-GRIP-03", "IL-GRIP-10"].includes(obj?.version))
     throw Error("IL-GRIP-02 / IL-GRIP-03");
   function check(p) {
     if (
@@ -91,8 +97,26 @@ function project(text) {
   if (!Array.isArray(geometry) || geometry.length !== 2)
     throw Error("geometry");
   api.eccentric(obj.p, ...geometry);
+  const name = obj.name ?? "",
+    item = obj.item ?? "";
+  if (
+    typeof name !== "string" ||
+    name.length > 56 ||
+    /[\x00-\x1f]/.test(name) ||
+    (item !== "" && !validId(item))
+  )
+    throw Error("ID");
+  const baselineItem = obj.baselineItem ?? "";
+  if (baselineItem !== "" && !validId(baselineItem)) throw Error("baseline ID");
+  const batch = obj.batch
+    ? screenItems(obj.batch.csv, check(obj.batch.base))
+    : null;
   return {
     geometry,
+    name,
+    item,
+    batch,
+    baselineItem,
     p: check(obj.p),
     baseline: obj.baseline === null ? null : check(obj.baseline),
   };
@@ -108,13 +132,14 @@ function screenItems(text, base) {
   const ids = new Set();
   const rows = lines.map((line, j) => {
     const [id, ...fields] = line.split(",").map((x) => x.trim());
-    if (
-      !/^[A-Za-z0-9_][A-Za-z0-9_-]{0,39}$/.test(id) ||
-      ids.has(id) ||
-      fields.length !== 5 ||
-      fields.some((x) => !/^\d+(\.\d+)?$/.test(x))
-    )
-      throw Error("CSV #" + (j + 2));
+    const at = "CSV #" + (j + 2) + " / ";
+    if (!validId(id)) throw Error(at + "ID");
+    if (ids.has(id)) throw Error(at + "ID duplicate");
+    if (fields.length !== 5) throw Error(at + "6 columns");
+    fields.forEach((x, i) => {
+      if (!/^\d+(\.\d+)?$/.test(x))
+        throw Error(at + batchHeader.split(",")[i + 1]);
+    });
     ids.add(id);
     const [mass, mu, area, cap, acc] = fields.map(Number);
     const p = { ...base, mass, mu, area, cap, acc };
@@ -127,6 +152,7 @@ function screenItems(text, base) {
   const first = Math.max(...rows.map((x) => x.first)),
     last = Math.min(...rows.map((x) => x.last));
   return {
+    source: { csv: text, base: { ...base } },
     groups: groupItems(rows, base.step ?? 0.1),
     rows,
     first,

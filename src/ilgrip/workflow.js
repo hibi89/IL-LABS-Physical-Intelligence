@@ -1,7 +1,16 @@
 function download(name, text, type = "text/csv") {
   const a = document.createElement("a");
   a.download = name;
-  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        type === "text/csv" && !text.startsWith("\ufeff")
+          ? "\ufeff" + text
+          : text,
+      ],
+      { type },
+    ),
+  );
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -10,6 +19,7 @@ function geometry() {
   return [$("span").valueAsNumber, $("offset").valueAsNumber];
 }
 function updateOffset() {
+  guard();
   try {
     const [w, e] = geometry(),
       d = eccentric(p, w, e);
@@ -46,6 +56,8 @@ $("span").oninput = $("offset").oninput = updateOffset;
 function review() {
   updateOffset();
   updateAudit();
+  labelStudy();
+  guard();
   $("advice").textContent =
     T("개별 한계 · 최대 질량 |Separate limits · Max mass ") +
     fmt(r.massLimit) +
@@ -121,6 +133,9 @@ function review() {
         .join(" · ")
     : "";
   $("delta").textContent =
+    (baseline && baselineItem
+      ? T("기준 품목 |Baseline item ") + baselineItem + " · "
+      : "") +
     (changes ? changes + " / " : "") +
     T("오차 반영 하한 |Bounded minimum ") +
     fmt(r.lower) +
@@ -185,21 +200,15 @@ function fill(obj) {
   run();
 }
 on("pin", () => {
+  baselineItem = selectedItem;
   baseline = { ...p };
   review();
 });
-on("restore", () => fill(baseline));
-on("save", () =>
-  download(
-    "IL-GRIP-" + p.seed + ".json",
-    JSON.stringify(
-      { version: "IL-GRIP-03", p, baseline, geometry: geometry() },
-      null,
-      2,
-    ),
-    "application/json",
-  ),
-);
+on("restore", () => {
+  selectedItem = baselineItem;
+  fill(baseline);
+});
+on("save", () => saveStudy(false));
 on("load", () => $("file").click());
 on("bench", () => $("log").click());
 on("template", () => download("measurements.csv", header + "\r\n"));
@@ -214,12 +223,17 @@ for (const id of ["file", "log"]) {
     }
     const model = p;
     try {
-      if (f.size > 1000000) throw Error("1 MB");
+      if (f.size > (id === "file" ? 3000000 : 1000000))
+        throw Error(id === "file" ? "3 MB" : "1 MB");
       const text = await f.text();
       if (model !== p || (id === "log" && dirty)) throw Error("stale");
       if (id === "file") {
         const doc = project(text);
         baseline = doc.baseline;
+        baselineItem = doc.baselineItem;
+        selectedItem = doc.item;
+        $("job").value = doc.name;
+        setList(doc.batch);
         [$("span").value, $("offset").value] = doc.geometry;
         fill(doc.p);
       } else {
@@ -236,6 +250,7 @@ for (const id of ["file", "log"]) {
 }
 on("use", () => {
   const e = evaluation;
+  baselineItem = selectedItem;
   baseline = { ...p };
   fill(e.p);
   evaluation = e;
@@ -277,95 +292,23 @@ const sampleItems = [
 ].join("\r\n");
 on("sample", () => download("items.csv", sampleItems));
 on("batch", () => $("items").click());
-function showBatch() {
-  const b = batchData;
-  $("batchResult").hidden = false;
-  $("summary").textContent =
-    T("개별 가능 |Feasible ") +
-    b.count +
-    "/" +
-    b.rows.length +
-    T(" · 전체 공통 | · Common ") +
-    (b.first <= b.last ? b.first + " – " + b.last + " N" : T("없음|None"));
-  $("summary").textContent +=
-    T(" · 가능 품목 최소 설정 수 | · Minimum settings for feasible items ") +
-    b.groups.length +
-    " · " +
-    b.groups
-      .slice(0, 5)
-      .map((g) => "G" + g.id + " " + g.command + " N")
-      .join(" / ") +
-    (b.groups.length > 5 ? " …" : "");
-  const reason = {
-    ok: "통과|Pass",
-    drive: "구동 한도|Drive",
-    pressure: "압력 한도|Pressure",
-    step: "설정 단위|Step",
-  };
-  $("grid").innerHTML =
-    "<table><thead><tr>" +
-    [
-      "ID",
-      "kg",
-      "μ",
-      "mm²",
-      "kPa",
-      "m/s²",
-      "구간 N|Range N",
-      "설정 그룹|Setting",
-      "판정|Limit",
-    ]
-      .map((x) => "<th>" + (x.includes("|") ? T(x) : x) + "</th>")
-      .join("") +
-    "</tr></thead><tbody>" +
-    b.rows
-      .slice(0, 20)
-      .map(
-        (x, j) =>
-          "<tr><td><button data-index='" +
-          j +
-          "'>" +
-          x.id +
-          "</button></td>" +
-          [
-            x.p.mass,
-            x.p.mu,
-            x.p.area,
-            x.p.cap,
-            x.p.acc,
-            x.reason === "ok" ? x.first + " – " + x.last : "—",
-            x.group ? "G" + x.group + " · " + x.command + " N" : "—",
-            T(reason[x.reason]),
-          ]
-            .map((v) => "<td>" + v + "</td>")
-            .join("") +
-          "</tr>",
-      )
-      .join("") +
-    "</tbody></table>";
-  for (const btn of $("grid").querySelectorAll("button"))
-    btn.onclick = () => {
-      baseline = { ...p };
-      const x = b.rows[+btn.dataset.index];
-      fill({ ...x.p, force: x.command ?? x.p.force });
-    };
-}
 $("items").onchange = async () => {
   const f = $("items").files[0];
   if (!f) return;
   $("items").value = "";
-  batchData = null;
-  $("batchResult").hidden = true;
+
   const obj = p;
   try {
     if (f.size > 1000000) throw Error("1 MB");
     const text = await f.text();
     if (obj !== p || dirty) throw Error("stale");
-    batchData = screenItems(text, p);
-    showBatch();
+    setList(screenItems(text, p));
     $("status").textContent = "";
   } catch (err) {
-    $("status").textContent = T("품목 읽기 실패 |Batch error ") + err.message;
+    $("status").textContent =
+      T(
+        "새 목록 읽기 실패 · 기존 결과 유지 |Import failed. Previous results retained. ",
+      ) + err.message;
   }
 };
 on("batchExport", () => {

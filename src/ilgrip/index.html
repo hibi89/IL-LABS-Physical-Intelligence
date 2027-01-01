@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>IL GRIP · 0.3</title>
+    <title>IL GRIP · 1.0</title>
     <style>
       * {
         box-sizing: border-box;
@@ -577,14 +577,183 @@
           font-size: 12px;
         }
       }
+      #listPrint {
+        display: none;
+      }
+      #sku {
+        color: #007868;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      #job {
+        max-width: 230px;
+      }
+      .query {
+        margin: 10px 0;
+      }
+      .query select {
+        width: auto;
+      }
+      #offsetWarn {
+        border-left: 4px solid #e08a23;
+        background: #fff2df;
+        padding: 10px;
+        margin-bottom: 10px;
+        color: #824104;
+      }
+      #grid thead {
+        position: sticky;
+        top: 0;
+        background: #edf3f7;
+      }
+      #grid th,
+      #grid td {
+        padding: 5px 8px;
+      }
+      #grid button {
+        padding: 5px 9px;
+      }
+      #grid tr:hover {
+        background: #eff9f8;
+      }
+      #grid tr.chosen {
+        background: #d8f4ee;
+      }
+      #grid button {
+        max-width: 210px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      #status {
+        overflow-wrap: anywhere;
+      }
+      #batchResult {
+        min-width: 0;
+        overflow: auto;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #129f90;
+        outline-offset: 2px;
+      }
+      @media screen {
+        body.pending #study > :not(aside),
+        body.pending #compare,
+        body.pending #audit,
+        body.pending #ecc {
+          opacity: 0.38;
+        }
+        #dirty {
+          position: sticky;
+          top: 0;
+          z-index: 2;
+        }
+        main {
+          padding-top: 14px;
+        }
+        header {
+          padding-block: 10px;
+        }
+        .tools {
+          gap: 7px;
+        }
+        .tools button {
+          font-size: 13px;
+          padding: 7px 10px;
+        }
+        .tools #cert {
+          margin-left: auto;
+          order: 2;
+        }
+        @media (min-width: 1121px) {
+          aside {
+            padding: 14px;
+          }
+          #fields label {
+            margin: 6px 0;
+          }
+          #fields input {
+            padding-block: 4px;
+          }
+          #form > button {
+            position: sticky;
+            bottom: 8px;
+            box-shadow: 0 0 0 4px white;
+          }
+        }
+      }
+      @media print {
+        #job,
+        #sku {
+          display: none;
+        }
+        #identity {
+          overflow-wrap: anywhere;
+          max-width: 410px;
+          font-weight: 600;
+          color: #13584e;
+        }
+        #offsetWarn {
+          padding: 3px;
+          font-size: 10px;
+          margin: 1px;
+        }
+        body.listMode > main,
+        body.listMode > header {
+          display: none;
+        }
+        body.listMode #listPrint {
+          display: block;
+        }
+        .sheet {
+          break-after: page;
+        }
+        .sheet:last-child {
+          break-after: auto;
+        }
+        .sheet table {
+          table-layout: fixed;
+          margin: 14px 0;
+        }
+        .sheet th,
+        .sheet td {
+          font-size: 10px;
+          padding: 5px 2px;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .sheet th:first-child {
+          width: 19%;
+        }
+        .sheet p {
+          font-size: 11px;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+        .sheet h2 {
+          font-size: 17px;
+          margin: 10px 0;
+        }
+        .sheet h3 {
+          font-size: 14px;
+        }
+        .sheet .bar {
+          border-bottom: 2px solid #207a72;
+          padding-bottom: 6px;
+        }
+        #chart {
+          height: 67px;
+        }
+      }
     </style>
   </head>
   <body>
     <header>
       <strong>IL <i>GRIP</i></strong>
-      <span>0.3 &nbsp; / &nbsp; OFFLINE STUDY</span>
+      <span>1.0 &nbsp; / &nbsp; DESIGN REVIEW</span>
       <nav>
-        <button id="load" data-t="열기|Open"></button
+        <button id="load" data-t="프로젝트 열기|Open"></button
         ><button id="save" data-t="저장|Save"></button
         ><input hidden id="file" type="file" accept=".json" /><input
           hidden
@@ -594,12 +763,18 @@
         /><button id="lang">English</button
         ><button id="help" data-t="이용자 설명서|Guide"></button
         ><button id="csv">↓ CSV</button
-        ><button class="go" id="pdf" data-t="보고서 PDF|Print / PDF"></button>
+        ><button class="go" id="pdf" data-t="단일 PDF|Study PDF"></button>
       </nav>
     </header>
     <main>
       <div class="bar">
-        <h1 data-t="수직 이송 파지 분석|Vertical lift study"></h1>
+        <div class="row">
+          <h1 data-t="수직 이송 파지 분석|Vertical lift study"></h1>
+          <input id="job" maxlength="56" aria-label="검토명 / Study" /><span
+            id="sku"
+          ></span
+          ><span class="print" id="identity"></span>
+        </div>
         <small
           data-t="평행 집게 · 강체 1개 · 설계 검토용|Parallel jaws · One rigid body · Design study"
         ></small>
@@ -620,12 +795,36 @@
       <section hidden id="batchResult">
         <div class="bar">
           <h2 data-t="품목별 악력 구간|Batch force windows"></h2>
+          <div class="row">
+            <button
+              id="saveBatch"
+              data-t="목록 포함 저장|Save with items"
+            ></button
+            ><button
+              class="go"
+              id="batchPdf"
+              data-t="목록 PDF|List PDF"
+            ></button
+            ><button id="dismiss" data-t="목록 닫기|Close list"></button>
+          </div>
           <button id="batchExport" data-t="전체 표 CSV|All rows CSV"></button>
         </div>
         <p id="summary"></p>
+        <div class="row query">
+          <input
+            id="filter"
+            type="search"
+            aria-label="품목 찾기 / Find"
+          /><select id="reason" aria-label="Filter">
+            <option value="" data-t="전체 판정|All"></option>
+            <option value="ok" data-t="가능|Feasible"></option>
+            <option value="blocked" data-t="불가|Infeasible"></option></select
+          ><button id="prev">◀</button><span id="pageInfo"></span
+          ><button id="next">▶</button>
+        </div>
         <div id="grid"></div>
         <small
-          data-t="앞 20개만 표시합니다. 품목 버튼으로 그룹 악력을 적용해 모의 계산합니다. 불가 품목은 현재 힘을 사용합니다. 현재 설정의 오차와 구동 조건을 공통 적용합니다.|First 20 shown. Select a feasible item to simulate its group command. Current tolerances and drive settings apply to all items."
+          data-t="목록은 불러온 시점의 설정입니다. 품목을 눌러 상세 분석하고, 설정을 바꾼 뒤에는 CSV를 다시 불러오세요. 목록 PDF는 검색 결과를, 전체 표 CSV는 모든 행을 담습니다.|List settings are frozen at import. Select an item for details. Reload the CSV after changes. List PDF uses filtered rows. CSV includes all rows."
         ></small>
       </section>
       <section hidden id="evaluation">
@@ -644,7 +843,8 @@
         hidden
         data-t="입력이 바뀌었습니다. 분석을 실행하면 아래 결과가 갱신됩니다.|Inputs changed. Run to refresh the results."
       ></div>
-      <div class="layout">
+      <div id="offsetWarn" role="alert" hidden></div>
+      <div class="layout" id="study">
         <aside>
           <div class="bar">
             <h2 data-t="시험 조건|Parameters"></h2>
@@ -691,7 +891,7 @@
           <em id="forceVal"></em>
           <div class="metrics" id="metrics"></div>
           <hr />
-          <h2 data-t="오차 범위 내 최소 후보|Minimum within bounds"></h2>
+          <h2 data-t="중심 파지 최소 후보|Centred minimum"></h2>
           <div id="candidate"></div>
           <p id="interval"></p>
           <div class="hint" id="note"></div>
@@ -721,7 +921,7 @@
       </section>
       <section id="audit">
         <div class="bar">
-          <h2 data-t="설정 여유와 검산|Margins and checks"></h2>
+          <h2 data-t="중심 파지 여유와 검산|Centred margins and checks"></h2>
           <button id="auditDownload" data-t="검산표 CSV|Audit CSV"></button>
         </div>
         <div id="reserveLine" class="row">
@@ -774,6 +974,7 @@
       </details>
       <div class="print" id="printMethod"></div>
     </main>
+    <div id="listPrint"></div>
     <dialog id="diagnostic">
       <h2 data-t="이 PC의 계산 결과 확인|Check this device"></h2>
       <p
@@ -784,7 +985,14 @@
     </dialog>
     <dialog id="guide">
       <h2 data-t="이용자 설명서|Guide"></h2>
-      <div id="instructions"></div>
+      <p
+        id="quick"
+        data-t="처음이라면 포장 상자 예시로 시작하세요. 15 N에서 계산 구간 20.4~28.9 N을 확인하고, 균형 후보와 비교를 눌러 24.3 N을 원래 설정과 비교하세요.|Try the Carton example. At 15 N, check the 20.4–28.9 N range and compare the balanced 24.3 N setting."
+      ></p>
+      <p id="instructions"></p>
+      <p
+        data-t="단일 PDF에는 현재 품목만 들어갑니다. 여러 품목을 전달할 때는 목록 PDF를 누르세요. TXT 설명서에서 CSV 형식과 한계를 확인할 수 있습니다.|Study PDF covers the current item. Use List PDF for multiple items. See the guide in the ZIP for CSV formats and scope."
+      ></p>
       <button id="close" data-t="닫기|Close"></button>
     </dialog>
     <script src="risk.js"></script>
@@ -793,6 +1001,7 @@
     <script src="view.js"></script>
     <script src="app.js"></script>
     <script src="audit.js"></script>
+    <script src="buyer.js"></script>
     <script src="workflow.js"></script>
   </body>
 </html>

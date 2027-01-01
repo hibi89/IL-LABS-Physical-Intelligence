@@ -1,0 +1,92 @@
+"""Build the buyer archive with no development or test dependencies at runtime."""
+
+from pathlib import Path
+import html, re, sys, zipfile, hashlib
+from playwright.sync_api import sync_playwright
+import pymupdf
+
+src = Path(__file__).resolve().parent
+out = Path(sys.argv[1]).resolve()
+guide = (src / "Guide.txt").read_text(encoding="utf8")
+parts = re.split(r"(?m)^(?=0[1-7]  )", guide)
+assert len(parts) == 8
+style = """@page{size:A4;margin:17mm 18mm}body{margin:0;font-family:'Malgun Gothic',sans-serif;color:#152d40;line-height:1.7;font-size:14px}article{break-after:page}article:last-child{break-after:auto}header{border-bottom:2px solid #007768;padding-bottom:9px;font-weight:bold;color:#007768}span{float:right}h1{margin:18px 0 6px;font-size:25px}h2{font-size:19px;margin:17px 0 6px}p{margin:6px 0;overflow-wrap:anywhere}aside{padding:12px 16px;background:#e9f7f4;border-left:4px solid #007768}b{color:#007768}"""
+
+
+def section(i):
+    label, *body = parts[i].strip().splitlines()
+    return (
+        "<h2>"
+        + html.escape(label)
+        + "</h2>"
+        + "".join("<p>" + html.escape(line) + "</p>" for line in body if line)
+    )
+
+
+pages = [
+    "<h1>이용자 설명서</h1><aside>"
+    + html.escape(parts[0].splitlines()[1])
+    + "</aside>"
+    + section(1)
+    + section(2),
+    section(3) + section(4),
+    section(5),
+    section(6) + section(7),
+]
+with sync_playwright() as api:
+    browser = api.chromium.launch(channel="chrome")
+    tab = browser.new_page(offline=True)
+    tab.set_content(
+        '<meta charset="utf-8"><style>'
+        + style
+        + "</style>"
+        + "".join(
+            f"<article><header>IL GRIP　 /　 DESIGN REVIEW 1.0<span>{i}　/　4</span></header>{v}</article>"
+            for i, v in enumerate(pages, 1)
+        )
+    )
+    tab.pdf(path=out / "Guide.pdf", prefer_css_page_size=True, print_background=True)
+    browser.close()
+with pymupdf.open(out / "Guide.pdf") as d:
+    print("Guide pages", len(d), flush=True)
+    assert len(d) == 4 and all(
+        k in pg.get_text()
+        for k, pg in zip(["이용자 설명서", "마찰", "CSV", "문제 해결"], d)
+    )
+
+intro = """IL GRIP 1.0  |  설계 검토용
+ZIP 전체를 먼저 풀어 주세요. IL-GRIP.html을 Chrome 또는 Edge로 열면 바로 사용할 수 있습니다.
+설치는 선택입니다. 인터넷 연결이나 계정, Python이 필요하지 않습니다.
+
+1. 엔진 자가검사를 눌러 10개 예제의 결과를 확인합니다.
+2. 포장 상자 예시에서 15 N과 균형 후보 24.3 N을 비교합니다.
+3. 01_입력양식의 Items.csv를 품목 일괄 비교로 불러오세요. 6개 중 4개가 가능하고 설정은 2종입니다.
+4. 단일 PDF와 목록 PDF를 구분해 A4로 저장하세요. 더 자세한 사용법은 이용자 설명서.pdf에 있습니다.
+
+01_입력양식   빈 CSV와 가상 예제
+02_결과예시   초기 분석·그룹·검산표·합성 시험 대조 예시
+03_Windows   선택형 설치 파일입니다. 서명 없는 파일이므로 차단되면 실행하지 말고 HTML을 사용하세요.
+
+중심을 맞춘 평행 두 패드의 수직 이송 조건을 비교하는 도구입니다. 실제 장비의 안전, 파손, 수율은 보증하지 않습니다.
+"""
+files = {
+    "00_먼저 읽기.txt": intro.encode("utf-8-sig"),
+    "IL-GRIP.html": (out / "IL-GRIP.html").read_bytes(),
+    "이용자 설명서.pdf": (out / "Guide.pdf").read_bytes(),
+    "03_Windows/IL-GRIP-Setup.exe": (out / "IL-GRIP-Setup.exe").read_bytes(),
+}
+for f in ["Items.csv", "example-synthetic.csv"]:
+    raw = (out / f).read_text(encoding="utf-8-sig")
+    files["01_입력양식/" + f] = raw.encode("utf-8-sig")
+    files[
+        "01_입력양식/" + ("blank-items.csv" if f == "Items.csv" else "blank-tests.csv")
+    ] = (raw.splitlines()[0] + "\r\n").encode("utf-8-sig")
+for f in ["Example.pdf", "English.pdf", "Validation.pdf", "Audit.csv", "Groups.csv"]:
+    files["02_결과예시/" + f] = (out / f).read_bytes()
+archive = out / "IL-GRIP-1.0.zip"
+with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+    for k, v in files.items():
+        z.writestr(k, v)
+with zipfile.ZipFile(archive) as z:
+    assert z.testzip() is None and all(z.read(f) == v for f, v in files.items())
+print(len(files), "files verified", hashlib.sha256(archive.read_bytes()).hexdigest())

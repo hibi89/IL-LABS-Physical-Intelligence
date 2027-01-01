@@ -75,7 +75,7 @@ function updateAudit() {
 }
 on("auditDownload", () => {
   const lines = [
-    "IL GRIP 0.3,central grip,model only",
+    "IL GRIP 1.0,central grip,model only",
     specs.map(([key]) => key).join(","),
     specs.map(([key]) => p[key]).join(","),
     "lower_N,pressure_max_N,command_max_N,first_N,last_N,balanced_N,slip_capacity_m_s2,detach_capacity_m_s2",
