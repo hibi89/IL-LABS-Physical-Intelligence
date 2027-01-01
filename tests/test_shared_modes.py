@@ -40,3 +40,24 @@ class TestShared(unittest.TestCase):
         b = run()
         np.testing.assert_array_equal(a[1][0], b[1][0])
         np.testing.assert_array_equal(a[2][:69], b[2][:69])
+
+    def test_sign_sequence(self):
+        v = np.zeros(130)
+        v[[7, 57, 107]] = 1
+
+        def residual(mode):
+            return loop(
+                v, 0, rotation(37), np.eye(8, dtype=complex), 0.03, 0.002, mode
+            )[2]
+
+        fixed, sample, event = map(residual, range(3))
+        np.testing.assert_array_equal(fixed[:58], event[:58])
+        np.testing.assert_array_equal(fixed[:9], sample[:9])
+        self.assertGreater(abs(sample[9:30] - fixed[9:30]).max(), 1e-6)
+        self.assertGreater(abs(event[58:80] - fixed[58:80]).max(), 1e-6)
+
+    def test_reversed_coupler(self):
+        c, s = np.cos(0.3), np.sin(0.3)
+        original = (1.2 + 2j, -0.5 + 1j)
+        after = exchange(*original, c, s)
+        np.testing.assert_allclose(exchange(*after, c, -s), original, atol=1e-14)
