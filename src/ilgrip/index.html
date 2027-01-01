@@ -1,26 +1,717 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IL GRIP · 0.2</title><style>
-*{box-sizing:border-box}body{margin:0;background:#eef2f5;color:#162737;font:14px/1.55 "Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}header,nav,.bar,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-header{background:#122435;color:white;padding:15px 3%;gap:18px}strong{font-size:21px;letter-spacing:1px}strong i{color:#55ddc5;font-style:normal}nav{margin-left:auto}button,select,input{font:inherit;border:1px solid #cbd5df;border-radius:6px;background:white;color:inherit;padding:8px 12px;min-width:0}button,select{cursor:pointer}button{font-weight:600}button:hover{filter:brightness(.93)}header button{background:#253d51;border-color:#456078}button.go{background:#006c60;color:white;border-color:transparent}header .go{background:#57dec4;color:#102932}main{max-width:1550px;margin:auto;padding:22px 3%}h1,h2,p{margin:0}h1{font-size:23px}h2{font-size:16px}.bar{justify-content:space-between;margin-bottom:14px}.layout{display:grid;grid-template-columns:280px minmax(340px,1fr) 300px;gap:16px;align-items:start}section,aside,article{background:white;border:1px solid #d9e1e7;border-radius:12px;padding:18px}aside{grid-row:span 2}label{display:flex;align-items:center;justify-content:space-between;margin:9px 0;gap:4px;font-size:13px}input[type=number]{width:87px;text-align:right;padding:6px 7px;font-weight:600}select,.wide{width:100%}small,footer,p{color:#506679;font-size:13px}.stage{padding:0;background:#142a3a;overflow:hidden;color:white;position:relative}.stage canvas{display:block;width:100%;height:354px;cursor:grab;touch-action:none}.stage .bar{position:absolute;left:18px;right:18px;top:15px;pointer-events:none}.stage .row{padding:10px 15px;background:#20394a}.stage button{background:#304c60;border-color:#587285}.stage input{flex:1;width:60px;accent-color:#52dcc3}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metrics div{border-left:2px solid #e19741;padding-left:8px}.metrics div:last-child{border-color:#ca5770}b{display:block;font-size:20px}em{font-style:normal;font-size:35px;color:#007260;font-weight:700}hr{border:none;border-top:1px solid #e0e7eb;margin:16px 0}.hint{background:#edf7f5;padding:12px;border-radius:8px;margin:14px 0;color:#155549}.plot{grid-column:2/-1}#chart{width:100%;height:158px;display:block}footer{margin-top:16px}details{margin-top:15px}summary{cursor:pointer;font-weight:bold}#warn{color:#aa2743}#dirty{background:#fff0cd;padding:10px;margin-bottom:12px}button:disabled{opacity:.45;cursor:default}dialog{max-width:min(540px,95%);border:none;border-radius:12px;line-height:1.85}dialog::backdrop{background:#10203088}.print{display:none}
-@media(max-width:1120px){.layout{grid-template-columns:265px minmax(0,1fr)}aside{grid-row:span 3}.plot{grid-column:2}.stage canvas{height:310px}}
-@media(max-width:720px){.layout{display:flex;flex-direction:column}.layout>*{width:100%}header{gap:7px}nav{margin:0}button{padding:7px 9px}.stage canvas{height:270px}}
-@page{size:A4;margin:12mm}@media print{body{background:white;font-size:12px}header{color:#162737;background:white;padding:0}main{padding:10px 0}nav,button,select,.stage,form,details,#dirty{display:none!important}.print{display:block}.layout{display:block}.layout>*{padding:10px;margin:8px 0;break-inside:avoid}.hint{margin:4px 0}label{margin:0}hr{margin:6px}#chart{height:145px}em{font-size:24px}footer{font-size:11px}}
-.tools{margin-bottom:14px}#advanced{margin:10px 0}#status{color:#8d4421}#compare,#evaluation{margin:14px 0;overflow:auto}#table{overflow:auto}table{width:100%;font-size:14px;text-align:right;border-collapse:collapse}td,th{padding:7px;border-bottom:1px solid #dce5e9;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:#47637a;font-weight:500}#delta{margin-top:8px}#interval{color:#006957}#ev{white-space:pre-line;margin:9px 0}#evaluation{border-left:4px solid #d88035}.hint{margin:9px 0}#nominal{margin-top:6px}
-@media print{.tools{display:none}#compare,#evaluation{margin:4px 0;break-inside:avoid}td,th{font-size:10px;padding:2px}#chart{height:95px}footer,#delta,p,small,#printMethod{font-size:10px}.layout>*{padding:4px}#params{font-size:11px}.layout h2,h2{font-size:13px}#table{overflow:visible}header{font-size:11px}h1{font-size:17px}.bar{margin:2px}main{padding:3px 0}}
-#grid{max-height:300px;overflow:auto}#batchResult{margin-bottom:16px;min-width:0}#advice{margin-top:6px;font-weight:600;color:#334e65}
-@media print{#batchResult{display:none}body.pending main>*:not(#dirty){display:none!important}body.pending #dirty{display:block!important}}
-</style>
-<header><strong>IL <i>GRIP</i></strong> <span>0.2 &nbsp; / &nbsp; LOCAL PREVIEW</span><nav><button id="load" data-t="열기|Open"></button><button id="save" data-t="저장|Save"></button><input hidden id="file" type="file" accept=".json"><input hidden id="log" type="file" accept=".csv"><button id="lang">English</button><button id="help" data-t="이용자 설명서|Guide"></button><button id="csv">↓ CSV</button><button class="go" id="pdf" data-t="보고서 PDF|Print / PDF"></button></nav></header>
-<main><div class="bar"><h1 data-t="수직 이송 파지 분석|Vertical lift study"></h1><small data-t="평행 집게 · 강체 1개 · 설계 검토용|Parallel jaws · One rigid body · Design study"></small></div>
-<div class="row tools"><button id="pin" data-t="비교 기준 저장|Pin baseline"></button><button id="restore" data-t="기준 복원|Restore baseline"></button><button id="bench" data-t="시험 CSV 검증|Evaluate CSV"></button><button id="template" data-t="양식 받기|Template"></button><button id="batch" data-t="품목 일괄 비교|Batch study"></button><button id="sample" data-t="품목 예시|Sample items"></button><input hidden id="items" type="file" accept=".csv"><span id="status" role="status"></span></div>
-<section hidden id="batchResult"><div class="bar"><h2 data-t="품목별 악력 구간|Batch force windows"></h2><button id="batchExport" data-t="전체 표 CSV|All rows CSV"></button></div><p id="summary"></p><div id="grid"></div><small data-t="앞 20개만 표시합니다. 품목 버튼으로 해당 조건을 엽니다. 현재 설정의 오차와 구동 조건을 공통 적용합니다.|First 20 shown. Select an item to inspect it. Current tolerances and drive settings apply to all items."></small></section>
-<section hidden id="evaluation"><h2 data-t="별도 표본 대조|Held-out results"></h2><p id="ev"></p><div class="row"><button id="use" data-t="관측 범위로 다시 분석|Apply observed ranges"></button><button id="export" data-t="오차표 CSV|Error CSV"></button></div></section>
-<div id="dirty" hidden data-t="입력이 바뀌었습니다. 분석을 실행하면 아래 결과가 갱신됩니다.|Inputs changed. Run to refresh the results."></div>
-<div class="layout">
-<aside><div class="bar"><h2 data-t="시험 조건|Parameters"></h2><button id="reset" data-t="초기화|Reset"></button></div><form id="form"><select id="preset" aria-label="Example"></select><div id="fields"></div><details id="advanced"><summary data-t="마찰·구동·오차 설정|Dynamics and errors"></summary><div id="extra"></div></details><p id="warn" role="alert"></p><button class="wide go" data-t="10,000회 분석 실행|Run 10,000 trials"></button></form><div class="print" id="params"></div></aside>
-<section class="stage"><div class="bar"><h2 data-t="3D 동작 미리보기|3D motion preview"></h2><span id="state"></span></div><canvas id="scene" aria-label="3D"></canvas><div class="row"><button id="play">▶</button><input id="progress" aria-label="Time" type="range" min="0" max="1000" value="0"><span id="clock"></span><button id="home" data-t="시점 복원|View"></button></div></section>
-<article aria-live="polite"><h2 data-t="현재 총 악력|Current total force"></h2><em id="forceVal"></em><div class="metrics" id="metrics"></div><hr><h2 data-t="오차 범위 내 최소 후보|Minimum within bounds"></h2><div id="candidate"></div><p id="interval"></p><div class="hint" id="note"></div><button class="wide go" id="apply" data-t="후보 적용 후 다시 분석|Apply and retest"></button><p id="nominal"></p></article>
-<section class="plot"><div class="bar"><h2 data-t="악력별 위험 비율|Risk by total force"></h2><small data-t="총 악력 N · 각 10,000회|Total N · 10,000 trials each"></small></div><canvas id="chart"></canvas><p id="legend"></p></section></div>
-<section id="compare"><h2 data-t="설정 비교|Compare settings"></h2><div id="table"></div><p id="delta"></p><p id="advice"></p></section><footer id="limits"></footer><details><summary data-t="계산 근거와 한계|Assumptions and limits"></summary><p id="method"></p></details><div class="print" id="printMethod"></div></main>
-<dialog id="guide"><h2 data-t="이용자 설명서|Guide"></h2><div id="instructions"></div><button id="close" data-t="닫기|Close"></button></dialog>
-<script src="model.js"></script><script src="data.js"></script><script src="view.js"></script><script src="app.js"></script><script src="workflow.js"></script></html>
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>IL GRIP · 0.2</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #eef2f5;
+        color: #162737;
+        font:
+          14px/1.55 "Segoe UI",
+          "Malgun Gothic",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header,
+      nav,
+      .bar,
+      .row,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header {
+        background: #122435;
+        color: white;
+        padding: 15px 3%;
+        gap: 18px;
+      }
+      strong {
+        font-size: 21px;
+        letter-spacing: 1px;
+      }
+      strong i {
+        color: #55ddc5;
+        font-style: normal;
+      }
+      nav {
+        margin-left: auto;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        border: 1px solid #cbd5df;
+        border-radius: 6px;
+        background: white;
+        color: inherit;
+        padding: 8px 12px;
+        min-width: 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        font-weight: 600;
+      }
+      button:hover {
+        filter: brightness(0.93);
+      }
+      header button {
+        background: #253d51;
+        border-color: #456078;
+      }
+      button.go {
+        background: #006c60;
+        color: white;
+        border-color: transparent;
+      }
+      header .go {
+        background: #57dec4;
+        color: #102932;
+      }
+      main {
+        max-width: 1550px;
+        margin: auto;
+        padding: 22px 3%;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 23px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      .bar {
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 280px minmax(340px, 1fr) 300px;
+        gap: 16px;
+        align-items: start;
+      }
+      section,
+      aside,
+      article {
+        background: white;
+        border: 1px solid #d9e1e7;
+        border-radius: 12px;
+        padding: 18px;
+      }
+      aside {
+        grid-row: span 2;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 9px 0;
+        gap: 4px;
+        font-size: 13px;
+      }
+      input[type="number"] {
+        width: 87px;
+        text-align: right;
+        padding: 6px 7px;
+        font-weight: 600;
+      }
+      select,
+      .wide {
+        width: 100%;
+      }
+      small,
+      footer,
+      p {
+        color: #506679;
+        font-size: 13px;
+      }
+      .stage {
+        padding: 0;
+        background: #142a3a;
+        overflow: hidden;
+        color: white;
+        position: relative;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 354px;
+        cursor: grab;
+        touch-action: none;
+      }
+      .stage .bar {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        top: 15px;
+        pointer-events: none;
+      }
+      .stage .row {
+        padding: 10px 15px;
+        background: #20394a;
+      }
+      .stage button {
+        background: #304c60;
+        border-color: #587285;
+      }
+      .stage input {
+        flex: 1;
+        width: 60px;
+        accent-color: #52dcc3;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .metrics div {
+        border-left: 2px solid #e19741;
+        padding-left: 8px;
+      }
+      .metrics div:last-child {
+        border-color: #ca5770;
+      }
+      b {
+        display: block;
+        font-size: 20px;
+      }
+      em {
+        font-style: normal;
+        font-size: 35px;
+        color: #007260;
+        font-weight: 700;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid #e0e7eb;
+        margin: 16px 0;
+      }
+      .hint {
+        background: #edf7f5;
+        padding: 12px;
+        border-radius: 8px;
+        margin: 14px 0;
+        color: #155549;
+      }
+      .plot {
+        grid-column: 2/-1;
+      }
+      #chart {
+        width: 100%;
+        height: 158px;
+        display: block;
+      }
+      footer {
+        margin-top: 16px;
+      }
+      details {
+        margin-top: 15px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: bold;
+      }
+      #warn {
+        color: #aa2743;
+      }
+      #dirty {
+        background: #fff0cd;
+        padding: 10px;
+        margin-bottom: 12px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      dialog {
+        max-width: min(540px, 95%);
+        border: none;
+        border-radius: 12px;
+        line-height: 1.85;
+      }
+      dialog::backdrop {
+        background: #10203088;
+      }
+      .print {
+        display: none;
+      }
+      @media (max-width: 1120px) {
+        .layout {
+          grid-template-columns: 265px minmax(0, 1fr);
+        }
+        aside {
+          grid-row: span 3;
+        }
+        .plot {
+          grid-column: 2;
+        }
+        .stage canvas {
+          height: 310px;
+        }
+      }
+      @media (max-width: 720px) {
+        .layout {
+          display: flex;
+          flex-direction: column;
+        }
+        .layout > * {
+          width: 100%;
+        }
+        header {
+          gap: 7px;
+        }
+        nav {
+          margin: 0;
+        }
+        button {
+          padding: 7px 9px;
+        }
+        .stage canvas {
+          height: 270px;
+        }
+      }
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+      @media print {
+        body {
+          background: white;
+          font-size: 12px;
+        }
+        header {
+          color: #162737;
+          background: white;
+          padding: 0;
+        }
+        main {
+          padding: 10px 0;
+        }
+        nav,
+        button,
+        select,
+        .stage,
+        form,
+        details,
+        #dirty {
+          display: none !important;
+        }
+        .print {
+          display: block;
+        }
+        .layout {
+          display: block;
+        }
+        .layout > * {
+          padding: 10px;
+          margin: 8px 0;
+          break-inside: avoid;
+        }
+        .hint {
+          margin: 4px 0;
+        }
+        label {
+          margin: 0;
+        }
+        hr {
+          margin: 6px;
+        }
+        #chart {
+          height: 145px;
+        }
+        em {
+          font-size: 24px;
+        }
+        footer {
+          font-size: 11px;
+        }
+      }
+      .tools {
+        margin-bottom: 14px;
+      }
+      #advanced {
+        margin: 10px 0;
+      }
+      #status {
+        color: #8d4421;
+      }
+      #compare,
+      #evaluation {
+        margin: 14px 0;
+        overflow: auto;
+      }
+      #table {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        font-size: 14px;
+        text-align: right;
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        padding: 7px;
+        border-bottom: 1px solid #dce5e9;
+        white-space: nowrap;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      th {
+        color: #47637a;
+        font-weight: 500;
+      }
+      #delta {
+        margin-top: 8px;
+      }
+      #interval {
+        color: #006957;
+      }
+      #ev {
+        white-space: pre-line;
+        margin: 9px 0;
+      }
+      #evaluation {
+        border-left: 4px solid #d88035;
+      }
+      .hint {
+        margin: 9px 0;
+      }
+      #nominal {
+        margin-top: 6px;
+      }
+      @media print {
+        .tools {
+          display: none;
+        }
+        #compare,
+        #evaluation {
+          margin: 4px 0;
+          break-inside: avoid;
+        }
+        td,
+        th {
+          font-size: 10px;
+          padding: 2px;
+        }
+        #chart {
+          height: 95px;
+        }
+        footer,
+        #delta,
+        p,
+        small,
+        #printMethod {
+          font-size: 10px;
+        }
+        .layout > * {
+          padding: 4px;
+        }
+        #params {
+          font-size: 11px;
+        }
+        .layout h2,
+        h2 {
+          font-size: 13px;
+        }
+        #table {
+          overflow: visible;
+        }
+        header {
+          font-size: 11px;
+        }
+        h1 {
+          font-size: 17px;
+        }
+        .bar {
+          margin: 2px;
+        }
+        main {
+          padding: 3px 0;
+        }
+      }
+      #grid {
+        max-height: 300px;
+        overflow: auto;
+      }
+      #batchResult {
+        margin-bottom: 16px;
+        min-width: 0;
+      }
+      #advice {
+        margin-top: 6px;
+        font-weight: 600;
+        color: #334e65;
+      }
+      @media print {
+        #batchResult {
+          display: none;
+        }
+        body.pending main > *:not(#dirty) {
+          display: none !important;
+        }
+        body.pending #dirty {
+          display: block !important;
+        }
+      }
+      #ecc {
+        margin-top: 12px;
+      }
+      #ecc label {
+        gap: 10px;
+        margin-right: 18px;
+      }
+      #loads {
+        color: #164f52;
+        font-weight: 600;
+      }
+      @media print {
+        #ecc {
+          margin: 4px 0;
+          break-inside: avoid;
+        }
+        #ecc .row {
+          display: none;
+        }
+        #ecc small {
+          font-size: 9px;
+        }
+        header strong {
+          font-size: 14px;
+        }
+        #evaluation {
+          margin: 2px;
+          padding: 4px;
+        }
+        #ev {
+          margin: 1px;
+        }
+      }
+      @media print {
+        #ecc,
+        #compare,
+        #evaluation {
+          padding: 4px;
+        }
+        footer {
+          margin-top: 3px;
+        }
+        .layout > * {
+          margin: 3px 0;
+        }
+        body {
+          line-height: 1.33;
+        }
+        #printMethod {
+          break-inside: avoid;
+        }
+        #evaluation .row {
+          display: none;
+        }
+        #compare,
+        #evaluation {
+          overflow: visible;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>IL <i>GRIP</i></strong>
+      <span>0.2 &nbsp; / &nbsp; OFFLINE STUDY</span>
+      <nav>
+        <button id="load" data-t="열기|Open"></button
+        ><button id="save" data-t="저장|Save"></button
+        ><input hidden id="file" type="file" accept=".json" /><input
+          hidden
+          id="log"
+          type="file"
+          accept=".csv"
+        /><button id="lang">English</button
+        ><button id="help" data-t="이용자 설명서|Guide"></button
+        ><button id="csv">↓ CSV</button
+        ><button class="go" id="pdf" data-t="보고서 PDF|Print / PDF"></button>
+      </nav>
+    </header>
+    <main>
+      <div class="bar">
+        <h1 data-t="수직 이송 파지 분석|Vertical lift study"></h1>
+        <small
+          data-t="평행 집게 · 강체 1개 · 설계 검토용|Parallel jaws · One rigid body · Design study"
+        ></small>
+      </div>
+      <div class="row tools">
+        <button id="pin" data-t="비교 기준 저장|Pin baseline"></button
+        ><button id="restore" data-t="기준 복원|Restore baseline"></button
+        ><button id="bench" data-t="시험 CSV 대조|Evaluate CSV"></button
+        ><button id="template" data-t="양식 받기|Template"></button
+        ><button id="batch" data-t="품목 일괄 비교|Batch study"></button
+        ><button id="sample" data-t="품목 예시|Sample items"></button
+        ><input hidden id="items" type="file" accept=".csv" /><span
+          id="status"
+          role="status"
+        ></span>
+      </div>
+      <section hidden id="batchResult">
+        <div class="bar">
+          <h2 data-t="품목별 악력 구간|Batch force windows"></h2>
+          <button id="batchExport" data-t="전체 표 CSV|All rows CSV"></button>
+        </div>
+        <p id="summary"></p>
+        <div id="grid"></div>
+        <small
+          data-t="앞 20개만 표시합니다. 품목 버튼으로 해당 조건을 엽니다. 현재 설정의 오차와 구동 조건을 공통 적용합니다.|First 20 shown. Select an item to inspect it. Current tolerances and drive settings apply to all items."
+        ></small>
+      </section>
+      <section hidden id="evaluation">
+        <h2 data-t="별도 표본 대조|Held-out results"></h2>
+        <p id="ev"></p>
+        <div class="row">
+          <button
+            id="use"
+            data-t="관측 범위로 모의 계산|Simulate observed ranges"
+          ></button
+          ><button id="export" data-t="오차표 CSV|Error CSV"></button>
+        </div>
+      </section>
+      <div
+        id="dirty"
+        hidden
+        data-t="입력이 바뀌었습니다. 분석을 실행하면 아래 결과가 갱신됩니다.|Inputs changed. Run to refresh the results."
+      ></div>
+      <div class="layout">
+        <aside>
+          <div class="bar">
+            <h2 data-t="시험 조건|Parameters"></h2>
+            <button id="reset" data-t="초기화|Reset"></button>
+          </div>
+          <form id="form">
+            <select id="preset" aria-label="Example"></select>
+            <div id="fields"></div>
+            <details id="advanced">
+              <summary
+                data-t="마찰·구동·오차 설정|Dynamics and errors"
+              ></summary>
+              <div id="extra"></div>
+            </details>
+            <p id="warn" role="alert"></p>
+            <button
+              class="wide go"
+              data-t="10,000회 분석 실행|Run 10,000 trials"
+            ></button>
+          </form>
+          <div class="print" id="params"></div>
+        </aside>
+        <section class="stage">
+          <div class="bar">
+            <h2 data-t="3D 동작 미리보기|3D motion preview"></h2>
+            <span id="state"></span>
+          </div>
+          <canvas id="scene" aria-label="3D"></canvas>
+          <div class="row">
+            <button id="play">▶</button
+            ><input
+              id="progress"
+              aria-label="Time"
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+            /><span id="clock"></span
+            ><button id="home" data-t="시점 복원|View"></button>
+          </div>
+        </section>
+        <article aria-live="polite">
+          <h2 data-t="현재 총 악력|Current total force"></h2>
+          <em id="forceVal"></em>
+          <div class="metrics" id="metrics"></div>
+          <hr />
+          <h2 data-t="오차 범위 내 최소 후보|Minimum within bounds"></h2>
+          <div id="candidate"></div>
+          <p id="interval"></p>
+          <div class="hint" id="note"></div>
+          <button
+            class="wide go"
+            id="apply"
+            data-t="후보 적용 후 다시 분석|Apply and retest"
+          ></button>
+          <p id="nominal"></p>
+        </article>
+        <section class="plot">
+          <div class="bar">
+            <h2 data-t="악력별 위험 비율|Risk by total force"></h2>
+            <small
+              data-t="총 악력 N · 각 10,000회|Total N · 10,000 trials each"
+            ></small>
+          </div>
+          <canvas id="chart"></canvas>
+          <p id="legend"></p>
+        </section>
+      </div>
+      <section id="compare">
+        <h2 data-t="설정 비교|Compare settings"></h2>
+        <div id="table"></div>
+        <p id="delta"></p>
+        <p id="advice"></p>
+      </section>
+      <section id="ecc">
+        <h2
+          data-t="무게중심 편차 · 별도 정적 검사|Off-centre load · separate static check"
+        ></h2>
+        <div class="row">
+          <label
+            ><span data-t="접촉점 간격 W (mm)|Contact span W (mm)"></span
+            ><input
+              type="number"
+              step="any"
+              min="1"
+              max="2000"
+              id="span"
+              value="80"
+          /></label>
+          <label
+            ><span data-t="중심 편차 e (mm)|Offset e (mm)"></span
+            ><input type="number" step="any" id="offset" value="0"
+          /></label>
+        </div>
+        <p id="loads"></p>
+        <small
+          data-t="같은 높이의 두 접촉점이 받는 하중을 계산합니다. 위 표와 재생은 중심 파지 기준입니다. 회전 이후의 움직임은 계산하지 않습니다.|Same-height contacts. Tables above and playback assume centred loads. Rotation is excluded."
+        ></small>
+      </section>
+      <footer id="limits"></footer>
+      <details>
+        <summary data-t="계산 근거와 한계|Assumptions and limits"></summary>
+        <p id="method"></p>
+      </details>
+      <div class="print" id="printMethod"></div>
+    </main>
+    <dialog id="guide">
+      <h2 data-t="이용자 설명서|Guide"></h2>
+      <div id="instructions"></div>
+      <button id="close" data-t="닫기|Close"></button>
+    </dialog>
+    <script src="model.js"></script>
+    <script src="data.js"></script>
+    <script src="view.js"></script>
+    <script src="app.js"></script>
+    <script src="workflow.js"></script>
+  </body>
+</html>

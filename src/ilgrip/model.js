@@ -92,7 +92,7 @@ function motion(p) {
       const [h, load, f, slope] = segments[i],
         dt = Math.min(time, h);
       time -= dt;
-      if (v === 0 && load <= capacity * f) continue;
+      if (v === 0 && load <= capacity * f + 1e-12) continue;
       const b = load - capacity * f * ratio,
         c = capacity * slope * ratio;
       let u = dt;
@@ -122,7 +122,8 @@ function envelope(input) {
   const pressureMax = (p.cap * p.area) / (500 * p.gain * (1 + p.df / 100));
   const upper = Math.min(p.max, pressureMax);
   const cents = Math.round(p.step * 100);
-  const first = (Math.ceil((lower * 100) / cents - 1e-10) * cents) / 100;
+  const first =
+    (Math.max(1, Math.ceil((lower * 100) / cents - 1e-10)) * cents) / 100;
   const last = (Math.floor((upper * 100) / cents + 1e-10) * cents) / 100;
 
   const ceilingAcc = (last * load) / lower - 9.81;
@@ -147,6 +148,36 @@ function envelope(input) {
     areaNeeded,
     massLimit,
     reason,
+  };
+}
+function eccentric(input, width, offset) {
+  const p = settings(input),
+    r = envelope(p);
+  if (
+    !Number.isFinite(width) ||
+    width < 1 ||
+    width > 2000 ||
+    !Number.isFinite(offset) ||
+    Math.abs(offset) > width / 2
+  )
+    throw Error("W / e");
+  const weight = p.mass * (9.81 + p.acc),
+    f = offset / width;
+  const ratio = 1 + 2 * Math.abs(f),
+    lower = r.lower * ratio,
+    cents = Math.round(100 * p.step);
+  const first =
+    (Math.max(1, Math.ceil((lower * 100) / cents - 1e-10)) * cents) / 100;
+  return {
+    left: weight * (0.5 - f),
+    right: weight * (0.5 + f),
+    ratio,
+    first,
+    last: r.last,
+    maxOffset:
+      r.last < r.lower - 1e-10
+        ? null
+        : (width / 2) * Math.min(1, Math.max(0, r.last / r.lower - 1)),
   };
 }
 function analyze(input) {
@@ -210,6 +241,7 @@ function analyze(input) {
 }
 if (typeof module !== "undefined")
   module.exports = Object.assign(analyze, {
+    eccentric,
     envelope,
     settings,
     motion,

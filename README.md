@@ -1,6 +1,6 @@
 # IL LABS · Physical Intelligence
 
-[IL GRIP 0.1 · 오프라인 파지 분석 프리뷰](src/ilgrip/README.md) · 수직 이송, 후보 100개, CSV·PDF. 실물 보정과 판매 검수 전.
+[IL GRIP 0.2 · 수직 이송 설계 검토](src/ilgrip/README.md) · 구동·마찰 오차 구간, 5,000품목 비교, 시험 CSV 대조, 편심 정적 검사. 실물·가격 검증 전.
 
 [로봇 신경계 사업화 구상](docs/COMMERCIALIZATION.md) · 첫 기술검증 서비스, 고객별 활용처, 제품 계획과 가상 매출 시나리오
 

@@ -76,7 +76,7 @@ function labels() {
   );
   $("printMethod").textContent = $("method").textContent;
   $("instructions").textContent = T(
-    "상자가 손에서 빠질 때 어느 힘부터 시험할지 살펴보세요. 포장 상자 예시를 고르거나 패드 한쪽의 접촉 면적과 양쪽을 합한 악력을 입력한 뒤 분석을 실행하세요. 예시 값은 가정입니다. ▶로 공칭 조건을 재생하고 그림을 끌어 회전하세요. 크기와 이동은 보기용 축척입니다. 후보가 없으면 패드 면적이나 마찰 조건을 재검토하세요. 초기화로 예시를 복원합니다. 보고서 PDF를 누르고 인쇄 대상에서 PDF로 저장을 고르세요. 입력값은 창을 닫으면 사라집니다.|Choose a preset or enter one pad area and the sum of both forces. Run the analysis. Examples are hypothetical. Play nominal motion and drag to rotate. Scale is illustrative. Review friction or area if no force passes. Reset restores the example. Select Save as PDF in the print dialog. Inputs expire when closed.",
+    "상자가 손에서 빠질 때 어느 힘부터 시험할지 살펴보세요. 포장 상자 예시를 고르거나 패드 한쪽의 접촉 면적과 양쪽을 합한 악력을 입력한 뒤 분석을 실행하세요. 예시 값은 가정입니다. ▶로 공칭 조건을 재생하고 그림을 끌어 회전하세요. 크기와 이동은 보기용 축척입니다. 후보가 없으면 패드 면적이나 마찰 조건을 재검토하세요. 초기화로 예시를 복원합니다. 보고서 PDF를 누르고 인쇄 대상에서 PDF로 저장을 고르세요. 저장은 현재 설정과 비교 기준을 JSON으로 보관합니다. 품목 예시로 일괄 비교를, 양식 받기로 시험 기록 대조를 시작하세요. 이동량은 이탈 거리에서 표시를 제한합니다.|Choose a preset or enter one pad area and the sum of both forces. Run the analysis. Examples are hypothetical. Play nominal motion and drag to rotate. Scale is illustrative. Review friction or area if no force passes. Reset restores the example. Select Save as PDF in the print dialog. Save settings and baseline as JSON. Use Sample items for batch analysis and Template for trials.",
   );
 }
 for (const [id, name, u, min, max] of specs) {
@@ -207,6 +207,8 @@ $("form").onsubmit = (e) => {
 $("preset").onchange = (e) => preset(+e.target.value);
 on("reset", () => {
   baseline = null;
+  $("span").value = 80;
+  $("offset").value = 0;
   preset(0);
 });
 on("lang", () => {

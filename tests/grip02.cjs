@@ -86,3 +86,16 @@ for (const s of [1, 42, 11601, 2147483647]) {
       }
 }
 console.log("bounds OK");
+
+for (const e of [-40, -20, 0, 20, 40]) {
+  const u = engine.eccentric(base, 80, e),
+    v = engine.eccentric(base, 80, -e);
+  const weight = base.mass * (9.81 + base.acc);
+  assert.equal(u.left, v.right);
+  assert.ok(Math.abs(u.right + u.left - weight) < 1e-12);
+  assert.ok(Math.abs((u.right - u.left) * 40 - weight * e) < 1e-10);
+  if (e === 0) assert.equal(u.first, engine.envelope(base).first);
+  if (Math.abs(e) === 40) assert.equal(u.ratio, 2);
+}
+assert.throws(() => engine.eccentric(base, 80, 41));
+console.log("offset equilibrium OK");

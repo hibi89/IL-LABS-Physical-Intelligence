@@ -2,7 +2,7 @@
 const api =
   typeof module !== "undefined"
     ? require("./model.js")
-    : { settings, motion, ranges, envelope };
+    : { settings, motion, ranges, envelope, eccentric };
 const header = "id,split,command_N,actual_N,mu_static,mass_kg,slip,detach";
 function readBench(text, base) {
   const lines = text
@@ -48,14 +48,23 @@ function readBench(text, base) {
   const [mu, du] = interval(train.map((x) => x.mu)),
     [gain, df] = interval(train.map((x) => x.F / x.cmd));
   const p = api.settings({ ...base, mu, du, gain, df });
-  const results = test.map(({ id, cmd, m, a, b }) => {
+  const results = test.map(({ id, cmd, F, mu: observed, m, a, b }) => {
     const k = (mu * cmd * gain) / m;
     const slip = +((k * p.initial) / 100 < 9.81 + p.acc - 1e-12);
     const drop = +(slip && api.motion(p).path(k) >= p.travel);
-    return { id, cmd, m, slip, drop, a, b };
+    const outside =
+      Math.abs(F / cmd - gain) > (gain * df) / 100 + 1e-10 ||
+      Math.abs(observed - mu) > (mu * du) / 100 + 1e-10;
+    const check = api.envelope({ ...p, mass: m });
+    const inWindow = cmd >= check.lower && cmd <= check.upper;
+    return { id, cmd, m, slip, drop, a, b, outside, inWindow };
   });
   return {
     p,
+    synthetic: lines.some((line) => line.startsWith("example1,")),
+    outside: results.filter((x) => x.outside).length,
+    inside: results.filter((x) => x.inWindow).length,
+    contrary: results.filter((x) => x.inWindow && x.a).length,
     fit: train.length,
     n: test.length,
     results,
@@ -77,7 +86,12 @@ function project(text) {
       throw Error("schema");
     return api.settings(p);
   }
+  const geometry = obj.geometry ?? [80, 0];
+  if (!Array.isArray(geometry) || geometry.length !== 2)
+    throw Error("geometry");
+  api.eccentric(obj.p, ...geometry);
   return {
+    geometry,
     p: check(obj.p),
     baseline: obj.baseline === null ? null : check(obj.baseline),
   };

@@ -6,7 +6,45 @@ function download(name, text, type = "text/csv") {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 let batchData = null;
+function geometry() {
+  return [$("span").valueAsNumber, $("offset").valueAsNumber];
+}
+function updateOffset() {
+  try {
+    const [w, e] = geometry(),
+      d = eccentric(p, w, e);
+    $("loads").textContent =
+      "W " +
+      w +
+      " mm · e " +
+      e +
+      " mm · " +
+      T("수직 하중 좌/우 |Vertical L/R ") +
+      fmt(d.left) +
+      " / " +
+      fmt(d.right) +
+      " N · " +
+      T("필요 악력 |Required grip ") +
+      fmt(d.ratio) +
+      "× · " +
+      T("정적 구간 |Static window ") +
+      (d.first <= d.last ? d.first + " – " + d.last + " N" : T("없음|None")) +
+      " · " +
+      T("최대 편차 |Max offset ") +
+      (d.maxOffset === null
+        ? "—"
+        : Math.floor(d.maxOffset * 100) / 100 + " mm");
+    $("save").disabled = dirty;
+  } catch {
+    $("loads").textContent = T(
+      "간격은 1~2000 mm, 편차는 간격의 절반 이내로 입력하세요.|Enter span 1–2000 mm and offset within half the span.",
+    );
+    $("save").disabled = true;
+  }
+}
+$("span").oninput = $("offset").oninput = updateOffset;
 function review() {
+  updateOffset();
   $("advice").textContent =
     T("개별 한계 · 최대 질량 |Separate limits · Max mass ") +
     fmt(r.massLimit) +
@@ -93,7 +131,15 @@ function review() {
   $("evaluation").hidden = !evaluation;
   if (evaluation) {
     const e = evaluation;
+    $("use").disabled =
+      p.mu === e.p.mu &&
+      p.gain === e.p.gain &&
+      p.du === e.p.du &&
+      p.df === e.p.df;
     $("ev").textContent =
+      (e.synthetic
+        ? T("[합성 예시] |[Synthetic example] ")
+        : T("[사용자 자료 · 출처 미확인] |[User data · unverified] ")) +
       T("범위 추정 |Fit ") +
       e.fit +
       T("건 · 별도 평가 | · Test ") +
@@ -106,6 +152,15 @@ function review() {
       e.dropMiss +
       "/" +
       e.positives +
+      T(" · 관측 범위 밖 | · Outside fit ") +
+      e.outside +
+      T(" · 계산 구간 내 미끄럼 | · Slip inside window ") +
+      e.contrary +
+      "/" +
+      e.inside +
+      (e.contrary || e.dropMiss || e.outside
+        ? T(" · 시험 기록과 불일치, 검토 필요| · Disagreement, review required")
+        : T(" · 일치해도 장비 검증 필요| · Hardware verification required")) +
       "\nμ " +
       fmt(e.p.mu) +
       " ±" +
@@ -117,7 +172,7 @@ function review() {
       fmt(e.p.df) +
       "% · " +
       T(
-        "관측 범위는 미래의 한계가 아닙니다. 아래 분석에는 적용 버튼을 누른 뒤 반영됩니다.|Observed limits may not hold in future. Apply to update the analysis below.",
+        "관측 범위는 미래의 한계가 아닙니다. 시험 원자료는 프로젝트에 저장되지 않습니다.|Observed limits may not hold in future. Projects exclude test logs.",
       );
   }
 }
@@ -134,7 +189,11 @@ on("restore", () => fill(baseline));
 on("save", () =>
   download(
     "IL-GRIP-" + p.seed + ".json",
-    JSON.stringify({ version: "IL-GRIP-02", p, baseline }, null, 2),
+    JSON.stringify(
+      { version: "IL-GRIP-02", p, baseline, geometry: geometry() },
+      null,
+      2,
+    ),
     "application/json",
   ),
 );
@@ -158,6 +217,7 @@ for (const id of ["file", "log"]) {
       if (id === "file") {
         const doc = project(text);
         baseline = doc.baseline;
+        [$("span").value, $("offset").value] = doc.geometry;
         fill(doc.p);
       } else {
         evaluation = readBench(text, p);
@@ -175,6 +235,9 @@ on("use", () => {
   const e = evaluation;
   baseline = { ...p };
   fill(e.p);
+  evaluation = e;
+  review();
+  $("use").disabled = true;
   $("status").textContent = T(
     "관측 범위 적용 · 이전 조건을 기준으로 저장했습니다.|Observed range applied. Previous settings pinned.",
   );
@@ -183,9 +246,19 @@ on("export", () =>
   download(
     "evaluation.csv",
     [
-      "id,command_N,mass_kg,predicted_slip,predicted_detach,observed_slip,observed_detach",
+      "id,command_N,mass_kg,predicted_slip,predicted_detach,observed_slip,observed_detach,outside_fit,inside_window",
       ...evaluation.results.map((x) =>
-        [x.id, x.cmd, x.m, x.slip, x.drop, x.a, x.b].join(","),
+        [
+          x.id,
+          x.cmd,
+          x.m,
+          x.slip,
+          x.drop,
+          x.a,
+          x.b,
+          +x.outside,
+          +x.inWindow,
+        ].join(","),
       ),
     ].join("\r\n"),
   ),
