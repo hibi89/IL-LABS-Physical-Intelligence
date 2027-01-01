@@ -1,6 +1,7 @@
 """PD108 interval reports; all energies are model supply microjoules."""
 
-from .phase_memory import Path, json, extra
+from .phase_memory import Path, json
+from .hybrid_echo import extra
 from .ring_tables import valid
 from .field_queue import WAKE
 
