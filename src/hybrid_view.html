@@ -5,7 +5,7 @@
 </style>
 <header>IL LABS　/　PHYSICAL INTELLIGENCE　·　PD110</header>
 <h1>반사파 예측과 지연선 길이</h1>
-<p>두 확인 패널의 시뮬레이션 결과다. 검증에서 미리 고른 조합을 초록색으로 표시했다. 비용은 입력 쌍당 또는 기한 내 정답당 추정 에너지다.</p>
+<p>확인 패널 __PANELS__개의 시뮬레이션 결과다. 미리 고른 조합을 초록색으로 표시했다. 비용은 입력 쌍당 또는 기한 내 정답당 추정 에너지다.</p>
 <section>
 <label>충격 간격<select id="gap"><option value="all">전체 14종</option><option value="tight">120~130 µs</option></select></label>
 <label>CPU<select id="speed"><option value="base">기본</option><option value="slow">느림</option></select></label>
@@ -23,7 +23,7 @@ function nameOf(k){
  const names={short:"기존 115 µs 불응",iq24:"공진 24모드",iq32:"공진 32모드",delay:"지연 48표본",delay64:"지연 64표본"};
  if(names[k])return names[k];
  let [m,l]=k.split("-");
- return m==="h0"?"지연 "+l+"표본":(m==="raw4"?"차감 생략 4":m.slice(1))+"모드 + "+l+"표본";
+ return m==="h0"?"지연 "+l+"표본":(m.startsWith("raw")?"차감 생략 "+m.slice(3):m.slice(1))+"모드 + "+l+"표본";
 }
 function draw(){
  const group=data[value("speed")+"/"+value("wait")],g=value("gap"),items=[];
@@ -31,7 +31,7 @@ function draw(){
   const chosen=Object.entries(byGap).filter(([x])=>g==="all"||x===g||(g==="tight"&&Number(x)<=130));
   const [ok,err,f,loss,late,pass,base,calls,ms,n]=chosen.reduce((z,[x,a])=>a.map((v,i)=>z[i]+v),Array(10).fill(0));
   const energy=base+calls*Number(value("wake"))+ms*(Number(value("power"))-.1);
-  items.push({k,ok,pass,cost:energy/ok,cells:[nameOf(k),(100*ok/n).toFixed(2),(100*err/n).toFixed(2),(400*f/n).toFixed(2),loss,late,(energy/n).toFixed(3),(energy/ok).toFixed(3),pass+"/"+(chosen.length*2)]});
+  items.push({k,ok,pass,cost:energy/ok,cells:[nameOf(k),(100*ok/n).toFixed(2),(100*err/n).toFixed(2),(400*f/n).toFixed(2),loss,late,(energy/n).toFixed(3),(energy/ok).toFixed(3),pass+"/"+(chosen.length*__PANELS__)]});
  }
  const sort=value("sort");
  items.sort((a,b)=>sort==="size"?0:sort==="ok"?b.ok-a.ok:sort==="cost"?a.cost-b.cost:b.pass-a.pass||a.cost-b.cost);
