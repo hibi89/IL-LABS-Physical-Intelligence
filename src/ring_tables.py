@@ -11,6 +11,7 @@ def energy(v, wake=0.5, power=0.1):
         + v["active"]
         + v["idle"]
         + wake * v["calls"]
+        + v.get("gate", 0.0)
         + (power * v["ms"] + 0.09 if v["replica"] else 0.0)
     )
 
@@ -58,6 +59,7 @@ def stats(bs, w):
 
 
 def render(data):
+    waits = ["520", "300", "150", "0"] if "early" in data else ["520", "300", "0"]
     panels = list(data["panels"].values())
     lines = [
         "# PD106 · 두 패널 합계",
@@ -93,7 +95,7 @@ def render(data):
     head("입력-방법", "대기", *cols)
     summary = {}
     for tag in panels[0]:
-        for w in ["520", "300", "0"]:
+        for w in waits:
             x = stats([b for p in panels for b in p[tag].values()], w)
             summary[tag, w] = x
             row(tag, w, *x[:11])
@@ -105,13 +107,19 @@ def render(data):
         lines.append("\n## " + tag)
         head("간격", "대기", *cols)
         for gap in panels[0][tag]:
-            for w in ["520", "300", "0"]:
+            for w in waits:
                 row(gap, w, *stats([p[tag][gap] for p in panels], w)[:11])
     return "\n".join(lines) + "\n"
 
 
 if __name__ == "__main__":
-    root = Path("reports/pd106-v1")
+    import sys
+
+    number = sys.argv[1] if len(sys.argv) > 1 else "106"
+    root = Path(f"reports/pd{number}-v1")
     (root / "tables.md").write_text(
-        render(json.loads((root / "run.json").read_text())), encoding="utf8"
+        render(json.loads((root / "run.json").read_text())).replace(
+            "PD106", "PD" + number
+        ),
+        encoding="utf8",
     )
