@@ -46,7 +46,8 @@ def pickup(seed, d, a, b, noise, tag):
     elif tag == "single":
         u = motion((1.0, 1.0, 100.0, 1.0, 0.65, 0.0, 0.0), d, e, "same")
     else:
-        path, mode = tag.split("-")
+        base, _, force = tag.partition("@")
+        path, mode = base.split("-")
         if mode == "static":
             f, g = ports(d, e, path)
             u = f - g
@@ -63,6 +64,10 @@ def pickup(seed, d, a, b, noise, tag):
                 else (1.0,) * 7
             )
             u = motion(q, d, e, path, off)
+            if force:
+                from .mech_thermal import thermal
+
+                u += thermal(q, seed, len(d)) / float(force)
     v = (1.09 - 0.045 * k) * u / (1 + (0.12 + 0.03 * k) * abs(u))
     v += np.random.default_rng(seed + 33000).normal(0, 0.003, len(d))
     v[a:b] = u[a:b] / (1 + 0.18 * abs(u[a:b])) + noise
