@@ -1,4 +1,8 @@
 "use strict";
+const calculation =
+  typeof module !== "undefined"
+    ? require("./risk.js")
+    : { gridBounds, riskModel };
 const defaults = {
   dm: 5,
   df: 5,
@@ -121,11 +125,7 @@ function envelope(input) {
     (min * (1 + p.dm / 100)) / ((1 - p.du / 100) * (1 - p.df / 100));
   const pressureMax = (p.cap * p.area) / (500 * p.gain * (1 + p.df / 100));
   const upper = Math.min(p.max, pressureMax);
-  const cents = Math.round(p.step * 100);
-  const first =
-    (Math.max(1, Math.ceil((lower * 100) / cents - 1e-10)) * cents) / 100;
-  const last = (Math.floor((upper * 100) / cents + 1e-10) * cents) / 100;
-
+  const { first, last } = calculation.gridBounds(p);
   const ceilingAcc = (last * load) / lower - 9.81;
   const areaNeeded = (first * 500 * p.gain * (1 + p.df / 100)) / p.cap;
   const massLimit = (p.mass * last) / lower;
@@ -164,10 +164,7 @@ function eccentric(input, width, offset) {
   const weight = p.mass * (9.81 + p.acc),
     f = offset / width;
   const ratio = 1 + 2 * Math.abs(f),
-    lower = r.lower * ratio,
-    cents = Math.round(100 * p.step);
-  const first =
-    (Math.max(1, Math.ceil((lower * 100) / cents - 1e-10)) * cents) / 100;
+    { first } = calculation.gridBounds(p, width, offset);
   return {
     left: weight * (0.5 - f),
     right: weight * (0.5 + f),
@@ -184,6 +181,7 @@ function analyze(input) {
   const p = settings(input),
     { path, end, init } = motion(p);
   const limits = envelope(p);
+  const risk = calculation.riskModel(p, { path, init });
   const { first, last } = limits;
   const load = 9.81 + p.acc;
   let s = p.seed >>> 0;
@@ -214,6 +212,7 @@ function analyze(input) {
     }
     return {
       F,
+      probability: risk.evaluate(F),
       slip,
       press,
       fail,
@@ -228,6 +227,8 @@ function analyze(input) {
     first <= last && first > 0 && first <= p.max ? run(first) : undefined;
   return {
     rows,
+    slipLimit: risk.slipLimit,
+    dropLimit: risk.dropLimit,
     best,
     current: run(p.force),
     duration: end,
