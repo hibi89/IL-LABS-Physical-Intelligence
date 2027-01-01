@@ -116,6 +116,8 @@ def study(dll, hidden=False):
 
     drive = score if hidden else np.matmul
     lib = ct.CDLL(str(dll.resolve()))
+    if lib.weight_count() != (901 if hidden else 225):
+        raise ValueError("Build and model do not match")
     ptr = ct.c_void_p
     lib.classify.argtypes = [ptr, ct.c_int, ptr, ptr, ptr]
     lib.receive.argtypes = [ptr, ptr, ct.c_int]

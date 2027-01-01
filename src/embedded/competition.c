@@ -1,6 +1,13 @@
 #include <stdint.h>
 #include <string.h>
 #define API __declspec(dllexport)
+API int weight_count(void){
+#ifdef HIDDEN
+    return 901;
+#else
+    return 225;
+#endif
+}
 API void receive(const uint8_t *src,uint8_t *out,int n){ memcpy(out,src,n); }
 API int classify(const int16_t *x,int n,const double *w,int *at,uint8_t *out){
     int count=0;
