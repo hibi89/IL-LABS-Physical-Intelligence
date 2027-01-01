@@ -1,5 +1,7 @@
 # IL LABS · Physical Intelligence
 
+[IL GRIP 0.1 · 오프라인 파지 분석 프리뷰](src/ilgrip/README.md) · 수직 이송, 후보 100개, CSV·PDF. 실물 보정과 판매 검수 전.
+
 [로봇 신경계 사업화 구상](docs/COMMERCIALIZATION.md) · 첫 기술검증 서비스, 고객별 활용처, 제품 계획과 가상 매출 시나리오
 
 [PD116 · 가상 집게 국소 반사](reports/pd116-v1/README.md) · 64점에서 193/200 안정 유지. 공통 속도 모형 4,096점까지 두 실행 모두 실시간 이내.
