@@ -115,17 +115,17 @@ def accuracy(rows):
     return d
 
 
-def evaluate(rows, config, policy, steps):
+def evaluate(rows, config, policy, steps, transfer=16):
     freq, cpi, wake, depth, run, sleep = config
     mode, wait, limit = policy
     light = mode == "L"
     wake = 1 if light else wake
     idle = sleep if light else 0.00492
     calls = lost = late = ok = peak = 0
-    active = base = total = fast = extra = idle_cost = 0.0
+    active = base = total = idle_cost = 0.0
     delays = []
     for single, ready, origin, again, good, bad, span, warm in rows:
-        duration = 16 + (steps[again.astype(int)] * cpi + 160) / freq
+        duration = transfer + (steps[again.astype(int)] * cpi + 160) / freq
         done, count, busy, last, occ = service(
             ready, duration, wait, limit, depth, wake
         )
