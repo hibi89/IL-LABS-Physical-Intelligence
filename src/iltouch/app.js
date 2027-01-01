@@ -24,7 +24,7 @@
     if (active) T.fail("busy");
     const t0 = performance.now();
     if (!workerSource) return Promise.resolve(T[op](...args));
-    const task = `onmessage=e=>{try{postMessage({value:ILTouch[e.data.op](...e.data.args)})}catch(err){postMessage({error:{code:err.code,detail:err.detail,message:err.message}})}}`;
+    const task = `onmessage=async e=>{try{postMessage({value:await ILTouch[e.data.op](...e.data.args)})}catch(err){postMessage({error:{code:err.code,detail:err.detail,message:err.message}})}}`;
     const url = URL.createObjectURL(
       new Blob([workerSource, "\n", task], { type: "text/javascript" }),
     );

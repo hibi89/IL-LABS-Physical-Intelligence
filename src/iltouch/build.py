@@ -5,7 +5,7 @@ import re
 import sys
 
 HERE = Path(__file__).resolve().parent
-CORE = ("settings", "physics", "reader", "io", "study", "analysis")
+CORE = ("settings", "physics", "reader", "io", "study", "analysis", "windows")
 
 
 def bundle(folder):
