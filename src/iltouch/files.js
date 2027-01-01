@@ -59,7 +59,7 @@
       ) +
       input(
         "clip",
-        "포화 한계 ± (nm, mm/s)|Clip limit ± (nm, mm/s)",
+        "포화 한계 ± (출력 단위)|Clip limit ± (output unit)",
         t?.clip ?? "",
         ph,
       ) +
@@ -134,7 +134,7 @@
  )}<div id="mapping"></div></div>
  <pre id="preview">${T.SIGNAL}</pre>
  ${browser("ref", "② 정답 시각 · 선택|② Reference times · optional")}<pre>${T.EVENTS}</pre><p class="sub">${tr("direct 직접 충격 · echo 반사 · slip 미끄럼 · none 사건 없음(시각은 빈칸). 파일에 없는 ID는 미채점입니다.|Use direct, echo, slip or none (empty time). Missing IDs remain unscored.")}</p></div>
- <div class="block"><h3>${tr("③ 측정 조건 · 선택|③ Instrument · optional")}</h3>${measure()}<hr class="sectionLine"><label class="field"><span>${tr("현재 판독·비용·시간 설정 유지|Reuse readers, costs and timing")}</span><input type="checkbox" id="reuse"></label><p class="sub">${tr("현재와 같은 종류에서만 유지합니다. 기본 허용차는 변위 10 µs, 속도 20 ms입니다. 원본은 보관하고 분석용 사본을 만드세요.|Reuse requires the same modality. Defaults allow 10 µs for displacement and 20 ms for velocity. Keep the original file.")}</p><p class="blurb">${tr("분석은 이 브라우저 안에서만 실행됩니다. 기록당 한 채널, 등간격 8표본 이상이 필요합니다.|Local analysis only. Use a single channel and at least eight uniform samples per record.")}</p></div></div>`,
+ <div class="block"><h3>${tr("③ 측정 조건 · 선택|③ Instrument · optional")}</h3>${measure()}<hr class="sectionLine">${input("initial", "A/B 문턱 (N, mV, count 입력 시)|Level for N, mV or count", "", tr("필수값|Required"))}<p class="sub">${tr("힘, 전압, 디지털 계수는 해당 단위 그대로 문턱과 검출 시각을 비교합니다.|Force, voltage and counts use their own units for threshold and timing comparisons.")}</p><label class="field"><span>${tr("현재 판독·비용·시간 설정 유지|Reuse readers, costs and timing")}</span><input type="checkbox" id="reuse"></label><p class="sub">${tr("현재와 같은 종류에서만 유지합니다. 기본 허용차는 변위 10 µs, 속도 20 ms입니다. 원본은 보관하고 분석용 사본을 만드세요.|Reuse requires the same modality. Defaults allow 10 µs for displacement and 20 ms for velocity. Keep the original file.")}</p><p class="blurb">${tr("분석은 이 브라우저 안에서만 실행됩니다. 기록당 한 채널, 등간격 8표본 이상이 필요합니다.|Local analysis only. Use a single channel and at least eight uniform samples per record.")}</p></div></div>`,
       btn("template", "양식 ZIP|Templates", "border", "down") +
         btn("done", "취소|Cancel") +
         btn("parse", "불러와 분석|Import & analyze", "orange"),
@@ -182,6 +182,9 @@
           [
             ["nm", "nm"],
             ["mm/s", "mm/s"],
+            ["N", "N"],
+            ["mV", "mV"],
+            ["count", "count"],
           ],
           "nm",
         ) +
@@ -228,6 +231,7 @@
       const f = $("signal").files[0],
         ref = $("ref").files[0],
         reuse = $("reuse").checked,
+        initThreshold = num("initial"),
         meta = measurements();
       let map = null;
       if ($("custom").checked) {
@@ -258,9 +262,15 @@
       data.referenceHash = ref ? await T.sha(labels) : null;
       let c = T.sample(mode);
       if (reuse) {
-        if (mode !== U.c.mode) T.fail("unit", mode);
+        if (mode !== U.c.mode || U.unit() !== data.traces[0].unit)
+          T.fail("unit", data.traces[0].unit);
         for (const key of ["a", "b", "cost", "tolerance", "deadline", "base"])
           c[key] = T.clone(U.c[key]);
+      }
+      if (!reuse && !["nm", "mm/s"].includes(data.traces[0].unit)) {
+        if (initThreshold == null)
+          T.fail("missing", "A / B · " + data.traces[0].unit);
+        c.a.threshold = c.b.threshold = initThreshold;
       }
       c.data = data;
       c.title = f.name.slice(0, 88);
@@ -441,5 +451,13 @@
       }
     };
   }
-  Object.assign(U, { snapshot, fileKeys, grip, metadata, dossier, templates });
+  Object.assign(U, {
+    readFile,
+    snapshot,
+    fileKeys,
+    grip,
+    metadata,
+    dossier,
+    templates,
+  });
 })(globalThis.TouchUI, globalThis.ILTouch);

@@ -27,7 +27,8 @@
               maximumFractionDigits: d,
             }),
     pct = (x, d = 1) => (x == null ? "—" : fmt(x * 100, d) + "%"),
-    unit = () => (U.c.mode === "impact" ? "nm" : "mm/s"),
+    unit = () =>
+      U.c.data?.traces[0].unit ?? (U.c.mode === "impact" ? "nm" : "mm/s"),
     num = (x, d = 3) => fmt(x, d),
     tag = (s, k = "") => `<span class="tag ${k}">${esc(s)}</span>`,
     options = (pairs, base) =>
@@ -159,6 +160,12 @@
     return t.type ? L(t.type) + " · " + t.id : t.id + " · " + t.channel;
   }
   const errors = {
+    shared:
+      "A/B에 같은 관측을 쓰는 검토만 가능합니다.|Use shared observations for A and B in each study.",
+    window:
+      "같은 기록에서 두 표본 이상 선택하세요.|Select at least two samples in range.",
+    mismatch:
+      "같은 표본 간격과 단위가 필요합니다.|Matching sample interval and units required.",
     busy: "분석을 마친 후 다시 시도하세요.|Wait for the analysis.",
     unknown: "정답에만 있는 기록입니다 · 행|Unknown record in references · row",
     range: "허용 범위를 확인하세요.|Outside the supported range.",
@@ -177,7 +184,7 @@
     grid: "간격 불일치, 역순 또는 중복 시각 · 행/기록|Irregular or duplicate time · row/record",
     header: "필수 머리글|Required header",
     short: "최소 8개 표본이 필요합니다.|At least eight samples per record.",
-    unit: "nm 또는 mm/s 한 종류만 허용 · 행/기록|Use only nm or only mm/s · row/record",
+    unit: "단위를 통일하세요 (nm, mm/s, N, mV, count) · 행/기록|Use one unit (nm, mm/s, N, mV, count) · row/record",
     channel: "기록당 한 채널만 허용 · 행|One channel per record · row",
     number: "유효한 숫자가 필요합니다 · 행/항목|Invalid number · row/field",
     identifier:
@@ -225,6 +232,20 @@
     const el = $("dialog").open ? "dError" : "banner";
     $(el).hidden = false;
     $(el).textContent = message(e);
+    if (el === "banner") {
+      if (U.dirty) {
+        $(el).insertAdjacentHTML("beforeend", btn("undo", "되돌리기|Revert"));
+        $("undo").onclick = () => {
+          U.dirty = false;
+          U.controls();
+          U.warning();
+        };
+      } else {
+        $(el).insertAdjacentHTML("beforeend", btn("hideBanner", "닫기|Close"));
+        $("hideBanner").onclick = () => ($(el).hidden = true);
+      }
+      toast(message(e));
+    }
   }
   function modal(title, body, buttons = "", big = false) {
     U.pause();

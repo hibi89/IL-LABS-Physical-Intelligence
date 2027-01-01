@@ -208,7 +208,8 @@
     );
   }
   function scan() {
-    const { c, scanned: rows } = U;
+    const { c, scanned: allRows } = U;
+    const rows = allRows ? T.narrow(allRows, U.s.a, U.priority, U.guard) : null;
     const { min, max, count } = U.lastScan || {
       min: Math.max(0.000001, +(c.b.threshold * 0.3).toPrecision(5)),
       max: Math.min(1e6, +(c.b.threshold * 1.8).toPrecision(5)),
@@ -230,7 +231,42 @@
       ) +
       `<p class="blurb">${tr("입력한 범위를 2~31단계로 나눕니다. 손실은 오경보 + 누락(기한 초과 포함) + 보류입니다. 동률은 완전 일치 수, 누락, 비용 순으로 비교합니다. 선택한 값은 별도 기록으로 재시험하세요.|Choose 2–31 steps. Loss adds extras, missed or late events, and holds. Ties favor exact records, fewer misses, then lower energy. Retest selections on independent data.")}</p>`;
     if (rows) {
-      const sealed = rows[0].loss !== null;
+      const sealed = allRows[0].loss !== null;
+      if (sealed)
+        panel.insertAdjacentHTML(
+          "beforeend",
+          `<div class="toolbar"><div class="actions"><label>${tr("우선 기준|Priority")} <select id="priority">${options(
+            [
+              ["loss", tr("합계 손실 최소|Fewest total errors")],
+              ["miss", tr("누락 최소|Fewest misses")],
+              ["fp", tr("오경보 최소|Fewest extra alarms")],
+              ["exact", tr("완전 일치 최대|Most exact records")],
+              [
+                "mean",
+                tr("A 이상 조건에서 에너지 최소|Lowest energy within guard"),
+              ],
+            ],
+            U.priority,
+          )}</select></label><label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="guard" ${U.guard || U.priority === "mean" ? "checked" : ""} ${U.priority === "mean" ? "disabled" : ""}>${tr("A보다 악화된 후보 제외|Exclude regressions vs A")}</label></div><span class="muted">${tr("표시|Showing")} ${rows.length} / ${allRows.length} · ${tr("일치·누락·초과·오경보·보류·포화 건수 비교|Checks exacts, misses, late, extras, holds and clipping")}</span></div>`,
+        );
+      if (sealed) {
+        $("priority").onchange = (e) => {
+          U.priority = e.target.value;
+          scan();
+        };
+        $("guard").onchange = (e) => {
+          U.guard = e.target.checked;
+          scan();
+        };
+      }
+      if (!rows.length) {
+        panel.insertAdjacentHTML(
+          "beforeend",
+          `<p class="callout">${tr("비교 조건을 모두 지킨 후보가 없습니다. 기준 A를 유지하고 실패 사례를 확인하세요.|No candidate met all constraints. Retain A and inspect the failures.")}</p>`,
+        );
+        bind("downScan", () => download("scan-all.csv", T.sweepCSV(allRows)));
+        return;
+      }
       panel.insertAdjacentHTML(
         "beforeend",
         `<p class="callout">${tr(sealed ? "현재 데이터에서 고른 탐색값입니다. 일반화 성능은 미확인입니다.|Exploration on current data. Generalization is unverified." : "정답 누락, 불충분한 시간 정보 또는 기준 사건 부족으로 순위를 매기지 않습니다.|No ranking without complete, time-qualified references and a target event.")}</p><div class="scroll">${table(
@@ -439,7 +475,14 @@
       el.classList.toggle("active", el.dataset.tab === U.tab);
       el.setAttribute("aria-pressed", el.dataset.tab === U.tab);
     }
-    ({ all: recordTable, scan, matrix: map, cost, note })[U.tab]();
+    ({
+      all: recordTable,
+      scan,
+      matrix: map,
+      retest: U.retestPanel,
+      cost,
+      note,
+    })[U.tab]();
   }
   function costCSV() {
     const { s, c } = U;

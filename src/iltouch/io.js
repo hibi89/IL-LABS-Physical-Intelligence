@@ -1,5 +1,6 @@
 "use strict";
 ((T) => {
+  const RAW_UNITS = ["nm", "mm/s", "N", "mV", "count"];
   const { fail } = T,
     MAX = 500000,
     COUNT = 2000,
@@ -106,7 +107,7 @@
     function row([id, time, channel, value, u], no) {
       safe(id, no);
       safe(channel, no);
-      if (!["nm", "mm/s"].includes(u) || (unit && unit !== u)) fail("unit", no);
+      if (!RAW_UNITS.includes(u) || (unit && unit !== u)) fail("unit", no);
       unit = u;
       let t = number(time, no),
         v = number(value, no);
@@ -184,7 +185,7 @@
         lengths.set(id, index + 1);
       }
     }
-    const mode = unit === "nm" ? "impact" : "slip";
+    const mode = unit === "mm/s" ? "slip" : "impact";
     attachLabels(records, mode, labels);
     let data = { name, traces: [...records.values()] };
 
@@ -245,7 +246,13 @@
       safe(r.channel);
       if (ids.has(r.id)) fail("duplicate", r.id);
       ids.add(r.id);
-      if (r.unit !== (mode === "impact" ? "nm" : "mm/s")) fail("unit", r.id);
+      if (
+        !RAW_UNITS.includes(r.unit) ||
+        r.unit !== d.traces[0].unit ||
+        (mode === "slip") !== (r.unit === "mm/s")
+      )
+        fail("unit", r.id);
+      if (r.type !== undefined || r.rep !== undefined) fail("format", r.id);
       if (
         !Number.isFinite(r.start) ||
         Math.abs(r.start) > 1e12 ||
@@ -408,6 +415,7 @@
     return p;
   }
   Object.assign(T, {
+    RAW_UNITS,
     SIGNAL,
     EVENTS,
     GRIP,

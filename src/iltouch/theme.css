@@ -1341,3 +1341,50 @@ body:has(#app.expanded) {
     font-size: 11px;
   }
 }
+#meterBody canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 9px;
+}
+#meterBody td,
+#meterBody th {
+  padding: 6px 7px;
+  font-size: 12px;
+}
+#meterBody table {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#meterBody p {
+  overflow-wrap: anywhere;
+}
+#meterBody .meterGrid {
+  grid-template-columns: 1.3fr 1fr;
+}
+@media (max-width: 460px) {
+  #measure {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+  .scope #truth svg {
+    display: none;
+  }
+  .scope h2 {
+    font-size: 13px;
+  }
+  .scopeHead {
+    padding-inline: 9px;
+  }
+  .scopeHead .line {
+    gap: 3px;
+  }
+}
+@media (max-width: 360px) {
+  .scope h2 i {
+    display: none;
+  }
+  .scope #truth {
+    font-size: 10.5px;
+  }
+}

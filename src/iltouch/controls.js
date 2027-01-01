@@ -194,7 +194,7 @@
     if (d) {
       const t = d.traces[0],
         same = d.traces.every((x) => x.dt === t.dt);
-      s += `<p class="blurb">${esc(d.name)}</p><p class="muted">${fmt(d.traces.length)} ${tr("기록|records")} · ${same ? fmt(t.dt, 6) + " µs" : tr("혼합 간격|Mixed grid")} · ${t.unit}</p>`;
+      s += `<p class="blurb">${esc(d.name)}</p><p class="muted">${fmt(d.traces.length)} ${tr(d.traces.length === 1 ? "기록|record" : "기록|records")} · ${same ? fmt(t.dt, 6) + " µs" : tr("혼합 간격|Mixed grid")} · ${t.unit}</p>`;
       a += `<hr class="sectionLine"><div class="sub">${tr("파일의 관측값을 두 방식에 그대로 사용합니다.|Both readers use the recorded observations.")}</div>${btn("metadata", "정답 및 측정 조건|Reference & sensor", "wide border", "sliders")}<hr class="sectionLine">`;
     } else if (impact) {
       s += `<select id="preset" aria-label="${tr("충격 예제|Preset")}">${options([["", tr("충격 예제 선택|Load preset")], ...preset.map(([label], i) => [i, tr(label)])], "")}</select>`;

@@ -150,7 +150,7 @@
       const m = r[k],
         g = m.result,
         h = m.hits.filter((x) => x.state === "hit");
-      return `<div><b class="sw${k.toUpperCase()}">${k.toUpperCase()} · ${L(c[k].method)}</b><span>${L(g.status)}</span><small>${tr("검출|Hits")} ${h.length}　${tr("보류|Held")} ${g.held}</small></div>`;
+      return `<div><b class="sw${k.toUpperCase()}">${k.toUpperCase()} · ${L(c[k].method)}</b><span>${L(g.status)}</span><small>${tr("검출|Hits")} ${h.length}　${tr("보류|Held")} ${g.held}</small><small style="display:block">${fmt(c[k].threshold, 6)} ${r.ta.unit}</small></div>`;
     });
     const compare = [
       met(s, "오경보|Extras", (v) => (v.count ? fmt(v.fp) : "—")),

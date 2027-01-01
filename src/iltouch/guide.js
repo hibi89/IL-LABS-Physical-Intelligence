@@ -18,7 +18,7 @@
     ],
     [
       "내 센서 기록으로 검토|Bring your own observations",
-      "UTF-8 관측 CSV는 기록당 한 채널과 8개 이상의 등간격 표본을 사용합니다. 한 파일의 단위를 nm 또는 mm/s로 통일하세요. 열 이름과 순서는 아래와 같습니다. 시간은 µs입니다.|Use UTF-8 with one channel per record, at least eight uniformly spaced samples and one unit per file, nm or mm/s. Use this column order. Times are in µs.",
+      "UTF-8 관측 CSV는 기록당 한 채널과 8개 이상의 등간격 표본을 사용합니다. 한 파일의 단위를 nm, mm/s, N, mV, count 중 하나로 통일하세요. 속도만 미끄럼으로 분류합니다. 힘·전압·계수에는 초기 문턱을 지정하세요. 열 이름과 순서는 아래와 같습니다. 시간은 µs입니다.|Use UTF-8 with one channel per record, at least eight uniformly spaced samples and one unit per file (nm, mm/s, N, mV or count). Only velocity uses slip timing. Enter an initial level for force, voltage or counts. Use this column order. Times are in µs.",
       "#record_id,t_us,channel,value,unit\npart-1,0,x1,0.003,nm\npart-1,1,x1,0.001,nm\n…",
       "자체 장비 양식은 열 지정을 켜고 시간과 측정값 열, 시간 단위, 배율을 정하세요. 헤더가 필요합니다. 변위 µm는 1000을 곱해 nm로 바꿉니다. 전압·가속도에는 독립 교정이 필요합니다. 임의 배율로 변위라고 가정하지 마세요.|For an instrument export, enable column mapping. Select time and value columns, units and scale. A header is required. Multiply µm by 1000 to obtain nm. Voltage or acceleration requires independent calibration. Do not label arbitrary readings as displacement.",
       "기록 ID에는 문자·숫자·밑줄로 시작하는 80자 이내 이름을 사용하세요. 한 파일은 32 MiB, 표본 50만 개와 기록 2,000개가 한도입니다. 중복 시각, 역순, 결측, 한 기록 안의 여러 채널은 중단합니다. 악성 수식으로 해석될 수 있는 ID는 허용하지 않습니다.|Use IDs up to 80 characters starting with a letter, number or underscore. Limit each input to 32 MiB, 500,000 samples and 2,000 records. Duplicate or reversed times, missing values and multiple channels per record are rejected. Formula-like identifiers are blocked.",
@@ -48,6 +48,13 @@
       "각 기록에서 센서와 신호 조절은 처리 종료까지 유지합니다. 표본당 변환, 읽기·쓰기, 상시 연산과 CPU 주기는 pJ 단가를 곱합니다. 기상 시간과 에너지는 별도입니다. 처리 중 겹친 호출은 기상을 공유합니다. 기록 사이 휴지기는 추정하지 않습니다.|Sensor and conditioning run through the modeled window. Conversion, buffer access, front-end operations and CPU cycles use pJ unit rates. Wake delay and energy are separate. Overlapping requests share a wake. Inter-record gaps are outside the model.",
       "단순 문턱은 과거 표본을 저장하지 않습니다. 평균은 4표본, 2단은 64표본을 보관합니다. 처리 대기 중 덮어쓰기를 막기 위해 미완료 호출마다 32비트 표본 1개, 2단은 최대 68개를 추가 예약합니다. 비용표는 µJ, 평균 전력은 µW, 시각은 µs 기준입니다. 1 µJ는 100만 pJ입니다. 교정은 주기로 나누어 배분합니다. B 추가 전력에는 교체 센서나 보조 회로의 증가분을 반영하세요. 손익분기는 기상 시간을 고정하고 두 총비용이 같아지는 비음수 기상비입니다.|Level needs no history, mean stores four samples and two-stage stores 64. Each pending job reserves one extra 32-bit value or 68 for two-stage to avoid overwrites while waking. Energy is in µJ, power in µW and time in µs. One µJ is one million pJ. Calibration is amortized over its period. Use B overhead for additional sensor or circuit demand. Break-even means a non-negative per-wake energy that equalizes totals at fixed timing.",
       "시간과 에너지 단가는 가정값입니다. 실제 보드의 점유율, 대기열 및 메모리 대역폭, 통신, 센서 초기화와 주변 회로를 확인하기 전에는 장치의 전력과 지연을 단정할 수 없습니다.|Rates are illustrative. Verify measured board utilization, queues, memory bandwidth, communications, sensor startup and peripherals before drawing hardware conclusions.",
+    ],
+    [
+      "구간 계측과 검증|Measurements and verification",
+      "구간 계측에서 두 기록을 첫 표본 기준으로 맞춰 보세요. 단위와 표본 간격이 같은 공통 구간에서 비교합니다. 표본 시각을 임의로 보정하지 않습니다. N 또는 mm/s이면 원 신호를 사다리꼴로 적분합니다. 바이어스와 영점은 따로 검토하세요.|Use Measure to overlay signals from their first samples at the same interval. No time warping is applied. Force and velocity integrals use raw trapezoidal integration. Review offsets and bias separately.",
+      "스펙트럼은 구간 평균을 뺀 뒤 Hann 창을 적용하고 다음 2의 거듭제곱까지 0으로 채웁니다. 원 구간 주파수 간격은 표본 주파수를 실제 표본 수로 나눈 값입니다. 최대 성분으로 신호의 원인이나 고유주파수를 단정하지 마세요.|The spectrum subtracts the window mean and applies Hann weighting, padding to the next power of two. Native bin spacing uses the original sample count. The peak alone cannot identify a cause or resonance.",
+      "문턱 탐색에서 우선 기준을 바꿔 보세요. 악화된 후보 제외를 켜면 A보다 완전 일치가 적거나 누락·오경보·보류·초과·포화가 늘어난 후보를 숨깁니다. 이 조건에 맞는 후보가 없을 수도 있습니다.|Choose a priority in Threshold scan. Exclude regressions hides candidates with fewer exact records or more misses, extras, holds, late decisions or clipping than A. The list may be empty.",
+      "별도 기록 검증에서 다른 실험의 프로젝트를 불러오세요. 판독 조건은 동일하게 적용합니다. 중복은 ID와 시각을 빼고 값의 배열만으로 비교합니다. 재시험 ZIP에는 양쪽 데이터가 들어갑니다. 일반 프로젝트에는 현재 검토만 저장됩니다.|Retest on another project with the same reader settings. Duplicate checks compare value arrays, ignoring identifiers and timestamps. The retest ZIP contains both inputs. A normal project stores only the current study.",
     ],
     [
       "저장·복구·공유|Save, restore and share",

@@ -153,6 +153,7 @@
   }
   function render(view = null, keep = false) {
     const { c, s } = U;
+    $("toast").hidden = true;
     U.translate();
     warning();
     $("title").value = c.title;
@@ -211,6 +212,9 @@
     U.dirty = false;
     U.changed = !opts.fresh;
     U.runTime = performance.now() - start;
+    U.retest = null;
+    U.priority = "loss";
+    U.guard = false;
     U.scanned = null;
     U.grid = null;
     U.lastScan = null;
@@ -289,6 +293,7 @@
       }
     });
     U.fileKeys();
+    bind("measure", () => U.measurement());
     U.reportKeys();
     compute(U.c, { fresh: true }).catch(error);
   }

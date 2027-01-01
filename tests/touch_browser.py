@@ -1,0 +1,492 @@
+"""Offline acceptance tests for a built IL TOUCH file. Drivers are developer tools only."""
+
+import argparse, hashlib, io, json, sys, time, zipfile, csv
+from pathlib import Path
+import pymupdf
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+HAMMER = ROOT / "tests/data/touch/hammer-force.csv"
+
+
+def verify_bundle(path):
+    with zipfile.ZipFile(path) as z:
+        assert z.testzip() is None
+        names = set()
+        for line in z.read("SHA256SUMS.txt").decode().splitlines():
+            h, k = line.split("  ")
+            names.add(k)
+            assert hashlib.sha256(z.read(k)).hexdigest() == h, k
+        assert set(z.namelist()) == names | {"SHA256SUMS.txt"}
+        return {k: z.read(k) for k in names}
+
+
+def test(browser, app, out, full):
+    out.mkdir(parents=True, exist_ok=True)
+    errors = []
+    network = []
+    passed = []
+    times = {}
+
+    def fresh(viewport=1440):
+        p = browser.new_page(
+            offline=True,
+            viewport={"width": viewport, "height": 970},
+            accept_downloads=True,
+        )
+        p.set_default_timeout(10000)
+        p.on("pageerror", lambda e: errors.append(e.stack))
+        p.on(
+            "request",
+            lambda req: (
+                network.append(req.url)
+                if req.url.startswith(("http:", "https:"))
+                else None
+            ),
+        )
+        p.on(
+            "console",
+            lambda msg: errors.append(msg.text) if msg.type == "error" else None,
+        )
+        p.on("dialog", lambda box: box.accept())
+        p.goto(app.as_uri())
+        p.wait_for_selector("#record option", state="attached")
+        return p
+
+    p = fresh()
+    el = lambda selector: p.locator("#" + selector)
+    click = lambda selector: el(selector).click()
+    val = lambda expr: p.evaluate("()=>(" + expr + ")")
+    fill = lambda k, v: el(k).fill(str(v))
+    tab = lambda k: p.locator(f'[data-tab="{k}"]').click()
+
+    def wait(expr, timeout=13):
+        t = time.monotonic()
+        while not val(expr):
+            if time.monotonic() - t > timeout:
+                raise AssertionError(
+                    [
+                        expr,
+                        errors,
+                        el("banner").text_content(),
+                        el("dError").text_content(),
+                    ]
+                )
+            p.wait_for_timeout(35)
+
+    def download(action, name):
+        with p.expect_download() as got:
+            action()
+        item = got.value
+        assert not item.failure()
+        target = out / name
+        item.save_as(target)
+        assert target.stat().st_size > 0
+        return target
+
+    def print_test(name, expected=2):
+        click("pdf")
+        p.wait_for_selector("#doPrint")
+        digest = val(
+            'document.querySelector("#previewReport .digest").textContent.split("　").pop()'
+        )
+        assert len(digest) == 64
+        click("close")
+        f = out / (name + ".pdf")
+        p.pdf(
+            path=f,
+            prefer_css_page_size=True,
+            print_background=False,
+            display_header_footer=False,
+        )
+        with pymupdf.open(f) as pdf:
+            assert len(pdf) == expected, (name, len(pdf))
+            assert all(digest in page.get_text().replace("\n", "") for page in pdf)
+            assert pdf[0].get_images()
+            assert "µs" in pdf[0].get_text() and "ΜS" not in pdf[0].get_text()
+            for page in pdf:
+                for block in page.get_text("blocks"):
+                    assert (
+                        block[0] >= 0
+                        and block[2] <= page.rect.width + 1
+                        and block[3] <= page.rect.height + 1
+                    ), (name, block[:4])
+            if name == "impact-ko":
+                pdf[0].get_pixmap(matrix=pymupdf.Matrix(1.32, 1.32)).save(
+                    out / "page-1.png"
+                )
+
+    def back():
+        p.evaluate("window.scrollTo(0,0)")
+        p.wait_for_timeout(100)
+
+    def shot(name):
+        p.screenshot(path=out / (name + ".png"), animations="disabled")
+
+    def ok(name):
+        assert not errors, errors
+        assert not network, network
+        passed.append(name)
+        print("PASS", name, flush=True)
+
+    def project(data):
+        el("project").set_input_files(
+            {"name": "review.json", "mimeType": "application/json", "buffer": data}
+        )
+
+    def file(key, raw):
+        el(key).set_input_files(
+            {"name": key + ".csv", "mimeType": "text/csv", "buffer": raw}
+        )
+
+    def pack():
+        click("csv")
+        z = download(lambda: click("bundle"), "dossier.zip")
+        click("done")
+        entries = verify_bundle(z)
+        assert set(entries) >= {
+            "project.json",
+            "costs.csv",
+            "decisions.csv",
+            "signal.csv",
+            "measurement.csv",
+        }
+        for k in [n for n in entries if n.endswith(".csv")]:
+            reader = csv.reader(io.StringIO(entries[k].decode("utf-8-sig")))
+            keys = next(reader)
+            assert all(len(r) == len(keys) for r in reader), k
+        return entries
+
+    try:
+        assert val("TouchUI.s.a.exact===16&&TouchUI.s.b.exact===18")
+        assert val(
+            'document.querySelectorAll("script[src],link[rel=stylesheet]").length===0'
+        )
+        assert el("preset").input_value() == ""
+        times["initial_ms"] = val("TouchUI.runTime")
+        back()
+        shot("desktop")
+        click("self")
+        assert p.locator("#dBody .ok").count() == 7
+        click("done")
+        click("help")
+        assert p.locator(".guide .chapter").count() >= 8
+        click("done")
+        print_test("impact-ko")
+        click("lang")
+        print_test("impact-en")
+        back()
+        shot("desktop-en")
+        click("lang")
+        ok("offline boot, self-check, two languages, A4 text, hash and chart")
+        click("details")
+        assert "212.25" in el("dBody").text_content()
+        p.locator('tr[data-go="184"]').first.click()
+        wait("TouchUI.view.cursor===184")
+        click("expand")
+        assert "expanded" in el("app").get_attribute("class")
+        p.keyboard.press("Escape")
+        wait('!document.querySelector("#app").classList.contains("expanded")')
+        el("chart").focus()
+        p.keyboard.press("ArrowRight")
+        wait("TouchUI.view.cursor===185")
+        click("truth")
+        assert not val("TouchUI.showTruth")
+        click("play")
+        p.wait_for_timeout(160)
+        click("play")
+        assert val("TouchUI.view.cursor>185")
+        click("truth")
+        click("fit")
+        click("measure")
+        assert el("freq").is_visible()
+        fill("mStart", 52)
+        fill("mEnd", 80)
+        click("mGo")
+        assert "29" in el("meterBody").text_content()
+        w = download(lambda: click("mCSV"), "window.csv")
+        assert b"peakAt" in w.read_bytes()
+        d = download(lambda: click("mFFT"), "fft.csv")
+        assert len(d.read_text().splitlines()) == 18
+        click("mNote")
+        wait("TouchUI.c.notes.length>0")
+        tab("note")
+        assert "FFT" in el("notes").input_value()
+        fill("notes", "")
+        tab("all")
+        el("record").select_option("6")
+        click("measure")
+        assert "0 nm" in el("meterBody").text_content()
+        click("done")
+        tab("all")
+        el("filter").select_option("false")
+        fill("search", "twinE")
+        assert p.locator("[data-row]").count() == 4
+        click("worst")
+        assert val('TouchUI.focus.id==="twinE-1"')
+        click("plus")
+        click("truth")
+        ok("case inspection, playback, measurement CSV, FFT, counterexample, filters")
+        view = val("TouchUI.view")
+        counts = val("[TouchUI.s.a.exact,TouchUI.s.b.exact]")
+        entries = pack()
+        assert len(entries["record-metrics.csv"].decode().strip().splitlines()) == 65
+        js = download(lambda: click("save"), "impact.json").read_bytes()
+        assert js == entries["project.json"]
+        p.close()
+        p = fresh()
+        project(js)
+        wait('TouchUI.focus.id==="twinE-1"')
+        assert not val("TouchUI.showTruth")
+        for key, v in view.items():
+            assert val("TouchUI.view")[key] == v, key
+        bad = js.replace(b'"seed":7', b'"seed":8')
+        project(bad)
+        wait('!document.getElementById("banner").hidden')
+        assert val("TouchUI.c.source.seed===7")
+        click("hideBanner")
+        click("truth")
+        click("csv")
+        image = download(lambda: click("chartPNG"), "graph.png")
+        assert image.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+        click("done")
+        ok("ZIP integrity, new window recomputation, damaged JSON rejection, chart PNG")
+        fill("source-gap", "12")
+        assert (
+            el("save").is_disabled()
+            and el("pdf").is_disabled()
+            and el("csv").is_disabled()
+        )
+        click("run")
+        assert val("TouchUI.c.source.gap===150")
+        click("undo")
+        assert el("source-gap").input_value() == "150"
+        fill("source-gap", "125")
+        click("run")
+        wait("TouchUI.c.source.gap===125")
+        click("editReaders")
+        click("copyA")
+        click("confirmEdit")
+        wait('TouchUI.c.b.method==="edge"')
+        assert val("TouchUI.s.a.energy===TouchUI.s.b.energy")
+        p.locator("#sensorGroup summary").click()
+        el("separate").check()
+        fill("sensorB-leak", 0)
+        click("run")
+        wait("TouchUI.c.changeSensor")
+        assert val("TouchUI.s.a.energy!==TouchUI.s.b.energy")
+        tab("retest")
+        assert not el("compareProject").count()
+        click("reset")
+        wait("TouchUI.c.source.gap===150&&!TouchUI.c.changeSensor")
+        tab("cost")
+        click("costEdit")
+        fill("cost-wakeTime", "10000")
+        click("confirmEdit")
+        wait("TouchUI.s.a.late>0")
+        assert val("TouchUI.s.a.stats.peakQueue>1")
+        click("reset")
+        wait("!TouchUI.s.a.late")
+        ok("dirty guard, invalid input, independent sensor controls, CPU wake queue")
+
+        tab("scan")
+        click("explore")
+        p.wait_for_selector("#priority")
+        assert p.locator("[data-adopt]").count() == 33
+        el("priority").select_option("mean")
+        assert el("guard").is_checked()
+        p.locator("#bench").scroll_into_view_if_needed()
+        shot("scan")
+        first = p.locator("[data-adopt]").first
+        first.click()
+        wait('TouchUI.tab==="all"')
+        assert val(
+            "TouchUI.s.b.fp<=TouchUI.s.a.fp&&TouchUI.s.b.miss<=TouchUI.s.a.miss&&TouchUI.s.b.held<=TouchUI.s.a.held"
+        )
+        tab("matrix")
+        click("runMap")
+        p.wait_for_selector("[data-cell]")
+        assert p.locator("[data-cell]").count() == 45
+        p.locator("#bench").scroll_into_view_if_needed()
+        shot("map")
+        p.locator('[data-cell="1"]').click()
+        click("applyCell")
+        wait("TouchUI.c.source.gap===120")
+        click("reset")
+        wait("TouchUI.c.source.gap===150")
+        tab("retest")
+        fill("altSeed", 7)
+        click("otherSeed")
+        wait("TouchUI.retest!==null")
+        assert val("TouchUI.retest.dups.overlap.every(x=>x)")
+        fill("altSeed", 162)
+        click("otherSeed")
+        wait("TouchUI.retest.c.source.seed===162")
+        assert val("TouchUI.retest.dups.overlap.every(x=>!x)")
+        p.locator("#bench").scroll_into_view_if_needed()
+        shot("retest")
+        other = verify_bundle(download(lambda: click("testBundle"), "retest.zip"))
+        assert (
+            json.loads(other["retest.json"])["payload"]["config"]["source"]["seed"]
+            == 162
+        )
+        el("challenge").set_input_files(
+            {"name": "current.json", "mimeType": "application/json", "buffer": js}
+        )
+        wait("TouchUI.retest.c.source.seed===7")
+        assert val("TouchUI.retest.dups.overlap.filter(Boolean).length===32")
+        ok(
+            "guarded threshold scan, 45 conditions, separate retest, duplicate detection"
+        )
+        click("import")
+        file("signal", entries["signal.csv"])
+        click("parse")
+        wait("!!TouchUI.c.data")
+        assert val("TouchUI.s.b.rate===null")
+        click("metadata")
+        file("ref", entries["events-reference.csv"])
+        click("setMeta")
+        wait("!!TouchUI.c.data.traces[0].labels")
+        assert val("TouchUI.focus.b.result.status==='limited'")
+        click("metadata")
+        fill("band", 180000)
+        fill("clip", 3)
+        fill("uncertainty", 0)
+        click("setMeta")
+        wait("TouchUI.s.b.count===32")
+        assert val("[TouchUI.s.a.exact,TouchUI.s.b.exact]") == counts
+        assert val("TouchUI.s.b.saturation===4")
+        bad = entries["signal.csv"].replace(b"pair-1,2,", b"pair-1,1,", 1)
+        click("import")
+        file("signal", bad)
+        click("parse")
+        wait('!document.querySelector("#dError").hidden')
+        assert val("TouchUI.s.b.exact===18")
+        click("close")
+        click("import")
+        el("signal").set_input_files(HAMMER)
+        fill("initial", 10)
+        click("parse")
+        wait('TouchUI.c.data.traces[0].unit==="N"')
+        assert val("TouchUI.s.a.rate===null")
+        click("measure")
+        text = el("meterBody").text_content()
+        assert "365.529086" in text and "0.233055" in text
+        shot("force-window")
+        click("done")
+        back()
+        shot("force")
+        print_test("force")
+        click("import")
+        file(
+            "signal",
+            b"time;disp\n"
+            + b"\n".join(
+                f"{i/1000};{0.001 if i>14 else 0}".encode() for i in range(40)
+            ),
+        )
+        p.wait_for_selector("#tcol")
+        el("mult").select_option("1000")
+        fill("scale", 1000)
+        click("parse")
+        wait("TouchUI.c.data.traces[0].channel==='mapped'")
+        assert val("TouchUI.focus.ta.dt===1&&TouchUI.focus.ta.values[39]===1")
+        ok("blind, incomplete, labelled, damaged, force and mapped sensor CSV")
+        p.locator('[data-mode="slip"]').click()
+        wait('TouchUI.c.mode==="slip"')
+        assert val("TouchUI.s.b.exact===16")
+        tab("note")
+        click("grip")
+        file(
+            "items",
+            b"id,mass_kg,mu,area_mm2,limit_kPa,acc_m_s2\nbox-7,0.3,0.4,100,50,1\n",
+        )
+        p.wait_for_selector("#item")
+        click("link")
+        assert val("TouchUI.c.grip.id==='box-7'")
+        fill("title", '<svg onload="window.injection=1">')
+        fill("notes", "<b id='danger'>TEST</b>\n한글 OK")
+        print_test("review-notes", 3)
+        assert not val("!!window.injection||!!document.querySelector('#danger')")
+        click("lang")
+        tab("all")
+        back()
+        shot("slip")
+        ok("slip, GRIP context, memo appendix and literal user input")
+        click("reset")
+        wait("!TouchUI.c.title")
+        for w in [320, 390, 768, 1024, 1100, 1280, 1920]:
+            p.set_viewport_size({"width": w, "height": 890})
+            for i in range(2):
+                click("lang")
+                back()
+                assert val("document.documentElement.scrollWidth<=innerWidth+1"), w
+                assert val("document.querySelector('#chart').clientWidth>250"), w
+                if w == 390:
+                    shot("mobile-" + val("TouchUI.lang"))
+            if w == 390:
+                click("import")
+                assert val(
+                    "document.querySelector('#dialog').getBoundingClientRect().width<=innerWidth"
+                )
+                click("close")
+        ok("seven viewport sizes 320–1920 in both languages")
+        if full:
+            p.set_viewport_size({"width": 1440, "height": 960})
+            p.locator('[data-mode="impact"]').click()
+            wait("TouchUI.c.mode==='impact'")
+            click("import")
+            data = "record_id,t_us,channel,value,unit\n" + "".join(
+                f"x{i//250},{i%250},x,{int(i%250==120)},nm\n" for i in range(500000)
+            )
+            file("signal", data.encode())
+            start = time.monotonic()
+            click("parse")
+            wait("TouchUI.s.list.length===2000", 40)
+            times["max_csv_ms"] = round((time.monotonic() - start) * 1000)
+            assert val("TouchUI.s.b.stats.samples===500000")
+            tab("scan")
+            fill("steps", 31)
+            click("explore")
+            el("stop").wait_for(state="visible")
+            click("stop")
+            wait("!document.querySelector('#dialog').open")
+            assert val("TouchUI.s.list.length===2000&&!TouchUI.scanned")
+            copy = download(lambda: click("save"), "bulk.json")
+            p.close()
+            p = fresh()
+            project(copy.read_bytes())
+            wait("TouchUI.s.list.length===2000", 35)
+            assert val("TouchUI.s.a.alarms===2000")
+            ok("500,000 samples in 2,000 records, computation abort, bulk restoration")
+    finally:
+        if errors:
+            print("BROWSER ERRORS", errors)
+        if not p.is_closed():
+            p.close()
+    return {
+        "browser": browser.version,
+        "groups": passed,
+        "errors": errors,
+        "network_requests": network,
+        "illustrative_host_times": times,
+    }
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("app", type=Path)
+    ap.add_argument("output", type=Path)
+    ap.add_argument("--channel", choices=["chrome", "msedge"], default="chrome")
+    ap.add_argument("--full", action="store_true")
+    args = ap.parse_args()
+    with sync_playwright() as playwright:
+        b = playwright.chromium.launch(channel=args.channel, headless=True)
+        try:
+            result = test(b, args.app.resolve(), args.output, args.full)
+        finally:
+            b.close()
+    (args.output / "results.json").write_text(
+        json.dumps(result, indent=2) + "\n", encoding="utf8"
+    )
+    print(result["illustrative_host_times"])
