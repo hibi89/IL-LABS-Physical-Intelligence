@@ -9,7 +9,15 @@ PATTERNS = (120, 150, 180, 240, 500, 1000, 5000, 10000, "jitter", "burst")
 
 
 def generate(
-    seed, pattern, case, single, n=None, hold=30, frontend=None, details=False
+    seed,
+    pattern,
+    case,
+    single,
+    n=None,
+    hold=30,
+    frontend=None,
+    details=False,
+    physical=None,
 ):
     n = n or (32 if single else 128)
     rng = np.random.default_rng(seed)
@@ -45,10 +53,10 @@ def generate(
     )
     echo = v.copy()
     echo[8:] += 0.5 * v[:-8]
-    raw[a:b] = np.rint(
-        4096
-        * (echo[a:b] / (1 + 0.18 * abs(echo[a:b])) + noise_rng.normal(0, 0.003, b - a))
-    )
+    middle_noise = noise_rng.normal(0, 0.003, b - a)
+    raw[a:b] = np.rint(4096 * (echo[a:b] / (1 + 0.18 * abs(echo[a:b])) + middle_noise))
+    if physical is not None:
+        raw = physical(seed, v, a, b, middle_noise)
     bg, noise = ft.signal(seed, case, count)
     if frontend is not None:
         func, *options = frontend
