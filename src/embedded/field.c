@@ -1,7 +1,10 @@
 /* PD101. Reuse PD99 arithmetic with the host export attribute removed. */
 #define __declspec(x)
 #include "rescue.c"
-#ifdef PI_SAFE
+#ifdef PI_FINAL
+#define FIRST .25f
+#define SECOND .20f
+#elif defined(PI_SAFE)
 #define FIRST .50f
 #define SECOND .20f
 #else

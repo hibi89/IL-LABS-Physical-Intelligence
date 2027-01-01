@@ -23,18 +23,19 @@ def run(path, paired=False, safe=False):
     reader = Reader(path)
     source = json.loads(Path("reports/pd101-v1/capture.json").read_text())
     if safe:
-        reader = Reader(path, True)
+        reader = Reader(path, safe)
         counts = reader.profile(
             np.vstack(
                 [generate(i, 240, "drift", False)[3] for i in range(10901, 10906)]
             )
         )
-        reader = Reader(path, True)
+        reader = Reader(path, safe)
         source = dict(arm=reader.meta, counts=counts)
     assert reader.meta == source["arm"]
     steps = np.array([max(v) for v in source["counts"]])
     results = {}
-    for start in ((11601, 11701) if paired else (11401, 11501)):
+    starts = (11601, 11701) if paired else (11401, 11501)
+    for start in ((11801, 11901) if paired == 2 else starts):
         panel = {}
         for pattern in PATTERNS:
             raw = collect(reader, start, pattern, 30)
@@ -44,7 +45,7 @@ def run(path, paired=False, safe=False):
                 for w, k in [
                     (0, 1),
                     (0, 0),
-                    (550, 4),
+                    (520 if paired == 2 else 550, 4),
                     (600, 2),
                     (600, 6),
                     (700, 4),
@@ -54,7 +55,7 @@ def run(path, paired=False, safe=False):
                     grid[f"{profile}/{w}/{k}"] = evaluate(
                         rows, PROFILES[profile], policy, steps, 24.2
                     )
-                    if w == 550:
+                    if w in (520, 550):
                         grid[profile + "/long"] = evaluate(
                             rows, PROFILES[profile], policy, steps[[1, 1]], 24.2
                         )
@@ -79,9 +80,13 @@ if __name__ == "__main__":
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
     p.add_argument("--base", type=Path)
+    p.add_argument("--final", action="store_true")
     a = p.parse_args()
+    mode = 2 if a.final else 1
+    if a.final and not a.base:
+        p.error("--final needs --base")
     r = (
-        dict(base=run(a.base, True), safe=run(a.elf, True, True))
+        dict(base=run(a.base, mode), safe=run(a.elf, mode, mode))
         if a.base
         else run(a.elf)
     )

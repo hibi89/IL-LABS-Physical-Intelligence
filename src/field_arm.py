@@ -37,7 +37,7 @@ class Reader:
         s, l = [scores(x / 4096.0, w.astype(float)) for w in self.weights]
         b, g = confidence(s)
         return np.where(
-            (g < (0.50 if self.safe else 0.25)) | (s.max(axis=1) < 0.4225),
+            (g < (0.50 if self.safe == True else 0.25)) | (s.max(axis=1) < 0.4225),
             8 + cpu(l, 0.20 if self.safe else 0.10),
             b,
         )
