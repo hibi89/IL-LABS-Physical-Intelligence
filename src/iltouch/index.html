@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>IL TOUCH · 1.0</title>
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="paper.css" />
+  </head>
+  <body>
+    <noscript
+      >IL TOUCH requires JavaScript. Chrome / Edge에서 열어 주세요.</noscript
+    >
+    <div id="app">
+      <header class="nav">
+        <div class="navInner">
+          <div class="brand">
+            <svg viewBox="0 0 38 38" width="35" height="35" aria-hidden="true">
+              <path
+                d="M14 4H5v9m19-9h9v9M5 25v9h9m10 0h9v-9"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3.4"
+              />
+              <path
+                d="M1 19h8l4-6 5 14 5-18 3 10h11"
+                stroke="#ff742e"
+                fill="none"
+                stroke-width="3.2"
+                stroke-linejoin="round"
+              /></svg
+            >IL TOUCH
+          </div>
+          <div class="brandSub">1.0 <b>/</b> SIGNAL REVIEW</div>
+          <nav>
+            <button id="open" data-i="folder" data-t="열기|Open"></button>
+            <button id="save" data-i="save" data-t="저장|Save"></button>
+            <button id="lang" data-i="globe">English</button>
+            <button
+              id="help"
+              data-i="help"
+              data-t="이용자 설명서|Guide"
+            ></button>
+            <button
+              id="csv"
+              data-i="down"
+              class="border"
+              data-t="내보내기|Export"
+            ></button>
+            <button
+              id="pdf"
+              class="black"
+              data-i="page"
+              data-t="보고서 PDF|Report PDF"
+            ></button>
+          </nav>
+        </div>
+      </header>
+      <main>
+        <div class="titleRow">
+          <div>
+            <div class="eyebrow">TACTILE ANALYSIS</div>
+            <h1 id="headline"></h1>
+          </div>
+          <input
+            id="title"
+            maxlength="88"
+            autocomplete="off"
+            data-ph="검토명 입력|Study title"
+          />
+          <div class="space"></div>
+          <div id="origin"></div>
+          <button
+            id="import"
+            class="black"
+            data-i="upload"
+            data-t="센서 CSV 불러오기|Import sensor CSV"
+          ></button>
+        </div>
+        <div id="banner" role="alert" hidden></div>
+        <div class="lab">
+          <aside class="panel control">
+            <div class="line">
+              <h2 data-t="시험 조건|Test conditions"></h2>
+              <button
+                class="icon"
+                id="reset"
+                data-i="reset"
+                data-tip="초기화|Reset"
+              ></button>
+            </div>
+            <div id="sourceControls"></div>
+            <form id="settings" novalidate>
+              <div id="params"></div>
+              <div id="checkline" aria-live="polite"></div>
+              <button
+                type="submit"
+                id="run"
+                class="orange wide"
+                data-t="다시 분석|Analyze"
+                data-after="arrow"
+              ></button>
+            </form>
+          </aside>
+          <div class="stack">
+            <section class="scope">
+              <div class="scopeHead">
+                <div class="line">
+                  <h2>
+                    <i></i><span data-t="신호 비교|Signal comparison"></span>
+                  </h2>
+                  <div class="line compact">
+                    <button
+                      id="truth"
+                      data-i="eye"
+                      data-t="정답 표시|Reference"
+                    ></button
+                    ><button
+                      class="icon"
+                      id="expand"
+                      data-i="expand"
+                      data-tip="크게 보기|Expand"
+                    ></button>
+                  </div>
+                </div>
+                <div class="caseRow">
+                  <button
+                    class="icon"
+                    id="prev"
+                    data-i="left"
+                    data-tip="이전 기록|Previous record"
+                  ></button>
+                  <select id="record" aria-label="기록 선택 / Record"></select>
+                  <button
+                    class="icon"
+                    id="next"
+                    data-i="right"
+                    data-tip="다음 기록|Next record"
+                  ></button>
+                  <span id="timeSpec"></span>
+                </div>
+              </div>
+              <div class="screen">
+                <canvas
+                  id="chart"
+                  tabindex="0"
+                  role="img"
+                  aria-label="신호와 판독 점수 / Signal and reader scores"
+                ></canvas>
+              </div>
+              <div id="reading"></div>
+              <div class="transport">
+                <button
+                  class="icon"
+                  id="play"
+                  data-tip="재생 또는 일시정지|Play or pause"
+                ></button>
+                <input
+                  type="range"
+                  id="position"
+                  min="0"
+                  max="10000"
+                  value="0"
+                  aria-label="시각 / Time"
+                />
+                <button
+                  id="zoomTarget"
+                  data-t="두 번째 신호|Next pulse"
+                ></button>
+                <button
+                  class="icon"
+                  id="minus"
+                  data-i="minus"
+                  data-tip="축소|Zoom out"
+                ></button
+                ><button
+                  class="icon"
+                  id="plus"
+                  data-i="plus"
+                  data-tip="확대|Zoom in"
+                ></button>
+                <button
+                  class="icon"
+                  id="fit"
+                  data-i="fit"
+                  data-tip="전체 시간|Fit time"
+                ></button>
+              </div>
+            </section>
+            <div class="belowScope">
+              <div id="legend"></div>
+              <span id="rangeText"></span>
+            </div>
+            <section class="panel" id="explain"></section>
+          </div>
+          <aside class="panel insight">
+            <div class="line">
+              <h2 data-t="판독 비교|Reader comparison"></h2>
+              <button
+                id="editReaders"
+                data-i="sliders"
+                data-t="설정|Edit"
+              ></button>
+            </div>
+            <div id="comparison"></div>
+            <button
+              id="details"
+              data-after="right"
+              class="wide border"
+              data-t="이 기록의 판정 근거|Inspect events"
+            ></button>
+          </aside>
+        </div>
+        <section class="panel bench" id="bench">
+          <div class="tabs" role="navigation">
+            <button data-tab="all" data-t="전체 기록|All records"></button>
+            <button data-tab="scan" data-t="문턱 탐색|Threshold scan"></button>
+            <button
+              data-tab="matrix"
+              data-t="충격 간격 비교|Impact map"
+            ></button>
+            <button data-tab="cost" data-t="비용 분석|Cost model"></button>
+            <button data-tab="note" data-t="검토 메모|Review notes"></button>
+          </div>
+          <div id="workspace"></div>
+        </section>
+        <footer>
+          <strong>IL LABS　/　PHYSICAL INTELLIGENCE</strong
+          ><span id="stamp"></span
+          ><button
+            id="self"
+            data-i="check"
+            data-t="엔진 자가검사|Self-check"
+          ></button>
+        </footer>
+      </main>
+      <input type="file" id="project" accept=".json" hidden />
+      <dialog id="dialog">
+        <div class="line dialogTop">
+          <h2 id="dTitle"></h2>
+          <button
+            id="close"
+            class="icon"
+            data-i="close"
+            data-tip="닫기|Close"
+          ></button>
+        </div>
+        <div id="dBody"></div>
+        <div id="dError" role="alert" hidden></div>
+        <div id="dActions"></div>
+      </dialog>
+      <div id="toast" role="status" hidden></div>
+    </div>
+    <div id="printRoot"></div>
+    <script src="settings.js"></script>
+    <script src="physics.js"></script>
+    <script src="reader.js"></script>
+    <script src="io.js"></script>
+    <script src="study.js"></script>
+    <script src="analysis.js"></script>
+    <script src="archive.js"></script>
+    <script src="ui.js"></script>
+    <script src="chart.js"></script>
+    <script src="controls.js"></script>
+    <script src="panels.js"></script>
+    <script src="bench.js"></script>
+    <script src="files.js"></script>
+    <script src="report.js"></script>
+    <script src="guide.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

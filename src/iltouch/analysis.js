@@ -336,4 +336,4 @@
     sweepCSV,
     matrixCSV,
   });
-})(globalThis.Touch);
+})(globalThis.ILTouch);

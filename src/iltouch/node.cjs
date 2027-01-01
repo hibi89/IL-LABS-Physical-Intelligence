@@ -1,3 +1,11 @@
-for (const name of ["settings", "physics", "reader", "io", "study", "analysis"])
+for (const name of [
+  "settings",
+  "physics",
+  "reader",
+  "io",
+  "study",
+  "analysis",
+  "archive",
+])
   require("./" + name + ".js");
-module.exports = globalThis.Touch;
+module.exports = globalThis.ILTouch;

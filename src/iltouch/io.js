@@ -185,6 +185,14 @@
       }
     }
     const mode = unit === "nm" ? "impact" : "slip";
+    attachLabels(records, mode, labels);
+    let data = { name, traces: [...records.values()] };
+
+    validateData(data, mode);
+    return { mode, data };
+  }
+  function attachLabels(records, mode, labels) {
+    for (let r of records.values()) r.labels = null;
     if (labels) {
       const ids = new Set();
       readTable(labels, EVENTS, ([id, event_id, onset, kind], no) => {
@@ -211,10 +219,7 @@
         r.labels.push({ id: event_id, kind, at });
       });
     }
-    let data = { name, traces: [...records.values()] };
-    for (let r of data.traces) r.labels?.sort((a, b) => a.at - b.at);
-    validateData(data, mode);
-    return { mode, data };
+    for (let r of records.values()) r.labels?.sort((a, b) => a.at - b.at);
   }
   const end = (r) => r.start + (r.values.length - 1) * r.dt;
   const validKind = (mode, kind) =>
@@ -413,6 +418,7 @@
     checkGrip,
     validateData,
     toData,
+    attachLabels,
     csv,
     labelsCSV,
     tracesCSV,
@@ -420,4 +426,4 @@
     save,
     restore,
   });
-})(globalThis.Touch);
+})(globalThis.ILTouch);

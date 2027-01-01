@@ -220,4 +220,4 @@
     clone,
     gate,
   });
-})((globalThis.Touch ??= {}));
+})((globalThis.ILTouch ??= {}));

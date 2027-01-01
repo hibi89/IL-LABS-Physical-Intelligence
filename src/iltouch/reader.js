@@ -114,7 +114,8 @@
         waiting.escalate ? "stage2" : "hold",
         waiting.escalate ? "hold" : null,
       );
-    else if (high > 0) finish(n - 1, n - high, threshold, "hold", null);
+    else if (high > 0)
+      finish(n - 1, n - high, buf[(n - 1) % size], "hold", null);
     if (hits.length > 25000) T.fail("flood", hits.length);
     // Independent records begin asleep. Calls coalesce only while the CPU is busy.
     let busy = -Infinity,
@@ -125,7 +126,9 @@
       peakLag = 0;
     for (const h of hits) {
       const isSecond = !!h.second;
-      const release = isSecond ? h.ready - 5 * dt : h.ready;
+      const release = isSecond
+        ? Math.min(h.ready, h.at + (g.debounce + 2) * dt)
+        : h.ready;
       let awake = release > busy;
       if (awake) wakes++;
       const begin = Math.max(release, busy) + (awake ? cost.wakeTime : 0);
@@ -135,7 +138,8 @@
       const end = isSecond
         ? Math.max(end1, h.ready) + extra / cost.clock
         : end1;
-      activeUs += end - begin;
+      // Charge any idle period waiting for the last samples at the idle rate.
+      activeUs += (stage1 + extra) / cost.clock;
       busy = end;
       cycles += stage1 + extra;
       stage2 += +isSecond;
@@ -189,4 +193,4 @@
     return { parts, total, power: total / scale };
   }
   Object.assign(T, { read, budget });
-})(globalThis.Touch);
+})(globalThis.ILTouch);

@@ -239,4 +239,4 @@
     study,
     focus,
   });
-})(globalThis.Touch);
+})(globalThis.ILTouch);

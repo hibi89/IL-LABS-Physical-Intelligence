@@ -359,4 +359,4 @@
     kinds,
     slipKinds,
   });
-})(globalThis.Touch);
+})(globalThis.ILTouch);
