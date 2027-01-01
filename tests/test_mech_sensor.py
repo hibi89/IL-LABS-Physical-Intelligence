@@ -42,3 +42,17 @@ class Mechanics(unittest.TestCase):
         self.assertIsNone(result["max"])
         self.assertEqual(result["ok"], 0)
         self.assertGreater(result["front"], 0)
+
+    def test_equilibrium(self):
+        from src.mech_thermal import factors, thermal
+
+        for key in ("common-free", "wave-coupled"):
+            q = tuple(selected()[key]["q"])
+            A, L, R = factors(q)
+            P = L @ L.T
+            np.testing.assert_allclose(A @ P @ A.T + R @ R.T, P, atol=1e-12)
+            probe = np.array([1, -q[-1], 0, 0])
+            expected = probe @ P @ probe
+            self.assertAlmostEqual(
+                thermal(q, 123, 50000).var() / expected, 1.0, delta=0.04
+            )
