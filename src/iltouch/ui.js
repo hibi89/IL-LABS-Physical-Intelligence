@@ -182,7 +182,7 @@
     orphan:
       "연결할 관측 CSV가 없는 정답 파일입니다.|Reference file has no matching signal CSV.",
     batchCap:
-      "묶음의 전체 표본 수를 줄이세요. 한도|Reduce total samples. Limit",
+      "표시된 파일부터 다음 묶음으로 분리하세요. 한도|Split the batch before this file. Limit",
     shared:
       "A/B에 같은 관측을 쓰는 검토만 가능합니다.|Use shared observations for A and B in each study.",
     window:

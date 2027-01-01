@@ -38,7 +38,10 @@ function gridBounds(p, width = 1, offset = 0, testForce = null) {
   const den = u * k * q * (H - du) * (H - df) * w * c;
   // Compare without rounding to a command when the force has no uncertainty.
   if (testForce !== null) return {
-    press: +(500n * f * k > P * A),
+    press: +(500n * f * k * (H + df) > P * A * H),
+    continuous: f <= M && f * den * 100n >= num * c * S && 500n*f*k*(H+df) <= P*A*H,
+    onGrid: (f*100n) % (S*c) === 0n,
+    residual: (9.81 + p.acc) * (Number(num*c*S - f*den*100n) / Number(num*c*S)),
     slip: +(f * den * 100n < num * c * S),
   };
   const first = (num + den - 1n) / den;
@@ -132,7 +135,9 @@ function riskModel(p, engine) {
         ? exact?.press ?? +((500 * F * k0) / p.area > p.cap)
         : clamp((k1 - cut) / (k1 - k0));
     const slip = exact && !p.dm && !p.du ? exact.slip : integrate(F, slipLimit, k1);
-    const drop = Math.min(slip, integrate(F, dropLimit, k1));
+    const drop = exact && !p.dm && !p.du
+      ? +(slip && path(F * p.mu * p.gain / p.mass, undefined, exact) >= p.travel)
+      : Math.min(slip, integrate(F, dropLimit, k1));
     const fail =
       press === 1
         ? 1

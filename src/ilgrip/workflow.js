@@ -172,7 +172,7 @@ function review() {
       p.df === e.p.df;
     $("ev").textContent =
       (e.synthetic
-        ? T("[합성 예시] |[Synthetic example] ")
+        ? T("[합성 예시] 동봉값 일치 · |[Synthetic example] matches supplied values · ")
         : T("[사용자 자료 · 출처 미확인] |[User data · unverified] ")) +
       T("범위 추정 |Fit ") +
       e.fit +
@@ -183,16 +183,14 @@ function review() {
       T(" · 이탈 오분류 | · Detach errors ") +
       e.dropErrors +
       T(" · 이탈 놓침 | · Missed detach ") +
-      e.dropMiss +
-      "/" +
-      e.positives +
+      (e.positives ? e.dropMiss + "/" + e.positives : T("미검증|Untested")) +
+      T(" · 미끄럼 놓침 | · Missed slip ") + e.miss +
+      T(" · 설정 단위 밖 | · Off grid ") + e.offGrid +
       T(" · 관측 범위 밖 | · Outside fit ") +
       e.outside +
       T(" · 계산 구간 내 미끄럼 | · Slip inside window ") +
-      e.contrary +
-      "/" +
-      e.inside +
-      (e.contrary || e.dropMiss || e.outside
+      (e.inside ? e.contrary + "/" + e.inside : T("미검증 (0건)|Untested (0)")) +
+      (e.contrary || e.slipErrors || e.dropErrors || e.outside || e.offGrid
         ? T(" · 시험 기록과 불일치, 검토 필요| · Disagreement, review required")
         : T(" · 일치해도 장비 검증 필요| · Hardware verification required")) +
       "\nμ " +
@@ -278,9 +276,9 @@ on("use", () => {
 });
 on("export", () =>
   download(
-    "evaluation.csv",
+    "errortable.csv",
     [
-      "id,command_N,mass_kg,predicted_slip,predicted_detach,observed_slip,observed_detach,outside_fit,inside_window",
+      "id,command_N,mass_kg,predicted_slip,predicted_detach,observed_slip,observed_detach,outside_fit,inside_window,in_continuous_range,on_grid,miss_slip,miss_detach,origin",
       ...evaluation.results.map((x) =>
         [
           x.id,
@@ -291,7 +289,7 @@ on("export", () =>
           x.a,
           x.b,
           +x.outside,
-          +x.inWindow,
+          +x.inWindow, +x.continuous, +x.onGrid, +(x.a&&!x.slip), +(x.b&&!x.drop),evaluation.synthetic?"synthetic_match":"unverified",
         ].join(","),
       ),
     ].join("\r\n"),

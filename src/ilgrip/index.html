@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>IL GRIP · 1.0 R2</title>
+    <title>IL GRIP · 1.0 R3</title>
     <style>
       * {
         box-sizing: border-box;
@@ -878,6 +878,12 @@
         }
       }
       @media print {#goTools,#windowGauge,header strong svg,.eyebrow {display:none}}
+</style><style>
+#decision .plan{margin:14px 0;padding:14px;border-left:4px solid #097569;background:#f4f9f8;overflow:auto;overflow-wrap:anywhere}
+.plan .blocked{color:#9c3b08;font-weight:700}
+.plan td,.plan th{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.plan td:last-child{min-width:11em}
+@media print{.sheet .plan td:last-child,.sheet .plan th:last-child{width:38%;min-width:0}.sheet .plan td{padding:4px} .sheet h3{overflow-wrap:anywhere} #ev{font-size:9px}}
 </style></head>
   <body>
     <header>
@@ -886,7 +892,7 @@
         <path fill="#ff7428" d="m18 14 7 4v8l-7 4-7-4v-8z"/>
         <path d="m11 18 7 4 7-4m-7 4v8" stroke="#132b3d" fill="none"/>
       </svg>IL <i>GRIP</i></strong>
-      <span>1.0 R2 &nbsp; / &nbsp; DESIGN REVIEW</span>
+      <span>1.0 R3 &nbsp; / &nbsp; DESIGN REVIEW</span>
       <nav>
         <button id="load" data-t="프로젝트 열기|Open"></button
         ><button id="save" data-t="저장|Save"></button
@@ -937,6 +943,8 @@
           <button id="batchExport" data-t="전체 표 CSV|All rows CSV"></button>
         </div>
         <p id="summary"></p>
+          <button id="decisionPdf" class="go" data-t="설정 결정서 PDF|Decision PDF"></button>
+          <div id="decision"></div>
         <div class="row query">
           <input
             id="filter"
@@ -1144,6 +1152,7 @@
     <script src="app.js"></script>
     <script src="audit.js"></script>
     <script src="buyer.js"></script>
+    <script src="plan.js"></script>
     <script src="workflow.js"></script>
   </body>
 </html>

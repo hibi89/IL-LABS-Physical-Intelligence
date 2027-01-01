@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Kit,[Parameter(Mandatory=$true)][string]$StudyDir)
+﻿param([Parameter(Mandatory=$true)][string]$Kit,[Parameter(Mandatory=$true)][string]$StudyDir)
 $ErrorActionPreference="Stop"
 $root=(Resolve-Path -LiteralPath $Kit).Path
 $copy=Join-Path $root "IL-TOUCH.html"
@@ -8,7 +8,7 @@ $test=[IO.Path]::GetFullPath((Join-Path $base ("touch-test-내 실험 #1 "+[guid
 if(-not $test.StartsWith($base+'\',[StringComparison]::OrdinalIgnoreCase)){throw "Isolation failure"}
 New-Item -ItemType Directory -Path $test|Out-Null
 $app=Join-Path $test "IL-TOUCH.html"
-$menu=Join-Path $test "IL TOUCH 1.0.1.url"
+$menu=Join-Path $test "IL TOUCH 1.1.0.url"
 $sentinel=Join-Path $test "실험 결과.json"
 function Invoke-OfflineTouchFixture([int]$Expected) {
  $x=Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList "--test `"$test`"" -Wait -PassThru

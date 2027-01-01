@@ -116,7 +116,8 @@
       .split(/\r\n|\r|\n/);
     if (lines.length > 500001) T.fail("size");
     const head = T.cells(lines[0], 1),
-      names = head.slice(5),
+      first = head[5] === "trial_id" ? 6 : 5,
+      names = head.slice(first),
       d = names.length;
     if (
       !d ||
@@ -132,13 +133,16 @@
       return x;
     };
     names.forEach((x) => check(x, 1));
-    const groups = new Map(),
+    const trials = new Map(), groups = new Map(),
       records = new Map();
     for (let i = 1; i < lines.length; i++) {
       const no = i + 1,
         c = T.cells(lines[i], no);
       if (c.length !== head.length) T.fail("csv", no);
       const [id, group, role, label, ts] = c;
+      const trial = first === 6 ? c[5] : group;
+      check(trial, no);
+
       if (!["train", "test"].includes(role) && !/^fold([1-9]|10)$/.test(role))
         T.fail("split", no);
       let r = records.get(id);
@@ -152,7 +156,7 @@
         if (records.size >= 5000) T.fail("size", 5000);
         r = {
           id,
-          group,
+          group, trial,
           role,
           label,
           start: T.number(ts, no),
@@ -161,8 +165,10 @@
         };
         records.set(id, r);
       }
-      if (r.label !== label || r.group !== group || r.role !== role)
+      if (r.trial !== trial || r.label !== label || r.group !== group || r.role !== role)
         T.fail("split", no);
+      if (trials.has(trial) && trials.get(trial) !== role) T.fail("leak", "trial_id " + trial);
+      trials.set(trial, role);
       const j = r.channels[0].length,
         t = T.number(ts, no);
       if (j >= 4096) T.fail("size", "4096");
@@ -175,7 +181,7 @@
       )
         T.fail("grid", no + " / " + id);
       for (let k = 0; k < d; k++) {
-        let v = T.number(c[k + 5], no);
+        let v = T.number(c[k + first], no);
         if (Math.abs(v) > 1e9) T.fail("number", no);
         r.channels[k].push(v);
       }
@@ -216,6 +222,7 @@
       if (expected === "") continue;
       const k = labels.indexOf(expected);
       if (k < 0) T.fail("label", expected);
+      if (test[i].exclusion) continue;
       const j = labels.indexOf(predictions[i].answer);
       matrix[k][j]++;
       total++;
@@ -283,7 +290,7 @@
     )
       T.fail("format", "counts");
     const digest = (x) => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
-    for (const arr of [p.seen, p.groups])
+    for (const arr of [p.seen, p.groups, p.trials, p.centered, p.rounded])
       if (
         !Array.isArray(arr) ||
         arr.length < 1 ||
@@ -291,6 +298,7 @@
         !arr.every(digest)
       )
         T.fail("format", "hashes");
+    if (p.centered.length !== p.seen.length || p.rounded.length !== p.seen.length) T.fail("format", "audit");
     if (p.counts.reduce((s, x) => s + x, 0) !== p.seen.length)
       T.fail("format", "counts");
     if (!Array.isArray(p.models) || p.models.length !== CODES.length)
@@ -340,6 +348,12 @@
       duplicates: folds[0].duplicates,
     };
   }
+  // Remove a channel's DC offset without adding its large baseline repeatedly.
+  const shapeKey = (v, scale) => sig(v.channels.map(c => {
+    const delta = c.map(x => x - c[0]);
+    const dc = delta.reduce((a,b) => a + b, 0) / c.length;
+    return delta.map(x => Math.round((x - dc) * scale));
+  }));
   async function fit({ train, test, dt, n, names }, rawModel) {
     let p;
     if (rawModel) {
@@ -373,6 +387,9 @@
         models,
         counts,
         seen,
+        trials: await Promise.all([...new Set(train.map(v => v.trial))].map(sig)),
+        centered: await Promise.all(train.map(v => shapeKey(v, 1e8))),
+        rounded: await Promise.all(train.map(v => shapeKey(v, 1e3))),
         groups,
       };
     }
@@ -383,8 +400,15 @@
       held = await Promise.all(ids.map(sig));
     for (let i = 0; i < ids.length; i++)
       if (used.has(held[i])) T.fail("leak", ids[i]);
-    for (let i = 0; i < test.length; i++)
-      if (seen.has(testKeys[i])) T.fail("leak", test[i].id);
+    const trials = new Set(p.trials), exact = new Set(p.centered), coarse = new Set(p.rounded);
+    await Promise.all(test.map(async (v,i) => {
+      if (seen.has(testKeys[i])) T.fail("leak", "raw " + v.id);
+      if (trials.has(await sig(v.trial))) T.fail("leak", "trial_id " + v.trial);
+      const fine = await shapeKey(v, 1e8);
+      const span = Math.max(...v.channels.map(c => Math.max(...c) - Math.min(...c)));
+      v.exclusion = exact.has(fine) ? "centered_match" :
+        span >= 0.1 && coarse.has(await shapeKey(v, 1e3)) ? "rounded_candidate" : "";
+    }));
     const summaries = p.models.map((m) => summarize(test, m, p.labels));
     const duplicates =
       p.seen.length - seen.size + testKeys.length - new Set(testKeys).size;
@@ -402,7 +426,7 @@
         "prediction",
         "margin",
         "correct",
-        ...p.labels.map((k) => "score_" + k),
+        ...p.labels.map((k) => "score_" + k), "trial_id","start_us","excluded_reason",
       ],
     ];
     const conf = [
@@ -430,8 +454,8 @@
           m,
           h.answer,
           h.gap,
-          v.label ? +(v.label === h.answer) : null,
-          ...h.scores,
+          v.label && !v.exclusion ? +(v.label === h.answer) : null,
+          ...h.scores, v.trial, v.start, v.exclusion,
         ]);
       }
       for (let a = 0; a < p.labels.length; a++)

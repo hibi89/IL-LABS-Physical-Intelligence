@@ -1,5 +1,14 @@
 # 파인만 인수인계 · 2027-01-02 KST
 
+## GRIP 1.0 R3 및 TOUCH 1.1.0 · 판매 보류
+
+기존 두 판본 C 이후 새 납품본과 구매 전 검토안, 제출서를 로컬 접수했다. [수정·검증·가격 근거의 한계](docs/REVIEW02.md). 홈즈 독립 A, 실제 결제 전 자료 대조 및 판매 승인 미완료. 실기와 고객 시간 절감 미검증. 기존 등록 화면은 변경하지 않았다.
+
+- GRIP 접수 6fc9a829ae1582fb9d9cc9a31eb915dbdd4207a58bb3eb19006458ea9fff2856
+- TOUCH 접수 b48a8cc4af879e32f7cadf3add0a80665a6b9ed09a13d25409bd5d9542688df2
+
+### 이전 기록
+
 [IL TOUCH 1.0.1 · 로봇 촉각 신호 검토](docs/IL_TOUCH.md) · [빌드와 사용](src/iltouch/README.md) · [인도본 자체검수](reports/touch-release/README.md) · [99만 원 도입 판단](docs/TOUCH_PRODUCT.md)
 
 2027-01-02 KST · [Contra 판매 페이지](https://contra.com/products/bp9e0iOA-il-touch-or-offline-tactile-sensor-analysis-for-robotics) 공개. 일시불 USD 744로 등록했다. 구매 화면의 금액과 결제 후 전달 파일의 저장을 확인했다. 실결제·구매자 다운로드는 시험하지 않았다.

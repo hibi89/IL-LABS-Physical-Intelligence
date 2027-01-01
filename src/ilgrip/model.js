@@ -89,15 +89,15 @@ function motion(p) {
   }
   // Static capacity increases during each constant-acceleration segment.
   // While sliding, acceleration is b - c*t. Stop at the first positive velocity root.
-  function path(capacity, time = end) {
+  function path(capacity, time = end, boundary = null) {
     let x = 0,
       v = 0;
     for (let i = 0; i < segments.length && time > 0; i++) {
       const [h, load, f, slope] = segments[i],
         dt = Math.min(time, h);
       time -= dt;
-      if (v === 0 && load <= capacity * f + 1e-12) continue;
-      const b = load - capacity * f * ratio,
+      if (v === 0 && (i === 0 && boundary !== null ? !boundary.slip : load <= capacity * f)) continue;
+      const b = i===0 && boundary && ratio===1 ? boundary.residual : load - capacity * f * ratio,
         c = capacity * slope * ratio;
       let u = dt;
       const next = v + dt * (b - 0.5 * c * dt);
@@ -208,6 +208,8 @@ function analyze(input) {
     pressure[j] = (500 * k) / p.area;
   }
   const fixed = !p.df && !p.dm && !p.du;
+  const nominal = calculation.gridBounds({...p,du:0,df:0,dm:0},1,0,p.force);
+  const worstSlip = calculation.gridBounds(p,1,0,p.force);
   function run(F) {
     const probability = risk.evaluate(F);
     let slip = 0,
@@ -216,12 +218,12 @@ function analyze(input) {
       drop = 0;
     for (let j = 0; j < 10000; j++) {
       const capacity = coeff[j] * F;
-      const a = fixed ? Boolean(probability.slip) : capacity * init < load - 1e-12,
+      const a = fixed ? Boolean(probability.slip) : capacity * init < load,
         b = !p.df ? Boolean(probability.press) : pressure[j] * F > p.cap + 1e-10;
       slip += a;
       press += b;
       fail += a || b;
-      if (a && path(capacity) >= p.travel) drop++;
+      if (a && (fixed ? probability.drop : path(capacity) >= p.travel)) drop++;
     }
     return {
       F,
@@ -247,15 +249,16 @@ function analyze(input) {
     balanced: best ? run(reserve(limits, p)) : null,
     duration: end,
     ...limits,
-    displacement: (time) => path((p.force * p.mu * p.gain) / p.mass, time),
+    displacement: (time) => path((p.force * p.mu * p.gain) / p.mass, time, nominal),
     worst: path(
       (p.force * p.mu * p.gain * (1 - p.df / 100) * (1 - p.du / 100)) /
-        (p.mass * (1 + p.dm / 100)),
+        (p.mass * (1 + p.dm / 100)), undefined, worstSlip,
     ),
   };
 }
 if (typeof module !== "undefined")
   module.exports = Object.assign(analyze, {
+    gridBounds: calculation.gridBounds,
     reserve,
     eccentric,
     envelope,

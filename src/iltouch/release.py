@@ -374,6 +374,32 @@ def make_kit(folder, work):
         try:
             version = assets(b, folder)
             notes(folder, version)
+            put(folder / "00_Audit.txt", """IL TOUCH 1.1.0  |  Trial audit / 시험 인계
+
+Open the classification view. Compare three measured folds before importing your own CSV.
+Use one split per original recording (including overlapping windows). Put trial_id after t_us
+or use group_id as trial. Keep original timestamps. Refit saved 1.0 models with source data.
+Exact training copies stop import. Centered matches (1e-8 input units) and rounded candidates
+(0.001, peak-to-peak >= 0.1) stay visible but unscored. These checks cannot establish independence.
+Flat traces can coincide. Changed scale, noise or timing can hide copies. Check source logs.
+Select an off-diagonal count and inspect the raw trace. In the exported ZIP, filter review.csv
+by status, method and missed_class. Save annotations separately. Find window_id in windows.csv.
+Rerun windows.csv (or each fold test with its corresponding model). Compare confusion.csv.
+A score gap is not confidence. These classifiers have no abstention. Event A/B holds are separate.
+Only share the ZIP if permitted. It includes original signals.
+
+구간 분류 → 실측 교차검증 → 혼동행렬의 오분류 숫자 → 원파형 → ZIP 순서로 확인합니다.
+원시험과 겹친 시간 구간은 같은 분할에 두세요. t_us 바로 뒤에 trial_id를 추가하거나 group_id로 시험을 구분합니다.
+원시각을 유지하고 1.0 모형은 원본으로 재학습합니다. 원본 중복은 차단하며 평균 제거 일치(1e-8 단위)와
+반올림 후보(0.001 단위, 진폭 폭 0.1 이상)는 채점에서 제외합니다. 평탄 신호는 오인할 수 있고
+배율·잡음·시각이 바뀐 사본은 놓칠 수 있습니다. 별도 기록으로 확인하세요.
+review.csv에서 status, method, missed_class로 거르고 windows.csv의 window_id로 파형을 대조하세요.
+검토 메모는 사본에 씁니다. windows.csv 또는 같은 fold의 test와 model로 다시 실행해 confusion.csv를 대조합니다.
+세 분류기는 보류 기능이 없습니다. 점수 차는 확률이 아닙니다. 이벤트 A/B 보류와 구분하세요.
+공개 예제 LDA 234/420, 미끄럼 61/140, 누락 79, 오탐 38/280. 현장 검출 성능 미검증.
+일괄 검토는 60건·64 MiB·총 200만 표본 중 먼저 닿는 한도까지입니다. 에너지는 가정값입니다.
+나이퀴스트 근처 FFT 최대 칸은 실제 주파수와 다를 수 있습니다. 원신호 포함 ZIP 공유 전 권한을 확인하세요.
+""")
             make_guide(b, folder, work, version)
         finally:
             b.close()

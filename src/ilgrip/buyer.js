@@ -129,6 +129,8 @@ function showBatch() {
     total;
   $("prev").disabled = pageIndex === 0;
   $("next").disabled = pageIndex + 1 >= total;
+  $("decisionPdf").disabled=dirty;
+  window.renderDecision();
   $("batchPdf").disabled = !rows.length;
   $("grid").innerHTML = rows.length
     ? listTable(visible)
@@ -176,7 +178,7 @@ function printList() {
     const page = document.createElement("div");
     page.className = "sheet";
     page.innerHTML =
-      '<div class="bar"><strong>IL GRIP · 1.0</strong><span>' +
+      '<div class="bar"><strong>IL GRIP · 1.0 R3</strong><span>' +
       new Date().toLocaleDateString(en ? "en-CA" : "ko-KR") +
       "　" +
       (i + 1) +

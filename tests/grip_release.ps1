@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$OutDir)
+﻿param([Parameter(Mandatory=$true)][string]$OutDir)
 $ErrorActionPreference='Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
@@ -18,5 +18,5 @@ try {
  python -X utf8 tests/grip_buyer.py $OutDir
  if($LASTEXITCODE){throw 'Buyer walkthrough'}
  python -X utf8 tests/grip_renderer.py $OutDir
- if($LASTEXITCODE){throw 'R2 renderer'}
+ if($LASTEXITCODE){throw 'R3 renderer'}
 } finally { Pop-Location }

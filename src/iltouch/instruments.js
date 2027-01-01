@@ -202,7 +202,7 @@
         const f = spec?.fs > 4000 ? 1000 : 1,
           hz = f === 1000 ? "kHz" : "Hz";
         $("meterBody").innerHTML =
-          `<p><b class="swA">● ${esc(firstLabel)}</b>　${r ? `<b class="swB">┄ ${esc(desc)}</b>　` : ""}<small>${caption}</small></p><div class="pair meterGrid"><div><canvas id="overlay"></canvas>${compare ? `<p class="blurb">${tr("공통 표본|Shared samples")} ${compare.n}　·　Δ RMS ${fmt(compare.rmse, 6)} ${t.unit}　·　r ${fmt(compare.correlation, 6)}<br>${tr("가장 큰 차이|Largest difference")}　${fmt(compare.max, 6)} ${t.unit} @ ${fmt(compare.at, 5)} µs</p>` : ""}<h3>${tr("선택 신호의 주파수 성분|Spectrum of selected signal")}</h3>${spec ? `<canvas id="freq"></canvas><p class="blurb">${tr("DC 제외 최대|Largest non-DC bin")} ${fmt(spec.peakHz, 3)} Hz　·　${fmt(spec.maximum, 6)} ${t.unit}</p><p class="sub">${tr("평균 제거 · Hann 창 · 단면 진폭 · 원 구간 간격|Mean removed · Hann · single-sided amplitude · original bin spacing")} ${fmt(spec.spacing, 4)} Hz · FFT ${fmt(spec.size)}. ${tr("짧은 충격의 최대 성분을 고유주파수로 단정하지 마세요.|A transient peak does not establish a natural frequency.")}</p>` : `<p>${tr("주파수 분석은 최소 16표본이 필요합니다.|Spectrum requires 16 samples.")}</p>`}</div><div>${table([t.unit, tr("선택|Input"), ...(r ? [tr("대조|Compare")] : [])], rows)}<p class="sub">${tr("표본 양 끝 포함 · 대조는 공통 구간만 사용합니다. 계측과 FFT는 사후 분석이며 판독기 비용에 포함되지 않습니다.|Endpoints included. Comparison uses the shared portion. Measurements and FFT are offline diagnostics outside the detector budget.")}</p></div></div>`;
+          `<p><b class="swA">● ${esc(firstLabel)}</b>　${r ? `<b class="swB">┄ ${esc(desc)}</b>　` : ""}<small>${caption}</small></p><div class="pair meterGrid"><div><canvas id="overlay"></canvas>${compare ? `<p class="blurb">${tr("공통 표본|Shared samples")} ${compare.n}　·　Δ RMS ${fmt(compare.rmse, 6)} ${t.unit}　·　r ${fmt(compare.correlation, 6)}<br>${tr("가장 큰 차이|Largest difference")}　${fmt(compare.max, 6)} ${t.unit} @ ${fmt(compare.at, 5)} µs</p>` : ""}<h3>${tr("선택 신호의 주파수 성분|Spectrum of selected signal")}</h3>${spec ? `<canvas id="freq"></canvas><p class="blurb">${tr("DC 제외 최대|Largest non-DC bin")} ${fmt(spec.peakHz, 3)} Hz　·　${fmt(spec.maximum, 6)} ${t.unit}</p>${edge(spec)}<p class="sub">${tr("평균 제거 · Hann 창 · 단면 진폭 · 원 구간 간격|Mean removed · Hann · single-sided amplitude · original bin spacing")} ${fmt(spec.spacing, 4)} Hz · FFT ${fmt(spec.size)}. ${tr("짧은 충격의 최대 성분을 고유주파수로 단정하지 마세요.|A transient peak does not establish a natural frequency.")}</p>` : `<p>${tr("주파수 분석은 최소 16표본이 필요합니다.|Spectrum requires 16 samples.")}</p>`}</div><div>${table([t.unit, tr("선택|Input"), ...(r ? [tr("대조|Compare")] : [])], rows)}<p class="sub">${tr("표본 양 끝 포함 · 대조는 공통 구간만 사용합니다. 계측과 FFT는 사후 분석이며 판독기 비용에 포함되지 않습니다.|Endpoints included. Comparison uses the shared portion. Measurements and FFT are offline diagnostics outside the detector budget.")}</p></div></div>`;
         const [a, b] = T.bounds(t, start, end),
           n = compare?.n ?? b - a + 1;
         plot(
@@ -267,6 +267,7 @@
             ]);
       U.download("window.csv", T.csv(rows));
     });
+    function edge(s) { return s && (s.peakHz <= 2*s.spacing || s.peakHz >= s.fs/2-2*s.spacing) ? tr("경계 주의 · Hann 창의 옆 칸이 더 클 수 있습니다. 표시값은 최대 빈입니다. 표본율을 바꿔 확인하세요.|Edge bin. Hann weighting may favor a neighbor. Recheck at another sampling rate.") + " Nyquist " + fmt(s.fs/2,4) + " Hz" : ""; }
     bind("mFFT", () => {
       const { spec } = saved;
       const lines = ["frequency_hz,amplitude,unit"];
@@ -281,7 +282,7 @@
     });
     bind("mNote", () => {
       const { m, spec, firstLabel, desc, compare } = saved;
-      const line = `${firstLabel}　[${fmt(m.first, 5)}–${fmt(m.last, 5)} µs, N=${m.n}]　Δpp ${fmt(m.ptp, 6)} ${t.unit} · RMS ${fmt(m.rms, 6)} ${t.unit} · peak ${fmt(m.peak, 6)} @ ${fmt(m.peakAt, 6)} µs${spec?.peakHz ? " · FFT " + fmt(spec.peakHz, 4) + " Hz" : ""}${compare ? " / " + desc + " · Δ RMS " + fmt(compare.rmse, 6) + " " + t.unit + " (N=" + compare.n + ")" : ""}`;
+      const line = `${firstLabel}　[${fmt(m.first, 5)}–${fmt(m.last, 5)} µs, N=${m.n}]　Δpp ${fmt(m.ptp, 6)} ${t.unit} · RMS ${fmt(m.rms, 6)} ${t.unit} · peak ${fmt(m.peak, 6)} @ ${fmt(m.peakAt, 6)} µs${spec?.peakHz ? " · FFT " + fmt(spec.peakHz, 4) + " Hz " + edge(spec) : ""}${compare ? " / " + desc + " · Δ RMS " + fmt(compare.rmse, 6) + " " + t.unit + " (N=" + compare.n + ")" : ""}`;
       const updated = c.notes ? c.notes + "\n" + line : line;
       if (updated.length > 2000) T.fail("size", "2,000");
       c.notes = updated;

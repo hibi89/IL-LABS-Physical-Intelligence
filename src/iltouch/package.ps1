@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$OutDir)
+﻿param([Parameter(Mandatory=$true)][string]$OutDir)
 $ErrorActionPreference="Stop"
 $env:PYTHONUTF8="1"
 $env:PYTHONDONTWRITEBYTECODE="1"
@@ -13,7 +13,7 @@ $testDirectory=[IO.Path]::GetFullPath((Join-Path $dir ("touch-test-"+[Guid]::New
 if (-not $testDirectory.StartsWith($dir + '\',[StringComparison]::OrdinalIgnoreCase)) {throw "Isolation failed"}
 New-Item -ItemType Directory -Path $testDirectory | Out-Null
 $copy=Join-Path $testDirectory "IL-TOUCH.html"
-$link=Join-Path $testDirectory "IL TOUCH 1.0.1.url"
+$link=Join-Path $testDirectory "IL TOUCH 1.1.0.url"
 $preserve=Join-Path $testDirectory "user-review.json"
 Set-Content -LiteralPath $preserve -Value "test-project" -Encoding ascii -NoNewline
 function Invoke-TouchInstallTest([int]$Expected) {

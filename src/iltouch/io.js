@@ -401,7 +401,7 @@
       fail("format", "JSON");
     }
     const p = obj?.payload;
-    if (p?.version !== T.VERSION || ![T.ENGINE, "1.0.0"].includes(p.engine))
+    if (p?.version !== T.VERSION || ![T.ENGINE, "1.0.1", "1.0.0"].includes(p.engine))
       fail("version");
     if ((await sha(JSON.stringify(p))) !== obj.sha256) fail("hash");
     ensureView(p.view);

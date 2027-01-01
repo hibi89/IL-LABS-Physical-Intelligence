@@ -7,7 +7,7 @@ import pymupdf
 from playwright.sync_api import sync_playwright
 
 out = Path(sys.argv[1]).resolve()
-archive = out / "IL-GRIP-1.0.zip"
+archive = out / "IL-GRIP-1.0-R3.zip"
 
 
 def check_pdf(file, words, pages):
@@ -54,7 +54,7 @@ def walkthrough(browser, dest, channel):
         ),
     )
     page.goto((dest / "IL-GRIP.html").as_uri())
-    assert "1.0 R2" in page.title()
+    assert "1.0 R3" in page.title()
     assert page.is_visible("#windowGauge")
     assert "하한 미만" in page.inner_text("#gaugeCaption")
     # Approved Picasso layout and gauge for the 15 N carton study.

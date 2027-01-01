@@ -2,7 +2,7 @@
 // Values use microseconds, nanometres, nanonewtons and microjoules unless noted.
 ((T) => {
   const VERSION = "ILTOUCH/1",
-    ENGINE = "1.0.1";
+    ENGINE = "1.1.0";
   const sensor = {
     mass: 0.5,
     stiffness: 100,

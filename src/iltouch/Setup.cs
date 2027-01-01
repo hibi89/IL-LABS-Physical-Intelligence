@@ -5,13 +5,13 @@ using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("IL TOUCH 1.0.1")]
+[assembly: AssemblyTitle("IL TOUCH 1.1.0")]
 [assembly: AssemblyProduct("IL TOUCH")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: AssemblyCompany("IL LABS")]
 
 internal static class Setup {
-    const string Product = "IL TOUCH 1.0.1";
+    const string Product = "IL TOUCH 1.1.0";
     static byte[] Payload() {
         using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("app"))
         using (MemoryStream m = new MemoryStream()) {
@@ -38,7 +38,7 @@ internal static class Setup {
         if (!test && args.Length != 0) return 2;
         try {
             string folder = test ? Path.GetFullPath(args[1]) : Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IL-LABS", "IL-TOUCH-1.0.1");
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IL-LABS", "IL-TOUCH-1.1.0");
             string menu = test ? folder : Environment.GetFolderPath(Environment.SpecialFolder.Programs);
             string target = Path.Combine(folder, "IL-TOUCH.html");
             string link = Path.Combine(menu, Product + ".url");
@@ -65,7 +65,7 @@ internal static class Setup {
                 catch { if (Matches(target, app)) File.Delete(target); throw; }
             }
             if (!test) MessageBox.Show(installed ? "제거했습니다. / Removed." :
-                "시작 메뉴에서 IL TOUCH 1.0.1을 여세요. 제거할 때 설치 파일을 다시 실행하세요.\nOpen IL TOUCH 1.0.1 from Start. Run this installer again to remove.",Product);
+                "시작 메뉴에서 IL TOUCH 1.1.0을 여세요. 제거할 때 설치 파일을 다시 실행하세요.\nOpen IL TOUCH 1.1.0 from Start. Run this installer again to remove.",Product);
             return 0;
         } catch (Exception ex) {
             if (!test) MessageBox.Show(ex.Message, Product, MessageBoxButtons.OK, MessageBoxIcon.Warning);

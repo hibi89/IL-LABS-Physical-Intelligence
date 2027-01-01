@@ -179,7 +179,7 @@
         const c = T.transfer(reference, project);
         const s = T.study(c);
         const more = s.a.stats.samples;
-        if (total + more > 2000000) T.fail("batchCap", 2000000);
+        if (total + more > 2000000) T.fail("batchCap", "2,000,000 · " + f.name + " (" + total + " + " + more + ")");
         total += more;
         const tracks = await T.fingerprints(s);
         const issues = rules(s, limits);

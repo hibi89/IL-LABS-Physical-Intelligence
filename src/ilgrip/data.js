@@ -2,7 +2,7 @@
 const api =
   typeof module !== "undefined"
     ? require("./model.js")
-    : { settings, motion, ranges, envelope, eccentric, reserve };
+    : { settings, motion, ranges, envelope, eccentric, reserve, gridBounds };
 function validId(id) {
   return (
     typeof id === "string" &&
@@ -56,18 +56,21 @@ function readBench(text, base) {
   const p = api.settings({ ...base, mu, du, gain, df });
   const results = test.map(({ id, cmd, F, mu: observed, m, a, b }) => {
     const k = (mu * cmd * gain) / m;
-    const slip = +((k * p.initial) / 100 < 9.81 + p.acc - 1e-12);
-    const drop = +(slip && api.motion(p).path(k) >= p.travel);
+    const boundary = api.gridBounds({...p, mass:m, dm:0,df:0,du:0},1,0,cmd);
+    const slip = boundary.slip;
+    const drop = +(slip && api.motion(p).path(k,undefined,boundary) >= p.travel);
     const outside =
       Math.abs(F / cmd - gain) > (gain * df) / 100 + 1e-10 ||
       Math.abs(observed - mu) > (mu * du) / 100 + 1e-10;
-    const check = api.envelope({ ...p, mass: m });
-    const inWindow = cmd >= check.lower && cmd <= check.upper;
-    return { id, cmd, m, slip, drop, a, b, outside, inWindow };
+    const {continuous,onGrid} = api.gridBounds({...p,mass:m},1,0,cmd);
+    return {id,cmd,m,slip,drop,a,b,outside,continuous,onGrid,inWindow:continuous && onGrid};
   });
   return {
     p,
-    synthetic: lines.some((line) => line.startsWith("example1,")),
+    // Compare values and split, independent of spelling, IDs and order.
+    synthetic: [...train,...test].map(x=>[train.includes(x)?"fit":"test",x.cmd,x.F,x.mu,x.m,x.a,x.b].join(",")).sort().join(";") ===
+      ["fit,15,14.4,0.34,0.5,1,1","fit,15,15.3,0.41,0.5,0,0","fit,16,16.64,0.46,0.5,0,0","test,10,10.2,0.42,0.5,1,1","test,15,14.6,0.34,0.5,1,1","test,21,21.6,0.46,0.5,0,0"].sort().join(";"),
+    offGrid:results.filter(x=>!x.onGrid).length,
     outside: results.filter((x) => x.outside).length,
     inside: results.filter((x) => x.inWindow).length,
     contrary: results.filter((x) => x.inWindow && x.a).length,

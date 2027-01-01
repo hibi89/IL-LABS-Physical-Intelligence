@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$OutDir)
+﻿param([Parameter(Mandatory=$true)][string]$OutDir)
 $ErrorActionPreference="Stop"
 python "$PSScriptRoot/build.py" $OutDir
 if($LASTEXITCODE){throw "HTML build failed"}
@@ -13,7 +13,7 @@ foreach($phase in 1,2){
  if($proc.ExitCode){throw "Install test failed"}
  if($phase -eq 1){
   if((Get-FileHash "$tmp/IL-GRIP.html").Hash -ne (Get-FileHash $app).Hash){throw "Changed content"}
-  if(!(Test-Path "$tmp/IL GRIP 1.0 R2.url")){throw "Shortcut missing"}
+  if(!(Test-Path "$tmp/IL GRIP 1.0 R3.url")){throw "Shortcut missing"}
  }
 }
 if(Get-ChildItem -LiteralPath $tmp){throw "Uninstall failed"}

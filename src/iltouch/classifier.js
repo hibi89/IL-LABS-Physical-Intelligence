@@ -70,8 +70,8 @@ w9,g5,test,,0,0.013,0.008
     return `<div id="wMain"><div class="toolbar"><div><div class="over">MULTICHANNEL　/　${T.ENGINE}</div><h2>${tr("같은 길이의 촉각 구간을 세 방식으로 비교합니다|Compare three readouts on equal-length tactile windows")}</h2></div><div class="actions">${example ? btn("wExample", "실측 교차검증|Measured cross-validation", "orange") + btn("wHoldout", "실측 3번 묶음|Measured block 3") : ""}${btn("wTemplate", "연습 CSV|Practice CSV", "border", "down")}</div></div>
  <div class="wInputs"><label>${tr("구간 CSV|Window CSV")}<input type="file" id="wInput" accept=".csv"></label><label>${tr("기존 모형 JSON (선택)|Saved model JSON (optional)")}<input type="file" id="wModel" accept=".json"></label>${btn("wRun", "파일 분석|Analyze files", "black", "arrow")}</div>
  ${help()}
- <div id="wResult"></div>
- <div class="sub sourceNote">${example ? esc(credit) + " · " + terms + "<br>" + tr(explanation) : ""}</div></div>`;
+ <p class="sub">${tr("원시험 하나는 한 분할에만 두세요. t_us 다음에 trial_id를 넣거나 group_id로 시험을 구분하세요. 1.0 모형은 원본으로 다시 학습하세요.|Keep each trial in one split. Add trial_id after t_us or use group_id as trial. Refit 1.0 models from source.")}</p><div id="wResult"></div>
+ <div class="sub sourceNote">${state?.example ? esc(credit) + " · " + terms + "<br>" + tr(explanation) : ""}</div></div>`;
   }
   function clear() {
     state = null;
@@ -176,6 +176,20 @@ w9,g5,test,,0,0.013,0.008
   function current() {
     return state.fold === -1 ? state.r : state.r.folds[state.fold];
   }
+  function audit(r, paper = false) {
+    const skipped = r.test.filter(v => v.exclusion);
+    const counts = r.summaries.map((s,i) => {
+      return s.matrix.map((row,j) => {
+        const hit = row[j], miss = row.reduce((a,b) => a+b,0)-hit;
+        const extra = s.matrix.reduce((a,b) => a+b[j],0)-hit;
+        return [method(i),esc(r.p.labels[j]),hit,miss,extra];
+      });
+    }).flat();
+    return '<div class="callout"><b>'+tr("학습 파형과 유사해 채점 제외|Unscored training matches")+' '+skipped.length+' / '+r.test.length+'</b> · '+
+      tr("평균 제거 후 동일·반올림 후보. 원본 독립성은 별도 확인하세요. 미채점 행도 파형과 review.csv에 남습니다.|Centered or rounded candidate. Check trial independence separately. Unscored traces remain in review.csv.")+
+      (skipped.length ? '<br>'+skipped.slice(0,6).map(v => esc(v.id)+' · '+v.exclusion).join(', ') : '')+'</div>'+
+      (!paper && r.summaries[0].total ? '<div class="scroll">'+table([tr("판독기|Method"),tr("정답 종류|Class"),tr("검출|Hits"),tr("누락|Miss"),tr("오탐|False positives")],counts)+'</div>' : "");
+  }
   function show() {
     const { name, example, hash } = state,
       { folds } = state.r,
@@ -184,7 +198,7 @@ w9,g5,test,,0,0.013,0.008
     const choices = ss
       .map(
         (a, i) =>
-          `<button class="wChoice" data-method="${i}"><span>${method(i)}</span><strong>${pct(a.balanced, 2)}</strong><small>${tr("평균 재현율|Mean recall")}　·　${scored ? a.correct + " / " + scored : tr("미채점|No labels")}</small></button>`,
+          `<button class="wChoice" data-method="${i}"><span>${method(i)}</span><strong>${pct(a.balanced, 2)}</strong><small>${tr("평균 재현율|Mean recall")}　·　${scored ? a.correct + " / " + scored : tr("미채점|Unscored")}</small></button>`,
       )
       .join("");
     $("wResult").innerHTML =
@@ -192,7 +206,7 @@ w9,g5,test,,0,0.013,0.008
  ${folds ? `<div id="wBlocks"><b>${tr("평가 묶음|Test block")}</b>${[tr("전체|Pooled"), ...folds.map((x) => x.role)].map((v, k) => `<button class="border ${state.fold === k - 1 ? "chosen" : ""}" data-fold="${k - 1}">${esc(v)}</button>`).join("")}<span class="muted">${tr("모든 구간은 평가에 한 번씩만 사용합니다.|Each window is tested exactly once.")}</span></div>` : example ? `<p class="callout">${tr("101–153번만 평가했습니다. 다른 묶음의 성능도 실측 교차검증으로 확인하세요.|Only IDs 101–153 were tested. Check other blocks with measured cross-validation.")}</p>` : ""}
  <div class="wChoices">${choices}</div>
  ${duplicates ? `<p class="callout">${tr("같은 분할 안에 중복 신호가 있습니다.|Repeated signals within a split.")} ${duplicates}</p>` : ""}
- <div id="wView"></div><span class="sub hash">SHA-256　${hash}</span>`;
+ ${audit(current())}<div id="wView"></div><span class="sub hash">SHA-256　${hash}</span>`;
     for (let e of q("[data-fold]"))
       e.onclick = () => {
         state.fold = +e.dataset.fold;
@@ -212,7 +226,7 @@ w9,g5,test,,0,0.013,0.008
     const { p, summaries: ss } = current(),
       a = ss[i];
     if (!a.total)
-      return `<p>${tr("정답이 없습니다. 구간별 예측만 제공합니다.|No labels. Predictions only.")}</p>`;
+      return `<p>${tr("채점 가능 구간이 없습니다. 구간별 예측만 제공합니다.|No scoreable windows. Predictions only.")}</p>`;
     const body = p.labels.map((v, j) => [
       esc(v),
       ...a.matrix[j].map(
@@ -234,7 +248,7 @@ w9,g5,test,,0,0.013,0.008
       .filter(
         (i) =>
           from === -1 ||
-          (test[i].label === p.labels[from] &&
+          (!test[i].exclusion && test[i].label === p.labels[from] &&
             m.predictions[i].answer === p.labels[to]),
       );
     if (!allowed.includes(state.index)) state.index = allowed[0];
@@ -244,7 +258,7 @@ w9,g5,test,,0,0.013,0.008
  <div><div class="toolbar"><b>${allowed.length} ${tr("구간|windows")}</b><select id="wTrace" aria-label="Window">${options(
    allowed.map((i) => [
      i,
-     test[i].id +
+     test[i].id + " · " + test[i].trial + " @ " + test[i].start + " µs " + test[i].exclusion +
        " · " +
        test[i].group +
        (test[i].role.startsWith("fold") ? " · " + test[i].role : ""),
@@ -395,6 +409,7 @@ w9,g5,test,,0,0.013,0.008
   }
 
   function license(example) {
+    if (!example) return tr("파일 입력 · 출처·단위·이용 권한·원시험 독립성 미확인|File input. Verify provenance, units, usage rights and trial independence.");
     const title = tr(
       "동봉 실측 예제에 한해 적용|Applies only to the supplied measurement example",
     );
@@ -445,7 +460,7 @@ w9,g5,test,,0,0.013,0.008
          [
            tr("정답 ↓ 예측 →|True ↓ predicted →"),
            ...p.labels.map(esc),
-           tr("재현율|Recall"),
+           tr("재현율|Recall"), tr("누락|Miss"), tr("오탐|False positives"),
          ],
          p.labels.map((k, j) => [
            esc(k),
@@ -453,21 +468,21 @@ w9,g5,test,,0,0.013,0.008
              (v, z) =>
                `<b class="${j === z ? "match" : v ? "loss" : ""}">${v}</b>`,
            ),
-           pct(a.recall[j], 2),
+           pct(a.recall[j], 2), a.matrix[j].reduce((x,y)=>x+y,0)-a.matrix[j][j], a.matrix.reduce((x,y)=>x+y[j],0)-a.matrix[j][j],
          ]),
        )
      : tr(
-         "평가용 정답 없음. predictions.csv에 미채점 추정값이 있습니다.|No test labels. See predictions.csv for unscored predictions.",
+         "채점 가능 구간 없음. predictions.csv에 미채점 추정값이 있습니다.|No scoreable windows. See predictions.csv for unscored predictions.",
        )
  }</section>`,
       )
       .join("");
     return `<!doctype html><html lang="${U.lang}"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IL TOUCH · ${tr("구간 분류|Classification")}</title>
- <style>*{box-sizing:border-box}body{font:14px/1.55 "Segoe UI","Malgun Gothic",sans-serif;max-width:1050px;margin:3vw auto;padding:0 2.5vw;color:#20252d;overflow-wrap:anywhere}h1{font-size:28px;line-height:1.25;margin:12px 0}h2{font-size:17px;margin:20px 0 7px}span,small{font-size:12px;color:#525e6b}header{border-bottom:3px solid #212832;padding:9px 0;display:flex;justify-content:space-between;font:bold 13px monospace;letter-spacing:.12em}header b{border-left:6px solid #ff702e;padding-left:10px}table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}th,td{padding:5px 7px;border-bottom:1px solid #dce1e3}th{background:#f3f4f6;font-size:90%}th:first-child,td:first-child{text-align:left}section,footer{break-inside:avoid}b.match{color:#006550}b.loss{color:#ae340a}footer{white-space:pre-line;color:#5b6671;margin-top:18px;border-top:1px solid #ced7df;padding-top:10px;font-size:11px}p{margin:8px 0}code{font-size:11px}@page{size:A4 ${p.labels.length > 7 ? "landscape" : "portrait"};margin:13mm}@media print{body{font-size:10.5px;padding:0;margin:0}h1{font-size:21px}h2{font-size:13px;margin:12px 0 5px}th,td{padding:3px 4px}span,small,footer,code{font-size:9px}*{print-color-adjust:exact}}</style>
+ <style>*{box-sizing:border-box}body{font:14px/1.55 "Segoe UI","Malgun Gothic",sans-serif;max-width:1050px;margin:3vw auto;padding:0 2.5vw;color:#20252d;overflow-wrap:anywhere}h1{font-size:28px;line-height:1.25;margin:12px 0}h2{font-size:17px;margin:20px 0 7px}span,small{font-size:12px;color:#525e6b}header{border-bottom:3px solid #212832;padding:9px 0;display:flex;justify-content:space-between;font:bold 13px monospace;letter-spacing:.12em}header b{border-left:6px solid #ff702e;padding-left:10px}table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}th,td{padding:5px 7px;border-bottom:1px solid #dce1e3}th{background:#f3f4f6;font-size:90%}th:first-child,td:first-child{text-align:left}section,footer{break-inside:avoid}b.match{color:#006550}b.loss{color:#ae340a}footer{white-space:pre-line;color:#5b6671;margin-top:18px;border-top:1px solid #ced7df;padding-top:10px;font-size:11px}p{margin:8px 0}code{font-size:11px}@page{size:A4 ${p.labels.length > 7 ? "landscape" : "portrait"};margin:13mm}@media print{body{font-size:10.5px;padding:0;margin:0}h1{font-size:21px}h2{font-size:13px;margin:12px 0 5px}th,td{padding:2px 4px}span,small,footer,code{font-size:9px}*{print-color-adjust:exact}}</style>
  <header><b>IL TOUCH　 /　 ${T.ENGINE}</b>WINDOW ANALYSIS</header>
  <h1>${esc(name)}</h1><div>${p.names.length} ${tr("채널|channels")} × ${p.n}　·　Δt ${fmt(p.dt, 6)} µs　·　${test.length} ${tr("평가 구간|test windows")}　·　${esc(p.names.join(" · "))}</div>
  <code>SHA-256　${hash}</code>
- <h2>${tr("종류별 재현율의 평균|Mean recall across classes")}</h2>${stat}
+ <h2>${tr("종류별 재현율의 평균|Mean recall across classes")}</h2>${stat}${audit(r,true)}
  <p>${tr("평가에 없는 종류가 있으면 평균을 비웁니다. 한 구간은 한 번만 채점합니다. 이미 잘라낸 신호의 유형을 비교합니다. 실시간 검출 성능과 장비의 안전 여부를 판단할 수 없습니다.|Mean recall needs every class. Each window is scored at most once. This evaluates preselected signal windows only. It does not measure online detection or machine safety.")}</p>
  ${r.duplicates ? `<p>${tr("같은 분할 안의 중복 파형 수|Repeated signals within splits")}　${r.duplicates}</p>` : ""}
  ${matrices}
@@ -479,6 +494,13 @@ w9,g5,test,,0,0.013,0.008
     const { r, text, model, hash, example } = saved;
     const files = { "windows.csv": text, "report.html": paper(saved) };
     const { predictions, confusion } = T.windowOutput(r);
+    const review = [["window_id","trial_id","group_id","split","start_us","end_us","method","truth","prediction","status","missed_class","false_positive_class","gap","reviewer_note"]];
+    r.test.forEach((v,j) => r.summaries.forEach((s,i) => {
+      const h = s.predictions[j], wrong = !v.exclusion && v.label && v.label !== h.answer;
+      review.push([v.id,v.trial,v.group,v.role,v.start,v.start+(r.p.n-1)*v.dt,["rms","shape","lda"][i],v.label,h.answer,
+        v.exclusion || (!v.label ? "unlabelled" : wrong ? "error" : "hit"),wrong ? v.label : "",wrong ? h.answer : "",h.gap,""]);
+    }));
+    files["review.csv"] = T.csv(review);
     files["predictions.csv"] = predictions;
     files["confusion.csv"] = confusion;
     if (r.folds) {
@@ -486,7 +508,7 @@ w9,g5,test,,0,0.013,0.008
         const k = fold.role;
         files[k + "-confusion.csv"] = T.windowOutput(fold).confusion;
         files[k + "-model.json"] = await T.manifest(fold.p);
-        const rows = [[...wsHeader.split(",").slice(0, 5), ...fold.p.names]];
+        const rows = [[...wsHeader.split(",").slice(0, 5), "trial_id", ...fold.p.names]];
         for (const v of fold.test)
           for (let j = 0; j < fold.p.n; j++)
             rows.push([
@@ -494,7 +516,7 @@ w9,g5,test,,0,0.013,0.008
               v.group,
               "test",
               v.label,
-              j * v.dt,
+              v.start + j * v.dt, v.trial,
               ...v.channels.map((c) => c[j]),
             ]);
         files[k + "-test.csv"] = T.csv(rows);

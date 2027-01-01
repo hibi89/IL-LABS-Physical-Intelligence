@@ -71,7 +71,7 @@ def check(browser, folder, mode, name):
     print(name, mode, "4004 states, 16 seeks OK, max absolute numeric error",worst,flush=True)
 
 
-with TemporaryDirectory(dir=out) as temp, zipfile.ZipFile(out/"IL-GRIP-1.0.zip") as z, sync_playwright() as api:
+with TemporaryDirectory(dir=out) as temp, zipfile.ZipFile(out/"IL-GRIP-1.0-R3.zip") as z, sync_playwright() as api:
     root = Path(temp)
     z.extractall(root)
     license_text = (root/"Three-LICENSE.txt").read_text("utf8")
