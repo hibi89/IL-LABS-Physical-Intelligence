@@ -10,13 +10,15 @@ def exchange(a, b, c, s):
 
 
 @njit
-def loop(v, warm, rotation, u, eta, theta, switch=0):
+def loop(v, warm, rotation, u, eta, theta, switch=0, hold=30):
+    if hold < 20:
+        raise ValueError("Holdoff shorter than capture")
     n = len(v) - warm
     d = len(u)
     z = np.zeros(d, np.complex128)
     tmp = z.copy()
     mem = np.zeros(3, np.complex128)
-    at = np.empty(n // 30 + 2, np.int32)
+    at = np.empty(n // hold + 2, np.int32)
     score = np.empty((len(at), 5))
     clean = np.empty(n)
     c, s = np.cos(theta), np.sin(theta)
@@ -32,7 +34,7 @@ def loop(v, warm, rotation, u, eta, theta, switch=0):
             if (
                 j >= 2
                 and j < n - 19
-                and j - last >= 30
+                and j - last >= hold
                 and err >= 0.30
                 and err > prev
                 and err >= v[step + 1] - sum_real_next(mem, rotation)
