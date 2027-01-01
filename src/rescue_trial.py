@@ -208,7 +208,7 @@ def choose(r):
     )
 
 
-def run(path):
+def run(path, confirm=False):
     lib = ct.CDLL(str(path.resolve()))
     p = ct.c_void_p
     lib.dispatch.argtypes = [p, p, p, ct.c_int, p, p, ct.c_int]
@@ -217,7 +217,7 @@ def run(path):
     weights = json.loads(Path("reports/pd98-v1/run.json").read_text())["weights"]
     w = [np.asarray(weights[k], np.float32) for k in ("small", "large")]
     r, t = {}, {}
-    for seed in (10401, 10501, 10601):
+    for seed in ((10701, 10801) if confirm else (10401, 10501, 10601)):
         r[str(seed)], t[str(seed)] = evaluate(seed, models, w, lib)
         if seed == 10401:
             r["selected"] = choose(r[str(seed)])
@@ -228,12 +228,13 @@ def run(path):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
+    p.add_argument("--confirm", action="store_true")
     p.add_argument("dll", type=Path)
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", type=Path)
     g.add_argument("--replay", type=Path)
     a = p.parse_args()
-    r, t = run(a.dll)
+    r, t = run(a.dll, a.confirm)
     if a.out:
         ft.save(a.out, r, t)
     else:
