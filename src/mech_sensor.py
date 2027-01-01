@@ -70,6 +70,8 @@ def ports(d, e, path):
         g = np.r_[0.0, (d + e)[:-1]]
     elif path == "common":
         g = e
+    elif path == "leak":
+        g = 0.2 * d + 0.8 * e
     elif path == "parallel":
         g = d + e
     elif path == "error":

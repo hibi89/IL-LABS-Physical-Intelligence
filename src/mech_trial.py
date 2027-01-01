@@ -52,12 +52,14 @@ def pickup(seed, d, a, b, noise, tag):
             u = f - g
         else:
             design = (
-                ("common" if path in ("common", "parallel") else "wave") + "-" + mode
+                ("common" if path in ("common", "parallel", "leak") else "wave")
+                + "-"
+                + mode
             )
             q = tuple(selected()[design]["q"])
             off = (
                 tuple(np.random.default_rng(seed + 99500).uniform(0.95, 1.05, 7))
-                if path == "error"
+                if path in ("error", "leak")
                 else (1.0,) * 7
             )
             u = motion(q, d, e, path, off)
@@ -83,7 +85,7 @@ def capture(seed, gap, case, single, tag):
 
 def price(tag, v, n, power=0.05):
     return pm.extra("delay64", v, n) + (
-        0 if tag in ("original", "single") else power * v["ms"]
+        0 if tag in ("original", "single", "frozen") else power * v["ms"]
     )
 
 
