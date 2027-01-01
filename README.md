@@ -1,6 +1,6 @@
 # IL LABS · Physical Intelligence
 
-[IL GRIP 0.3 · 오프라인 파지 설계 비교](src/ilgrip/README.md) · [GRIP04 수치 검증](reports/grip04/README.md), 균형 악력, 최소 설정 그룹, 검산표와 자체 검사. 실측·판매 검증 전.
+[IL GRIP 1.0 · 수직 이송 설계 검토판](src/ilgrip/README.md) · [최종 자체검수](reports/grip05/README.md) · [판매자 설명 초안](docs/GRIP_PRODUCT.md). 두 브라우저의 오프라인 ZIP 검수 통과. 실물 성능·외부 구매자 검증 제외.
 
 [로봇 신경계 사업화 구상](docs/COMMERCIALIZATION.md) · 첫 기술검증 서비스, 고객별 활용처, 제품 계획과 가상 매출 시나리오
 
