@@ -105,7 +105,7 @@ def fit(reader):
         models[tag] = dict(
             weights=[a.tolist() for a in w],
             threshold=float(k),
-            rank=best[:2],
+            rank=list(best[:2]),
             grid=grid,
         )
         print(tag, k, best[:2], flush=True)
