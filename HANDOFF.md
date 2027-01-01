@@ -1,5 +1,7 @@
 # 파인만 인수인계 · 2027-01-01 KST
 
+[IL TOUCH 설계안](docs/IL_TOUCH.md) · 설계만 완료. 다음 구현은 별도 착수 지시 후 단일·이중 충격과 구분 불가 사례부터 시작한다.
+
 [현행 IL GRIP 1.0 R2 · 판매판과 디자인 기준](reports/grip07/README.md) · 후속 변경은 승인된 Picasso 화면 91a6085를 기준으로 검수한다. 아래 R1 및 최초 1.0은 이전 기록이다.
 
 [IL GRIP 1.0 R1 내장 3D 통합 검수](reports/grip06/README.md) · WebGL2 및 2D 대체 화면, 구판과 분리 설치. 이전 1.0 지문은 구판 기준이다.
