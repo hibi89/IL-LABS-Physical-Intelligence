@@ -80,7 +80,7 @@ def tables(table, num):
     out = [
         f"# PD{num} · 간격 및 비용",
         "",
-        "기본 속도에서 기한 내 정답과 입력 쌍당·정답당 에너지(µJ). 오판·단일 오수락은 시간 필터 전, 유실·지각은 단일 포함, 통과는 두 속도 모두 만족한 패널 수. 대기 520/300/0은 4건/3건/즉시 기상과 짝지은 µs다.",
+        "기본 속도에서 기한 내 정답과 입력 쌍당·정답당 에너지(µJ). 오판·단일 오수락은 시간 필터 전 입력 100건당 횟수로 중복 시 100을 넘을 수 있다. 유실·지각은 단일 포함, 통과는 두 속도 모두 만족한 패널 수. 대기 520/300/0은 4건/3건/즉시 기상과 짝지은 µs다.",
     ]
 
     def row(*vals):
@@ -148,13 +148,13 @@ def demo():
 
 if __name__ == "__main__":
     reports = {}
-    for num in (112, 113):
+    for num in (112, 113, 114):
         root = Path(f"reports/pd{num}-v1")
         t = summarize(json.loads((root / "run.json").read_text()))
         reports[str(num)] = t
         (root / "tables.md").write_text(tables(t, num), encoding="utf8")
     template = Path("src/mech_view.html").read_text(encoding="utf8")
-    (root / "compare.html").write_text(
+    (Path("reports/pd113-v1") / "compare.html").write_text(
         template.replace(
             "__DATA__", json.dumps(reports, separators=(",", ":"))
         ).replace("__DEMO__", json.dumps(demo())),
