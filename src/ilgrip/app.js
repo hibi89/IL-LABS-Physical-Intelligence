@@ -8,6 +8,8 @@ let en = false,
 const T = (s) => s.split("|")[+en],
   fmt = (x) => +x.toFixed(4),
   pct = (n) => (n / 100).toFixed(2) + "%";
+let baseline = null,
+  evaluation = null;
 const specs = [
   ["mass", "질량|Mass", "kg", 0.01, 20],
   ["mu", "마찰계수|Friction", "μ", 0.02, 2],
@@ -20,6 +22,19 @@ const specs = [
   ["travel", "이탈 거리|Slip limit", "mm", 1, 200],
   ["seed", "난수 시드|Seed", "", 1, 2147483647],
 ];
+for (const [k, l, u] of [
+  ["initial", "상승 시작 힘|Initial grip", "%"],
+  ["ramp", "힘 상승 시간|Ramp", "ms"],
+  ["kinetic", "동/정 마찰비|Kinetic/static", "%"],
+  ["gain", "실제/명령 힘|Force gain", "×"],
+  ["cruise", "등속 시간|Cruise", "s"],
+  ["hold", "정지 관찰|Hold", "s"],
+  ["dm", "질량 오차|Mass ±", "%"],
+  ["du", "마찰 오차|Friction ±", "%"],
+  ["df", "힘 오차|Force ±", "%"],
+  ["step", "설정 단위|Step", "N"],
+])
+  specs.push([k, l, u, ...ranges[k]]);
 const examples = [
   ["포장 상자|Carton", 0.5, 0.4, 400, 38, 15, 50, 0.25, 2, 12, 11601],
   [
@@ -57,7 +72,7 @@ function labels() {
     "연구용 추정치입니다. 압력 초과는 파손 확률이 아닙니다. 장비 설정 전 실측이 필요합니다.|Research estimate. Pressure exceedance does not predict breakage. Verify on hardware before use.",
   );
   $("method").textContent = T(
-    "질량·총 악력 ±5%, 마찰 ±20% 독립 균등 분포. μF < m(9.81+a)이면 미끄럼 시작. 평균 압력은 500F/A kPa. 최대 악력의 1% 간격으로 미끄럼 또는 압력 초과 비율이 1% 이하인 첫 후보를 찾습니다. 가속·등속 0.25초·감속·정지 0.4초 중 상대 이동이 이탈 거리에 닿으면 이탈로 셉니다. 변형·회전·충돌·모터 지연은 제외합니다.|Independent uniform errors on mass and grip ±5%, friction ±20%. Slip if μF < m(9.81+a). Pressure 500F/A kPa. First 1% grid step of maximum force with slip or excess pressure in ≤1% of trials. Detachment at slip limit during acceleration, 0.25 s cruise, braking and 0.4 s hold. No deformation, rotation, collisions or motor lag.",
+    "양쪽 합산 명령 F에 실제/명령 비율을 곱합니다. 시작 힘에서 정마찰이 m(9.81+a)보다 작으면 미끄러집니다. 실제 힘은 선형 상승합니다. 압력 상한은 완전 압착 시 500 × 실제 힘 / 패드당 면적 kPa입니다. 질량·마찰·힘의 독립 균등 오차에서 1만 회를 비교하고, 후보는 전체 입력 범위의 양 끝으로 계산합니다. 회전·변형·충돌 제외. |Total command times gain gives actual grip. Slip starts if static friction at lift onset is below m(9.81+a). Linear force ramp. Peak pressure bound 500 × full grip / pad area in kPa. 10,000 uniform independent draws for mass, friction and grip. Candidates use worst corners. No rotation, deformation or collision.",
   );
   $("printMethod").textContent = $("method").textContent;
   $("instructions").textContent = T(
@@ -65,7 +80,7 @@ function labels() {
   );
 }
 for (const [id, name, u, min, max] of specs) {
-  $("fields").insertAdjacentHTML(
+  $(id in defaults ? "extra" : "fields").insertAdjacentHTML(
     "beforeend",
     '<label><span id="l' +
       id +
@@ -86,9 +101,14 @@ for (const [id, name, u, min, max] of specs) {
 }
 function mark(v) {
   dirty = v;
+  if (v) {
+    evaluation = null;
+    $("evaluation").hidden = true;
+    stop();
+  }
   $("dirty").hidden = !v;
   $("warn").textContent = "";
-  for (const id of ["csv", "pdf", "apply"])
+  for (const id of ["csv", "pdf", "apply", "pin", "save", "bench"])
     $(id).disabled = v || (id === "apply" && !r.best);
 }
 function stop() {
@@ -105,7 +125,20 @@ function run() {
     );
     return;
   }
+  try {
+    settings(next);
+  } catch (err) {
+    mark(true);
+    $("advanced").open = true;
+    $("warn").textContent =
+      T(
+        "설정 범위를 확인하세요. 악력 단위는 0.01 N 배수입니다. |Check bounds. Use steps in multiples of 0.01 N. ",
+      ) + err.message;
+    return;
+  }
   stop();
+  evaluation = null;
+  $("status").textContent = "";
   p = next;
   r = analyze(p);
   mark(false);
@@ -114,14 +147,14 @@ function run() {
 }
 function preset(i) {
   $("preset").value = i;
-  specs.forEach(([k], j) => ($(k).value = examples[i][j + 1]));
+  specs.forEach(([k], j) => ($(k).value = examples[i][j + 1] ?? defaults[k]));
   run();
 }
 function render() {
   const a = r.current,
     b = r.best;
   $("params").textContent = specs
-    .map(([k, name, u]) => T(name) + " " + p[k] + " " + u)
+    .map(([k, name, u]) => T(name) + " " + fmt(p[k]) + " " + u)
     .join(" · ");
   $("forceVal").textContent = p.force + " N";
   $("metrics").innerHTML = ["미끄럼|Slip", "이탈|Detach", "압력 초과|Pressure"]
@@ -162,13 +195,17 @@ function render() {
       : "");
   draw();
   plot();
+  review();
 }
 $("form").onsubmit = (e) => {
   e.preventDefault();
   run();
 };
 $("preset").onchange = (e) => preset(+e.target.value);
-on("reset", () => preset(0));
+on("reset", () => {
+  baseline = null;
+  preset(0);
+});
 on("lang", () => {
   const i = $("preset").value;
   en = !en;
@@ -186,11 +223,11 @@ on("apply", () => {
 on("pdf", () => window.print());
 on("csv", () => {
   const data = [
-    "IL GRIP 0.1,10000 trials per force",
+    "IL GRIP 0.2,10000 trials per force",
     specs.map((a) => a[0] + " " + a[2]).join(","),
     specs.map(([k]) => p[k]).join(","),
     "case,total_N,slip_count,detached_count,overpressure_count,either_count,nominal_kPa",
-    ...[r.current, ...r.rows].map((a, i) =>
+    ...[r.current, ...(r.best ? [r.best] : []), ...r.rows].map((a, i) =>
       [
         i === 0 ? "current" : a === r.best ? "candidate" : "grid",
         a.F,
@@ -234,5 +271,3 @@ window.onresize = () => {
 };
 window.onbeforeprint = plot;
 window.onafterprint = plot;
-labels();
-preset(0);

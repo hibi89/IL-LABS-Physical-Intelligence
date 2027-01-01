@@ -15,12 +15,13 @@ const p = {
 const a = test(p);
 assert.deepEqual(a.rows, test(p).rows);
 assert.equal(a.rows.length, 100);
-assert.equal(a.min, 14.7625);
+assert.ok(Math.abs(a.min - 14.7625) < 1e-9);
+assert.equal(a.current.drop, 2847);
+assert.equal(a.current.slip, 4741);
 assert.equal(a.current.pressure, 18.75);
 assert.equal(a.displacement(1), 0);
 assert.ok(
-  a.best.fail <= 100 &&
-    a.rows.filter((x) => x.F < a.best.F).every((x) => x.fail > 100),
+  a.best.fail <= 100 && a.best.F >= a.lower && a.best.F - 0.1 < a.lower,
 );
 assert.equal(test({ ...p, cap: 1 }).best, undefined);
 assert.equal(test({ ...p, force: 1 }).current.drop, 10000);

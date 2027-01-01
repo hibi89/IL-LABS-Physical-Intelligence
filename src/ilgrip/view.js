@@ -26,6 +26,10 @@ function plot() {
   c.textAlign = "center";
   for (let i = 0; i <= 5; i++)
     c.fillText(fmt((p.max * i) / 5), X((p.max * i) / 5), h - 4);
+  if (r.best) {
+    c.fillStyle = "#00897618";
+    c.fillRect(X(r.first), 9, X(r.last) - X(r.first), h - 34);
+  }
   c.lineWidth = 2.6;
   for (const [key, color] of [
     ["slip", "#dc821e"],
@@ -58,13 +62,13 @@ function draw() {
     ta = p.speed / p.acc;
   const slip = r.displacement(t),
     detached = slip >= p.travel;
-  const distance = p.speed * (ta + 0.25),
+  const distance = p.speed * (ta + p.cruise),
     z =
       t < ta
         ? 0.5 * p.acc * t * t
-        : t < ta + 0.25
+        : t < ta + p.cruise
           ? p.speed * (t - ta / 2)
-          : distance - 0.5 * p.acc * Math.max(0, 2 * ta + 0.25 - t) ** 2;
+          : distance - 0.5 * p.acc * Math.max(0, 2 * ta + p.cruise - t) ** 2;
   let dy = (slip / p.travel) * 55;
   if (detached) {
     let lo = 0,

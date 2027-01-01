@@ -1,63 +1,191 @@
 "use strict";
-function analyze(p) {
+const defaults = {
+  dm: 5,
+  df: 5,
+  du: 20,
+  kinetic: 100,
+  initial: 100,
+  ramp: 50,
+  cruise: 0.25,
+  hold: 0.4,
+  step: 0.1,
+  gain: 1,
+};
+const ranges = {
+  mass: [0.01, 20],
+  mu: [0.02, 2],
+  area: [1, 10000],
+  cap: [1, 5000],
+  force: [0.01, 1000],
+  max: [1, 1000],
+  speed: [0.01, 2],
+  acc: [0.5, 9],
+  travel: [1, 200],
+  seed: [1, 2147483647],
+  dm: [0, 90],
+  df: [0, 90],
+  du: [0, 90],
+  kinetic: [1, 100],
+  initial: [1, 100],
+  ramp: [1, 2000],
+  cruise: [0, 10],
+  hold: [0, 10],
+  step: [0.01, 1000],
+  gain: [0.1, 3],
+};
+function settings(input) {
+  const p = { ...defaults, ...input };
+  for (const [id, [lo, hi]] of Object.entries(ranges)) {
+    if (!Number.isFinite(p[id]) || p[id] < lo || p[id] > hi) throw Error(id);
+  }
+  if (!Number.isInteger(p.seed)) throw Error("seed");
+  if (p.force > p.max) throw Error("force");
+  if (
+    p.step > p.max ||
+    Math.abs(p.step * 100 - Math.round(p.step * 100)) > 1e-8
+  )
+    throw Error("step");
+  return p;
+}
+function motion(p) {
+  const g = 9.81,
+    t = p.speed / p.acc,
+    end = t * 2 + p.cruise + p.hold;
+  const init = p.initial / 100,
+    ramp = p.ramp / 1000,
+    ratio = p.kinetic / 100;
+  const segments = [];
+  const times = [
+    0,
+    t,
+    t + p.cruise,
+    2 * t + p.cruise,
+    end,
+    Math.min(end, ramp),
+  ].sort((a, b) => a - b);
+  for (let j = 1; j < times.length; j++) {
+    const x = times[j - 1],
+      h = times[j] - x;
+    if (h <= 0) continue;
+    const load =
+      g +
+      (x < t
+        ? p.acc
+        : x < t + p.cruise
+          ? 0
+          : x < 2 * t + p.cruise
+            ? -p.acc
+            : 0);
+    segments.push([
+      h,
+      load,
+      x >= ramp ? 1 : init + ((1 - init) * x) / ramp,
+      x >= ramp ? 0 : (1 - init) / ramp,
+    ]);
+  }
+  // Static capacity increases during each constant-acceleration segment.
+  // While sliding, acceleration is b - c*t. Stop at the first positive velocity root.
+  function path(capacity, time = end) {
+    let x = 0,
+      v = 0;
+    for (let i = 0; i < segments.length && time > 0; i++) {
+      const [h, load, f, slope] = segments[i],
+        dt = Math.min(time, h);
+      time -= dt;
+      if (v === 0 && load <= capacity * f) continue;
+      const b = load - capacity * f * ratio,
+        c = capacity * slope * ratio;
+      let u = dt;
+      const next = v + dt * (b - 0.5 * c * dt);
+      if (next <= 0) {
+        if (c === 0) u = -v / b;
+        else {
+          const root = Math.sqrt(b * b + 2 * c * v);
+          u = b >= 0 ? (b + root) / c : (2 * v) / (root - b);
+        }
+      }
+      x += u * (v + u * (b / 2 - (c * u) / 6));
+      v = Math.max(0, next);
+      if (x * 1000 >= p.travel) return p.travel;
+    }
+    return x * 1000;
+  }
+  return { path, end, t, init };
+}
+function analyze(input) {
+  const p = settings(input),
+    { path, end, init } = motion(p);
+  const load = 9.81 + p.acc;
+  const min = (p.mass * load) / (p.mu * p.gain * init);
+  const lower =
+    (min * (1 + p.dm / 100)) / ((1 - p.du / 100) * (1 - p.df / 100));
+  const pressureMax = (p.cap * p.area) / (500 * p.gain * (1 + p.df / 100));
+  const upper = Math.min(p.max, pressureMax);
+  const cents = Math.round(p.step * 100);
+  const first = (Math.ceil((lower * 100) / cents - 1e-10) * cents) / 100;
+  const last = (Math.floor((upper * 100) / cents + 1e-10) * cents) / 100;
   let s = p.seed >>> 0;
   const rand = () =>
     (s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 2147483648 - 1;
-  const trials = Array.from({ length: 10000 }, () => [
-    p.mass * (1 + 0.05 * rand()),
-    p.mu * (1 + 0.2 * rand()),
-    1 + 0.05 * rand(),
-  ]);
-  const g = 9.81,
-    t = p.speed / p.acc,
-    limit = p.travel / 1000;
-  // Relative motion in the accelerating gripper frame. Acceleration < gravity.
-  function path(F, m, mu, k, time) {
-    let x = 0,
-      v = 0;
-    for (const [dur, a] of [
-      [t, p.acc],
-      [0.25, 0],
-      [t, -p.acc],
-      [0.4, 0],
-    ]) {
-      const h = Math.min(time, dur),
-        b = g + a - (mu * F * k) / m;
-      const dt = b < 0 ? Math.min(h, -v / b) : h;
-      x += v * dt + (b * dt * dt) / 2;
-      v = Math.max(0, v + b * h);
-      time -= h;
-      if (time <= 0 || x >= limit) break;
-    }
-    return Math.max(0, x) * 1000;
+  const coeff = new Float64Array(10000),
+    pressure = new Float64Array(10000);
+  for (let j = 0; j < 10000; j++) {
+    const m = p.mass * (1 + (p.dm / 100) * rand()),
+      mu = p.mu * (1 + (p.du / 100) * rand()),
+      k = p.gain * (1 + (p.df / 100) * rand());
+    coeff[j] = (mu * k) / m;
+    pressure[j] = (500 * k) / p.area;
   }
   function run(F) {
     let slip = 0,
       press = 0,
       fail = 0,
       drop = 0;
-    for (const [m, mu, k] of trials) {
-      const a = mu * F * k < m * (g + p.acc),
-        b = 500 * F * k > p.area * p.cap;
+    for (let j = 0; j < 10000; j++) {
+      const capacity = coeff[j] * F;
+      const a = capacity * init < load - 1e-12,
+        b = pressure[j] * F > p.cap + 1e-10;
       slip += a;
       press += b;
       fail += a || b;
-      if (a && path(F, m, mu, k, Infinity) >= p.travel) drop++;
+      if (a && path(capacity) >= p.travel) drop++;
     }
-    return { F, slip, press, drop, fail, pressure: (F * 500) / p.area };
+    return {
+      F,
+      slip,
+      press,
+      fail,
+      drop,
+      pressure: (F * p.gain * 500) / p.area,
+    };
   }
-  const rows = Array.from({ length: 100 }, (_, i) =>
-    run((p.max * (i + 1)) / 100),
+  const rows = Array.from({ length: 100 }, (_, j) =>
+    run((p.max * (j + 1)) / 100),
   );
-  const best = rows.find((r) => r.fail <= 100);
+  const best =
+    first <= last && first > 0 && first <= p.max ? run(first) : undefined;
   return {
     rows,
     best,
     current: run(p.force),
-    duration: 2 * t + 0.65,
-    displacement: (time) => path(p.force, p.mass, p.mu, 1, time),
-    min: (p.mass * (g + p.acc)) / p.mu,
-    upper: Math.min(p.max, (p.area * p.cap) / 500),
+    duration: end,
+    min,
+    upper,
+    lower,
+    pressureMax,
+    first,
+    last,
+    displacement: (time) => path((p.force * p.mu * p.gain) / p.mass, time),
+    worst: path(
+      (p.force * p.mu * p.gain * (1 - p.df / 100) * (1 - p.du / 100)) /
+        (p.mass * (1 + p.dm / 100)),
+    ),
   };
 }
-if (typeof module !== "undefined") module.exports = analyze;
+if (typeof module !== "undefined")
+  module.exports = Object.assign(analyze, {
+    settings,
+    motion,
+    defaults,
+    ranges,
+  });

@@ -1,0 +1,7 @@
+id,split,command_N,actual_N,mu_static,mass_kg,slip,detach
+example1,fit,15,14.4,0.34,0.5,1,1
+example2,fit,15,15.3,0.41,0.5,0,0
+example3,fit,16,16.64,0.46,0.5,0,0
+example4,test,10,10.2,0.42,0.5,1,1
+example5,test,15,14.6,0.34,0.5,1,1
+example6,test,21,21.6,0.46,0.5,0,0
