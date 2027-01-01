@@ -75,6 +75,17 @@ def generate(
     code = np.rint(analog * 4096 / 3)
     x = (np.clip(code, -2048, 2047) * 3).astype("<i2")
     info = (clean, dt, a, b) if details else ()
+    if details == "echo":
+        # Noise-free counterfactual, for fitting and scoring only.
+        k = (seed - 1) % 5
+        gain = 1.09 - 0.045 * k
+        decay = 0.12 + 0.03 * k
+        u = v.copy()
+        lag = (3, 4, 5, 11, 13)[k]
+        u[lag:] += (0.4 + 0.05 * k) * v[:-lag]
+        target = gain * (u / (1 + decay * abs(u)) - v / (1 + decay * abs(v)))
+        target[a:b] = (echo / (1 + 0.18 * abs(echo)) - v / (1 + 0.18 * abs(v)))[a:b]
+        info += (target,)
     return (
         times,
         y,

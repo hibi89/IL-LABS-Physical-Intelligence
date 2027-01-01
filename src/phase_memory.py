@@ -65,7 +65,7 @@ def targets(t, dt, single, a, b, lag, at, n):
     return labels[at]
 
 
-def stream(start, gap, hold=1, shift=False):
+def stream(start, gap, hold=1, shift=False, truth=False):
     for seed in range(start, start + 5):
         for case in ft.CASES:
             for single in (False, True):
@@ -76,15 +76,15 @@ def stream(start, gap, hold=1, shift=False):
                     single,
                     hold=hold,
                     frontend=(front, "shift" if shift else "ring", True),
-                    details=True,
+                    details="echo" if truth else True,
                 )
-                t, y, at, x, n, warm, clip, clean, dt, a, b = data
+                t, y, at, x, n, warm, clip, clean, dt, a, b, *target = data
                 ty = targets(
                     t, dt, single, a, b, [3, 4, 5, 11, 13][(seed - 1) % 5], at, n
                 )
                 yield dict(
                     times=t, y=y, n=n, warm=warm, clip=clip, single=single
-                ), at, x, clean, ty
+                ), at, x, clean, ty, *target
 
 
 def train(x, y, width=24):
