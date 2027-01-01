@@ -26,7 +26,7 @@ def ring(x, p, gain):
 
 
 @njit
-def detect(v, warm, r, hold, p, gain):
+def detect(v, warm, r, hold, p, gain, early=0.30):
     mem = np.zeros(3, np.complex128)
     tail = 0j
     n = len(v) - warm
@@ -47,7 +47,7 @@ def detect(v, warm, r, hold, p, gain):
                 j >= 3
                 and j < n - 18
                 and j - 1 - last >= hold
-                and clean[j - 1] >= 0.30
+                and clean[j - 1] >= (early if j - 1 - last <= 27 else 0.30)
                 and clean[j - 1] > clean[j - 2]
                 and clean[j - 1] >= err
             ):
@@ -62,20 +62,25 @@ def detect(v, warm, r, hold, p, gain):
     return peaks[:count], clean
 
 
-def front(raw, bg, noise, r, hold, kind, cancel):
+def front(raw, bg, noise, r, hold, kind, cancel, early=0.30):
     scale = 1.2 if kind == "shift" else 1.0
     response = ring(raw / 4096.0, pole(scale), 0.12 * scale if kind != "plain" else 0.0)
     v = np.r_[bg.ravel() / 4096.0, response + noise / 4096.0]
-    return detect(v, bg.size, r, hold, pole(), 0.12 if cancel else 0.0)
+    return detect(v, bg.size, r, hold, pole(), 0.12 if cancel else 0.0, early)
 
 
-def collect(reader, start, gap, kind, cancel, hold, validate=False):
+def collect(reader, start, gap, kind, cancel, hold, validate=False, early=0.30):
     rows = []
     for seed in range(start, start + 5):
         for case in ft.CASES:
             for single in (False, True):
                 t, y, at, x, n, warm, clip = generate(
-                    seed, gap, case, single, hold=hold, frontend=(front, kind, cancel)
+                    seed,
+                    gap,
+                    case,
+                    single,
+                    hold=hold,
+                    frontend=(front, kind, cancel, early),
                 )
                 ref = reader.reference(x)
                 out = ref if validate else reader.execute(x)

@@ -16,6 +16,8 @@ def generate(seed, pattern, case, single, n=None, hold=30, frontend=None):
     noise_rng = np.random.default_rng(seed + 110000)
     if pattern == "burst":
         jumps = np.where(np.arange(n) % 8 == 7, 1348, 36)
+    elif pattern == "dense":
+        jumps = noise_rng.integers(24, 37, n)
     elif pattern == "jitter":
         jumps = noise_rng.integers(36, 365, n)
     else:
@@ -47,8 +49,8 @@ def generate(seed, pattern, case, single, n=None, hold=30, frontend=None):
     )
     bg, noise = ft.signal(seed, case, count)
     if frontend is not None:
-        func, kind, cancel = frontend
-        at, clean = func(raw, bg, noise, rotation(bg.shape[1]), hold, kind, cancel)
+        func, *options = frontend
+        at, clean = func(raw, bg, noise, rotation(bg.shape[1]), hold, *options)
     else:
         samples = np.r_[bg.ravel(), raw.astype(np.int32) + noise] / 4096.0
         at, _, clean = loop(
