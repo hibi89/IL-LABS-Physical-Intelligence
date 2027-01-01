@@ -163,11 +163,11 @@ def run(path):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("elf", type=Path)
-    p.add_argument("--replay", action="store_true")
+    p.add_argument("--replay", nargs="?",const=ROOT,type=Path)
     a = p.parse_args()
     data = run(a.elf)
     if a.replay:
-        assert data == json.loads((ROOT / "run.json").read_text())
+        assert data == json.loads((a.replay / "run.json").read_text())
     else:
         import subprocess
 
