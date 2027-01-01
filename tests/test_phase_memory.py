@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from src.phase_memory import features, front, stream
+from src.phase_memory import features, extra
 from src.ringdown import detect
 
 
@@ -24,3 +24,18 @@ class Memory(unittest.TestCase):
             a = features(x, at, name)
             x[38:] += 1
             np.testing.assert_array_equal(a, features(x, at, name))
+
+    def test_extended_readout(self):
+        x = np.arange(90, dtype=float)
+        at = np.array([38, 39])
+        np.testing.assert_array_equal(features(x, at, "delay64")[0], x[6:70])
+        for name in ("iq32", "delay64"):
+            a = features(x, at, name)
+            x[71:] += 1
+            np.testing.assert_array_equal(a, features(x, at, name))
+
+    def test_mode_power(self):
+        row = {"ms": 10}
+        for tag, modes in (("delay", 0), ("delay64", 0), ("iq24", 24), ("iq32", 32)):
+            delta = extra(tag, row, 100, 0.2) - extra(tag, row, 100, 0.1)
+            self.assertAlmostEqual(delta, modes)
