@@ -101,6 +101,9 @@ for (const [id, name, u, min, max] of specs) {
 }
 function mark(v) {
   dirty = v;
+  document.body.classList.toggle("pending", v);
+  $("batchResult").hidden = true;
+  batchData = null;
   if (v) {
     evaluation = null;
     $("evaluation").hidden = true;
@@ -108,7 +111,7 @@ function mark(v) {
   }
   $("dirty").hidden = !v;
   $("warn").textContent = "";
-  for (const id of ["csv", "pdf", "apply", "pin", "save", "bench"])
+  for (const id of ["csv", "pdf", "apply", "pin", "save", "bench", "batch"])
     $(id).disabled = v || (id === "apply" && !r.best);
 }
 function stop() {

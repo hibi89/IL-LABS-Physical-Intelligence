@@ -112,7 +112,7 @@ function motion(p) {
   }
   return { path, end, t, init };
 }
-function analyze(input) {
+function envelope(input) {
   const p = settings(input),
     { path, end, init } = motion(p);
   const load = 9.81 + p.acc;
@@ -124,6 +124,37 @@ function analyze(input) {
   const cents = Math.round(p.step * 100);
   const first = (Math.ceil((lower * 100) / cents - 1e-10) * cents) / 100;
   const last = (Math.floor((upper * 100) / cents + 1e-10) * cents) / 100;
+
+  const ceilingAcc = (last * load) / lower - 9.81;
+  const areaNeeded = (first * 500 * p.gain * (1 + p.df / 100)) / p.cap;
+  const massLimit = (p.mass * last) / lower;
+  const reason =
+    first <= last
+      ? "ok"
+      : lower <= upper
+        ? "step"
+        : lower > p.max
+          ? "drive"
+          : "pressure";
+  return {
+    min,
+    upper,
+    lower,
+    pressureMax,
+    first,
+    last,
+    ceilingAcc,
+    areaNeeded,
+    massLimit,
+    reason,
+  };
+}
+function analyze(input) {
+  const p = settings(input),
+    { path, end, init } = motion(p);
+  const limits = envelope(p);
+  const { first, last } = limits;
+  const load = 9.81 + p.acc;
   let s = p.seed >>> 0;
   const rand = () =>
     (s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 2147483648 - 1;
@@ -169,12 +200,7 @@ function analyze(input) {
     best,
     current: run(p.force),
     duration: end,
-    min,
-    upper,
-    lower,
-    pressureMax,
-    first,
-    last,
+    ...limits,
     displacement: (time) => path((p.force * p.mu * p.gain) / p.mass, time),
     worst: path(
       (p.force * p.mu * p.gain * (1 - p.df / 100) * (1 - p.du / 100)) /
@@ -184,6 +210,7 @@ function analyze(input) {
 }
 if (typeof module !== "undefined")
   module.exports = Object.assign(analyze, {
+    envelope,
     settings,
     motion,
     defaults,

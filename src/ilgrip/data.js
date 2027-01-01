@@ -2,7 +2,7 @@
 const api =
   typeof module !== "undefined"
     ? require("./model.js")
-    : { settings, motion, ranges };
+    : { settings, motion, ranges, envelope };
 const header = "id,split,command_N,actual_N,mu_static,mass_kg,slip,detach";
 function readBench(text, base) {
   const lines = text
@@ -18,7 +18,7 @@ function readBench(text, base) {
     const [id, split, ...raw] = line.split(",").map((x) => x.trim());
     const [cmd, F, mu, m, a, b] = raw.map(Number);
     if (
-      !/^[a-zA-Z0-9_-]{1,40}$/.test(id) ||
+      !/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,39}$/.test(id) ||
       seen.has(id) ||
       !["fit", "test"].includes(split) ||
       raw.length !== 6 ||
@@ -82,5 +82,41 @@ function project(text) {
     baseline: obj.baseline === null ? null : check(obj.baseline),
   };
 }
+const batchHeader = "id,mass_kg,mu,area_mm2,limit_kPa,acc_m_s2";
+function screenItems(text, base) {
+  const lines = text
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .split(/\r?\n/);
+  if (lines.length < 2 || lines.length > 5001 || lines.shift() !== batchHeader)
+    throw Error("id,mass_kg,mu,area_mm2,limit_kPa,acc_m_s2");
+  const ids = new Set();
+  const rows = lines.map((line, j) => {
+    const [id, ...fields] = line.split(",").map((x) => x.trim());
+    if (
+      !/^[A-Za-z0-9_][A-Za-z0-9_-]{0,39}$/.test(id) ||
+      ids.has(id) ||
+      fields.length !== 5 ||
+      fields.some((x) => !/^\d+(\.\d+)?$/.test(x))
+    )
+      throw Error("CSV #" + (j + 2));
+    ids.add(id);
+    const [mass, mu, area, cap, acc] = fields.map(Number);
+    const p = { ...base, mass, mu, area, cap, acc };
+    try {
+      return { id, p, ...api.envelope(p) };
+    } catch (err) {
+      throw Error("CSV #" + (j + 2) + " / " + err.message);
+    }
+  });
+  const first = Math.max(...rows.map((x) => x.first)),
+    last = Math.min(...rows.map((x) => x.last));
+  return {
+    rows,
+    first,
+    last,
+    count: rows.filter((x) => x.reason === "ok").length,
+  };
+}
 if (typeof module !== "undefined")
-  module.exports = { readBench, project, header };
+  module.exports = { readBench, project, header, screenItems, batchHeader };
