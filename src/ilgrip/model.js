@@ -177,6 +177,17 @@ function eccentric(input, width, offset) {
         : (width / 2) * Math.min(1, Math.max(0, r.last / r.lower - 1)),
   };
 }
+function reserve(r, p) {
+  if (r.first > r.last) return null;
+  const center = Math.sqrt(r.lower * r.pressureMax),
+    step = Math.round(p.step * 100);
+  const anchor = Math.floor((center * 100) / step);
+  const score = (F) => Math.min(F / r.lower, r.pressureMax / F);
+  const options = [anchor, anchor + 1].map((i) =>
+    Math.max(r.first, Math.min(r.last, (i * step) / 100)),
+  );
+  return score(options[0]) >= score(options[1]) ? options[0] : options[1];
+}
 function analyze(input) {
   const p = settings(input),
     { path, end, init } = motion(p);
@@ -231,6 +242,7 @@ function analyze(input) {
     dropLimit: risk.dropLimit,
     best,
     current: run(p.force),
+    balanced: best ? run(reserve(limits, p)) : null,
     duration: end,
     ...limits,
     displacement: (time) => path((p.force * p.mu * p.gain) / p.mass, time),
@@ -242,6 +254,7 @@ function analyze(input) {
 }
 if (typeof module !== "undefined")
   module.exports = Object.assign(analyze, {
+    reserve,
     eccentric,
     envelope,
     settings,

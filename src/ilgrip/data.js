@@ -2,7 +2,7 @@
 const api =
   typeof module !== "undefined"
     ? require("./model.js")
-    : { settings, motion, ranges, envelope, eccentric };
+    : { settings, motion, ranges, envelope, eccentric, reserve };
 const header = "id,split,command_N,actual_N,mu_static,mass_kg,slip,detach";
 function readBench(text, base) {
   const lines = text
@@ -77,7 +77,8 @@ function readBench(text, base) {
 }
 function project(text) {
   const obj = JSON.parse(text);
-  if (obj?.version !== "IL-GRIP-02") throw Error("IL-GRIP-02");
+  if (!["IL-GRIP-02", "IL-GRIP-03"].includes(obj?.version))
+    throw Error("IL-GRIP-02 / IL-GRIP-03");
   function check(p) {
     if (
       !p ||
@@ -126,11 +127,49 @@ function screenItems(text, base) {
   const first = Math.max(...rows.map((x) => x.first)),
     last = Math.min(...rows.map((x) => x.last));
   return {
+    groups: groupItems(rows, base.step ?? 0.1),
     rows,
     first,
     last,
     count: rows.filter((x) => x.reason === "ok").length,
   };
 }
+// The first interval ending before every uncovered interval requires a new setting.
+// Its right endpoint hits all intervals starting before it. Rebalance within each intersection.
+function groupItems(rows, step) {
+  const sorted = rows
+    .filter((x) => x.reason === "ok")
+    .sort((a, b) => a.last - b.last || a.first - b.first);
+  const groups = [];
+  let group;
+  for (const x of sorted) {
+    if (!group || x.first > group.last) {
+      group = {
+        id: groups.length + 1,
+        first: x.first,
+        last: x.last,
+        lower: x.lower,
+        pressureMax: x.pressureMax,
+        count: 0,
+      };
+      groups.push(group);
+    }
+    group.first = Math.max(group.first, x.first);
+    group.lower = Math.max(group.lower, x.lower);
+    group.pressureMax = Math.min(group.pressureMax, x.pressureMax);
+    group.count++;
+    x.group = group.id;
+  }
+  for (const g of groups) g.command = api.reserve(g, { step });
+  for (const x of sorted) x.command = groups[x.group - 1].command;
+  return groups;
+}
 if (typeof module !== "undefined")
-  module.exports = { readBench, project, header, screenItems, batchHeader };
+  module.exports = {
+    readBench,
+    project,
+    header,
+    screenItems,
+    batchHeader,
+    groupItems,
+  };

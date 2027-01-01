@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict"),
-  { envelope } = require("../src/ilgrip/model.js"),
+  { envelope, reserve } = require("../src/ilgrip/model.js"),
   { screenItems, batchHeader } = require("../src/ilgrip/data.js");
 const p = {
   mass: 0.5,
@@ -64,8 +64,34 @@ for (let i = 0; i < 2000; i++) {
   assert.equal(z.reason === "ok", legal.length > 0);
   if (legal.length) {
     passed++;
+    const score = (f) => Math.min(f / z.lower, z.pressureMax / f);
+    assert.ok(score(reserve(z, q)) >= Math.max(...legal.map(score)) - 1e-10);
     assert.ok(Math.abs(z.first - legal[0]) < 1e-9);
     assert.ok(Math.abs(z.last - legal.at(-1)) < 1e-9);
   }
 }
 console.log("exhaustive comparison 2000 / feasible", passed);
+
+const { groupItems } = require("../src/ilgrip/data.js");
+for (let i = 0; i < 1000; i++) {
+  const windows = Array.from({ length: 8 }, () => {
+    const first = 1 + Math.floor(8 * rnd()),
+      last = first + Math.floor((9 - first) * rnd());
+    return { first, last, lower: first, pressureMax: last, reason: "ok" };
+  });
+  const groups = groupItems(windows, 1);
+  let minimum = 9;
+  for (let mask = 1; mask < 256; mask++) {
+    const points = Array.from({ length: 8 }, (_, j) => j + 1).filter(
+      (x) => mask & (1 << (x - 1)),
+    );
+    if (
+      points.length < minimum &&
+      windows.every((w) => points.some((x) => x >= w.first && x <= w.last))
+    )
+      minimum = points.length;
+  }
+  assert.equal(groups.length, minimum);
+  assert.ok(windows.every((w) => w.command >= w.first && w.command <= w.last));
+}
+console.log("1000 minimum grouping checks OK");

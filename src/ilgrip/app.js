@@ -8,6 +8,11 @@ let en = false,
 const T = (s) => s.split("|")[+en],
   fmt = (x) => +x.toFixed(4),
   pct = (n) => (n / 100).toFixed(2) + "%";
+function probability(x) {
+  if (x > 0 && x < 0.00005) return "<0.005%";
+  if (x < 1 && x > 0.99995) return ">99.995%";
+  return (100 * x).toFixed(2) + "%";
+}
 let baseline = null,
   evaluation = null;
 const specs = [
@@ -72,11 +77,11 @@ function labels() {
     "연구용 추정치입니다. 압력 초과는 파손 확률이 아닙니다. 장비 설정 전 실측이 필요합니다.|Research estimate. Pressure exceedance does not predict breakage. Verify on hardware before use.",
   );
   $("method").textContent = T(
-    "양쪽 합산 명령 F에 실제/명령 비율을 곱합니다. 시작 힘에서 정마찰이 m(9.81+a)보다 작으면 미끄러집니다. 실제 힘은 선형 상승합니다. 압력 상한은 완전 압착 시 500 × 실제 힘 / 패드당 면적 kPa입니다. 질량·마찰·힘의 독립 균등 오차에서 1만 회를 비교하고, 후보는 전체 입력 범위의 양 끝으로 계산합니다. 회전·변형·충돌 제외. |Total command times gain gives actual grip. Slip starts if static friction at lift onset is below m(9.81+a). Linear force ramp. Peak pressure bound 500 × full grip / pad area in kPa. 10,000 uniform independent draws for mass, friction and grip. Candidates use worst corners. No rotation, deformation or collision.",
+    "양쪽 합산 명령 F에 실제/명령 비율을 곱합니다. 시작 힘에서 정마찰이 m(9.81+a)보다 작으면 미끄러집니다. 실제 힘은 선형 상승합니다. 압력 상한은 완전 압착 시 500 × 실제 힘 / 패드당 면적 kPa입니다. 질량·마찰·힘의 독립 균등 오차를 적분하고, 후보는 전체 입력 범위의 양 끝으로 계산합니다. 회전·변형·충돌 제외. |Total command times gain gives actual grip. Slip starts if static friction at lift onset is below m(9.81+a). Linear force ramp. Peak pressure bound 500 × full grip / pad area in kPa. Integrated uniform independent mass, friction and grip. Candidates use worst corners. No rotation, deformation or collision.",
   );
   $("printMethod").textContent = $("method").textContent;
   $("instructions").textContent = T(
-    "상자가 손에서 빠질 때 어느 힘부터 시험할지 살펴보세요. 포장 상자 예시를 고르거나 패드 한쪽의 접촉 면적과 양쪽을 합한 악력을 입력한 뒤 분석을 실행하세요. 예시 값은 가정입니다. ▶로 공칭 조건을 재생하고 그림을 끌어 회전하세요. 크기와 이동은 보기용 축척입니다. 후보가 없으면 패드 면적이나 마찰 조건을 재검토하세요. 초기화로 예시를 복원합니다. 보고서 PDF를 누르고 인쇄 대상에서 PDF로 저장을 고르세요. 저장은 현재 설정과 비교 기준을 JSON으로 보관합니다. 품목 예시로 일괄 비교를, 양식 받기로 시험 기록 대조를 시작하세요. 이동량은 이탈 거리에서 표시를 제한합니다.|Choose a preset or enter one pad area and the sum of both forces. Run the analysis. Examples are hypothetical. Play nominal motion and drag to rotate. Scale is illustrative. Review friction or area if no force passes. Reset restores the example. Select Save as PDF in the print dialog. Save settings and baseline as JSON. Use Sample items for batch analysis and Template for trials.",
+    "상자가 손에서 빠질 때 어느 힘부터 시험할지 살펴보세요. 포장 상자 예시를 고르거나 패드 한쪽의 접촉 면적과 양쪽을 합한 악력을 입력한 뒤 분석을 실행하세요. 예시 값은 가정입니다. ▶로 공칭 조건을 재생하고 그림을 끌어 회전하세요. 크기와 이동은 보기용 축척입니다. 후보가 없으면 패드 면적이나 마찰 조건을 재검토하세요. 초기화로 예시를 복원합니다. 보고서 PDF를 누르고 인쇄 대상에서 PDF로 저장을 고르세요. 엔진 자가검사에서 10개 기준 예제를 확인할 수 있습니다. 저장은 현재 설정과 비교 기준을 JSON으로 보관합니다. 품목 예시로 일괄 비교를, 양식 받기로 시험 기록 대조를 시작하세요. 이동량은 이탈 거리에서 표시를 제한합니다.|Choose a preset or enter one pad area and the sum of both forces. Run the analysis. Examples are hypothetical. Play nominal motion and drag to rotate. Scale is illustrative. Review friction or area if no force passes. Reset restores the example. Select Save as PDF in the print dialog. Engine check runs 10 fixed examples. Save settings and baseline as JSON. Use Sample items for batch analysis and Template for trials.",
   );
 }
 for (const [id, name, u, min, max] of specs) {
@@ -101,6 +106,8 @@ for (const [id, name, u, min, max] of specs) {
 }
 function mark(v) {
   dirty = v;
+  $("auditDownload").disabled = v;
+  $("balance").disabled = v || !r?.balanced;
   document.body.classList.toggle("pending", v);
   $("batchResult").hidden = true;
   batchData = null;
@@ -166,7 +173,9 @@ function render() {
         "<div><small>" +
         T(s) +
         "</small><b>" +
-        pct([a.slip, a.drop, a.press][i]) +
+        probability(
+          [a.probability.slip, a.probability.drop, a.probability.press][i],
+        ) +
         "</b></div>",
     )
     .join("");
@@ -175,9 +184,9 @@ function render() {
     : "<b>" + T("조건 충족 후보 없음|No passing force") + "</b>";
   $("note").textContent =
     T("미끄럼 또는 압력 초과 |Slip or excess pressure ") +
-    pct(a.fail) +
+    probability(a.probability.fail) +
     (b
-      ? " → " + pct(b.fail)
+      ? " → " + probability(b.probability.fail)
       : T(" · 마찰과 접촉 면적을 확인하세요.| · Review friction and area."));
   $("nominal").textContent =
     T("공칭 필요 악력 |Nominal minimum ") +
@@ -225,23 +234,37 @@ on("apply", () => {
   $("preset").value = 3;
   run();
 });
+on("balance", () => {
+  baseline = { ...p };
+  $("force").value = r.balanced.F;
+  $("preset").value = 3;
+  run();
+});
 on("pdf", () => window.print());
 on("csv", () => {
   const data = [
-    "IL GRIP 0.2,10000 trials per force",
+    "IL GRIP 0.3,10000 trials per force",
     specs.map((a) => a[0] + " " + a[2]).join(","),
     specs.map(([k]) => p[k]).join(","),
-    "case,total_N,slip_count,detached_count,overpressure_count,either_count,nominal_kPa",
-    ...[r.current, ...(r.best ? [r.best] : []), ...r.rows].map((a, i) =>
-      [
-        i === 0 ? "current" : a === r.best ? "candidate" : "grid",
-        a.F,
-        a.slip,
-        a.drop,
-        a.press,
-        a.fail,
-        a.pressure,
-      ].join(","),
+    "case,total_N,slip_count,detached_count,overpressure_count,either_count,nominal_kPa,slip_fraction,detach_fraction,pressure_fraction,either_fraction",
+    ...[r.current, ...(r.best ? [r.best, r.balanced] : []), ...r.rows].map(
+      (a, i) =>
+        [
+          i === 0
+            ? "current"
+            : a === r.best
+              ? "candidate"
+              : a === r.balanced
+                ? "balanced"
+                : "grid",
+          a.F,
+          a.slip,
+          a.drop,
+          a.press,
+          a.fail,
+          a.pressure,
+          ...Object.values(a.probability),
+        ].join(","),
     ),
   ];
   const link = document.createElement("a");

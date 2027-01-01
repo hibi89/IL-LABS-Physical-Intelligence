@@ -37,7 +37,7 @@ function plot() {
   ]) {
     c.strokeStyle = color;
     c.beginPath();
-    for (const a of r.rows) c.lineTo(X(a.F), Y(a[key]));
+    for (const a of r.rows) c.lineTo(X(a.F), Y(a.probability[key] * 10000));
     c.stroke();
   }
   for (const [row, color] of [

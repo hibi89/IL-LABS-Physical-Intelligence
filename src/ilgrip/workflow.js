@@ -45,6 +45,7 @@ function updateOffset() {
 $("span").oninput = $("offset").oninput = updateOffset;
 function review() {
   updateOffset();
+  updateAudit();
   $("advice").textContent =
     T("개별 한계 · 최대 질량 |Separate limits · Max mass ") +
     fmt(r.massLimit) +
@@ -82,7 +83,7 @@ function review() {
     "미끄럼|Slip",
     "이탈|Detach",
     "압력 초과|Pressure",
-    "합집합|Either",
+    "하나 이상|Either",
     "공칭 kPa|Nominal kPa",
   ];
   const rows = [];
@@ -90,16 +91,18 @@ function review() {
     rows.push([
       T(name),
       fmt(a.F),
-      pct(a.slip),
-      pct(a.drop),
-      pct(a.press),
-      pct(a.fail),
+      probability(a.probability.slip),
+      probability(a.probability.drop),
+      probability(a.probability.press),
+      probability(a.probability.fail),
       fmt(a.pressure),
     ]);
   }
   if (baseline) record("저장 기준|Baseline", analyze(baseline).current);
   record("현재|Current", r.current);
   if (r.best) record("후보|Candidate", r.best);
+  if (r.balanced && r.best.F !== r.balanced.F)
+    record("균형|Balanced", r.balanced);
   $("table").innerHTML =
     "<table><thead><tr>" +
     cols.map((x) => "<th>" + T(x) + "</th>").join("") +
@@ -190,7 +193,7 @@ on("save", () =>
   download(
     "IL-GRIP-" + p.seed + ".json",
     JSON.stringify(
-      { version: "IL-GRIP-02", p, baseline, geometry: geometry() },
+      { version: "IL-GRIP-03", p, baseline, geometry: geometry() },
       null,
       2,
     ),
@@ -267,6 +270,8 @@ const sampleItems = [
   batchHeader,
   "Box-A,0.5,0.4,400,38,2",
   "Box-B,0.54,0.42,410,39,2",
+  "Tray-A,0.32,0.6,300,24,1",
+  "Tray-B,0.33,0.59,300,23,1",
   "Cup,0.45,0.27,200,25,1",
   "Heavy,3,0.18,800,200,2",
 ].join("\r\n");
@@ -282,6 +287,15 @@ function showBatch() {
     b.rows.length +
     T(" · 전체 공통 | · Common ") +
     (b.first <= b.last ? b.first + " – " + b.last + " N" : T("없음|None"));
+  $("summary").textContent +=
+    T(" · 가능 품목 최소 설정 수 | · Minimum settings for feasible items ") +
+    b.groups.length +
+    " · " +
+    b.groups
+      .slice(0, 5)
+      .map((g) => "G" + g.id + " " + g.command + " N")
+      .join(" / ") +
+    (b.groups.length > 5 ? " …" : "");
   const reason = {
     ok: "통과|Pass",
     drive: "구동 한도|Drive",
@@ -290,7 +304,17 @@ function showBatch() {
   };
   $("grid").innerHTML =
     "<table><thead><tr>" +
-    ["ID", "kg", "μ", "mm²", "kPa", "m/s²", "구간 N|Range N", "판정|Limit"]
+    [
+      "ID",
+      "kg",
+      "μ",
+      "mm²",
+      "kPa",
+      "m/s²",
+      "구간 N|Range N",
+      "설정 그룹|Setting",
+      "판정|Limit",
+    ]
       .map((x) => "<th>" + (x.includes("|") ? T(x) : x) + "</th>")
       .join("") +
     "</tr></thead><tbody>" +
@@ -310,6 +334,7 @@ function showBatch() {
             x.p.cap,
             x.p.acc,
             x.reason === "ok" ? x.first + " – " + x.last : "—",
+            x.group ? "G" + x.group + " · " + x.command + " N" : "—",
             T(reason[x.reason]),
           ]
             .map((v) => "<td>" + v + "</td>")
@@ -321,7 +346,8 @@ function showBatch() {
   for (const btn of $("grid").querySelectorAll("button"))
     btn.onclick = () => {
       baseline = { ...p };
-      fill(b.rows[+btn.dataset.index].p);
+      const x = b.rows[+btn.dataset.index];
+      fill({ ...x.p, force: x.command ?? x.p.force });
     };
 }
 $("items").onchange = async () => {
@@ -349,7 +375,7 @@ on("batchExport", () => {
     [
       "id," +
         keys.join(",") +
-        ",result,first_N,last_N,max_kg,max_acc_in_model,min_pad_mm2",
+        ",result,first_N,last_N,max_kg,max_acc_in_model,min_pad_mm2,group,group_command_N,balanced_N",
       ...batchData.rows.map((x) =>
         [
           x.id,
@@ -360,6 +386,9 @@ on("batchExport", () => {
           x.massLimit,
           x.ceilingAcc >= 0.5 ? Math.min(9, x.ceilingAcc) : "",
           x.first <= x.p.max ? Math.ceil(x.areaNeeded) : "",
+          x.group ?? "",
+          x.command ?? "",
+          reserve(x, x.p) ?? "",
         ].join(","),
       ),
     ].join("\r\n"),

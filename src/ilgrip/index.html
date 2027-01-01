@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>IL GRIP · 0.2</title>
+    <title>IL GRIP · 0.3</title>
     <style>
       * {
         box-sizing: border-box;
@@ -530,12 +530,59 @@
           overflow: visible;
         }
       }
+      #audit {
+        margin: 14px 0;
+      }
+      #auditGrid {
+        overflow: auto;
+      }
+      #audit .bar {
+        margin: 0 0 8px;
+      }
+      #balanced {
+        color: #00695b;
+      }
+      #recheck {
+        margin-top: 5px;
+      }
+      @media print {
+        #audit {
+          margin: 2px 0;
+          padding: 3px;
+          break-inside: avoid;
+        }
+        #audit .bar {
+          margin: 0;
+        }
+        #balanced {
+          font-size: 12px;
+        }
+        #audit p {
+          font-size: 10px;
+        }
+        #chart {
+          height: 73px;
+        }
+        #recheck {
+          margin: 0;
+        }
+        #printMethod {
+          font-size: 9px;
+        }
+        .hint {
+          margin: 0;
+          padding: 3px;
+        }
+        h2 {
+          font-size: 12px;
+        }
+      }
     </style>
   </head>
   <body>
     <header>
       <strong>IL <i>GRIP</i></strong>
-      <span>0.2 &nbsp; / &nbsp; OFFLINE STUDY</span>
+      <span>0.3 &nbsp; / &nbsp; OFFLINE STUDY</span>
       <nav>
         <button id="load" data-t="열기|Open"></button
         ><button id="save" data-t="저장|Save"></button
@@ -558,6 +605,7 @@
         ></small>
       </div>
       <div class="row tools">
+        <button id="cert" data-t="엔진 자가검사|Engine check"></button>
         <button id="pin" data-t="비교 기준 저장|Pin baseline"></button
         ><button id="restore" data-t="기준 복원|Restore baseline"></button
         ><button id="bench" data-t="시험 CSV 대조|Evaluate CSV"></button
@@ -577,7 +625,7 @@
         <p id="summary"></p>
         <div id="grid"></div>
         <small
-          data-t="앞 20개만 표시합니다. 품목 버튼으로 해당 조건을 엽니다. 현재 설정의 오차와 구동 조건을 공통 적용합니다.|First 20 shown. Select an item to inspect it. Current tolerances and drive settings apply to all items."
+          data-t="앞 20개만 표시합니다. 품목 버튼으로 그룹 악력을 적용해 모의 계산합니다. 불가 품목은 현재 힘을 사용합니다. 현재 설정의 오차와 구동 조건을 공통 적용합니다.|First 20 shown. Select a feasible item to simulate its group command. Current tolerances and drive settings apply to all items."
         ></small>
       </section>
       <section hidden id="evaluation">
@@ -614,7 +662,7 @@
             <p id="warn" role="alert"></p>
             <button
               class="wide go"
-              data-t="10,000회 분석 실행|Run 10,000 trials"
+              data-t="분석 및 1만 회 대조|Analyze + 10k trials"
             ></button>
           </form>
           <div class="print" id="params"></div>
@@ -658,7 +706,7 @@
           <div class="bar">
             <h2 data-t="악력별 위험 비율|Risk by total force"></h2>
             <small
-              data-t="총 악력 N · 각 10,000회|Total N · 10,000 trials each"
+              data-t="총 악력 N · 분포 적분값|Total N · Integrated probabilities"
             ></small>
           </div>
           <canvas id="chart"></canvas>
@@ -670,6 +718,29 @@
         <div id="table"></div>
         <p id="delta"></p>
         <p id="advice"></p>
+      </section>
+      <section id="audit">
+        <div class="bar">
+          <h2 data-t="설정 여유와 검산|Margins and checks"></h2>
+          <button id="auditDownload" data-t="검산표 CSV|Audit CSV"></button>
+        </div>
+        <div id="reserveLine" class="row">
+          <b id="balanced"></b
+          ><button
+            id="balance"
+            class="go"
+            data-t="균형 후보와 비교|Compare balanced"
+          ></button>
+        </div>
+        <p id="margins"></p>
+        <p id="recheck"></p>
+        <details>
+          <summary
+            data-t="검산 근거와 모서리 조건|Check details and extreme cases"
+          ></summary>
+          <p id="why"></p>
+          <div id="auditGrid"></div>
+        </details>
       </section>
       <section id="ecc">
         <h2
@@ -703,6 +774,14 @@
       </details>
       <div class="print" id="printMethod"></div>
     </main>
+    <dialog id="diagnostic">
+      <h2 data-t="이 PC의 계산 결과 확인|Check this device"></h2>
+      <p
+        data-t="고정된 예제를 다시 계산합니다. 실제 장비의 정확도를 검사하지 않습니다.|Recomputes fixed cases. Does not test physical hardware."
+      ></p>
+      <div id="checks"></div>
+      <button id="closeCheck" data-t="닫기|Close"></button>
+    </dialog>
     <dialog id="guide">
       <h2 data-t="이용자 설명서|Guide"></h2>
       <div id="instructions"></div>
@@ -713,6 +792,7 @@
     <script src="data.js"></script>
     <script src="view.js"></script>
     <script src="app.js"></script>
+    <script src="audit.js"></script>
     <script src="workflow.js"></script>
   </body>
 </html>
